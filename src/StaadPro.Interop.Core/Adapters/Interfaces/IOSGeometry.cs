@@ -373,5 +373,103 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         ///     Console.WriteLine($"{node.Id}: ({node.X}, {node.Y}, {node.Z})");
         /// </code></example>
         IEnumerable<Node> GetPlateIncidence(int pId);
+
+        /// <summary>Reads the currently selected analytical members with their native incidence and coordinates.</summary>
+        /// <returns>A fresh set of detached Beam objects, or an empty set when the selection is empty. Shared node IDs reuse one detached node within this call. Set iteration order is unspecified.</returns>
+        /// <remarks>
+        /// <para>Reads and validates selected analytical member IDs and their incidence before resolving nodes. Native selection counts are bounded at 1,000,000. Preserves native start/end order and requires distinct positive endpoint IDs. Beta angle and design metadata keep their default values.</para>
+        /// <para>Reads finite global XYZ coordinates in OpenSTAAD length units once for each distinct incident node. A failed native read stops the operation before a partial set can be returned.</para>
+        /// <para>Uses one current Geometry binding operation on the wrapper's constructing COM thread. Reacquire Geometry after refresh. The query does not change model geometry or selection and may observe external edits between native calls.</para>
+        /// <para>A beam's ID controls set equality. Remove a beam from the set before changing its ID and reinsert it afterward.</para>
+        /// </remarks>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, or native selection, incidence or coordinate output is unsuccessful or invalid.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The original native failure and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required signature.</exception>
+        /// <example><code>
+        /// foreach (var item in wrapper.Geometry.GetSelectedBeamsExt())
+        ///     Console.WriteLine(item.Id);
+        /// </code></example>
+        HashSet<Beam> GetSelectedBeamsExt();
+
+        /// <summary>Reads selected analytical member incidence and matches its nodes against caller-supplied data.</summary>
+        /// <param name="fromModelNodes">Non-null node sequence. The first supplied reference for each required positive node ID is used.</param>
+        /// <returns>A fresh set of detached Beam objects, or an empty set when the selection is empty. Unmatched node slots are null. Set iteration order is unspecified.</returns>
+        /// <remarks>
+        /// <para>Reads and validates selected analytical member IDs and their incidence before resolving nodes. Native selection counts are bounded at 1,000,000. Preserves native start/end order and requires distinct positive endpoint IDs. Beta angle and design metadata keep their default values.</para>
+        /// <para>Enumerates the supplied sequence at most once, stopping when all incidence IDs match. An empty selection skips enumeration. Supplied nodes retain their coordinates and identity. No native coordinate reads occur.</para>
+        /// <para>Uses one current Geometry binding operation on the wrapper's constructing COM thread. Reacquire Geometry after refresh. The query does not change model geometry or selection and may observe external edits between native calls.</para>
+        /// <para>A beam's ID controls set equality. Remove a beam from the set before changing its ID and reinsert it afterward.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The supplied node sequence is null.</exception>
+        /// <exception cref="ArgumentException">An inspected supplied node is null.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, or native selection, incidence or coordinate output is unsuccessful or invalid.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The original native failure and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required signature.</exception>
+        /// <example><code>
+        /// var nodes = new[] { new StaadPro.Interop.Core.Entities.Node(11, 2, 0, 0) };
+        /// foreach (var item in wrapper.Geometry.GetSelectedBeamsExt(nodes))
+        ///     Console.WriteLine(item.Id);
+        /// </code></example>
+        HashSet<Beam> GetSelectedBeamsExt(IEnumerable<Node> fromModelNodes);
+
+        /// <summary>Reads the currently selected plates with their native incidence and coordinates.</summary>
+        /// <returns>A fresh set of detached Plate objects, or an empty set when the selection is empty. Shared node IDs reuse one detached node within this call. Set iteration order is unspecified.</returns>
+        /// <remarks>
+        /// <para>Reads and validates selected plate IDs and their incidence before resolving nodes. Native selection counts are bounded at 1,000,000. Preserves A/B/C/D slots. A zero D is null. A repeated D shares the earlier reference when the node is available.</para>
+        /// <para>Reads finite global XYZ coordinates in OpenSTAAD length units once for each distinct incident node. A failed native read stops the operation before a partial set can be returned.</para>
+        /// <para>Uses one current Geometry binding operation on the wrapper's constructing COM thread. Reacquire Geometry after refresh. The query does not change model geometry or selection and may observe external edits between native calls.</para>
+        /// </remarks>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, or native selection, incidence or coordinate output is unsuccessful or invalid.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The original native failure and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required signature.</exception>
+        /// <example><code>
+        /// foreach (var item in wrapper.Geometry.GetSelectedPlatesExt())
+        ///     Console.WriteLine(item.Id);
+        /// </code></example>
+        HashSet<Plate> GetSelectedPlatesExt();
+
+        /// <summary>Reads selected plate incidence and matches its nodes against caller-supplied data.</summary>
+        /// <param name="fromModelNodes">Non-null node sequence. The first supplied reference for each required positive node ID is used.</param>
+        /// <returns>A fresh set of detached Plate objects, or an empty set when the selection is empty. Unmatched node slots are null. Set iteration order is unspecified.</returns>
+        /// <remarks>
+        /// <para>Reads and validates selected plate IDs and their incidence before resolving nodes. Native selection counts are bounded at 1,000,000. Preserves A/B/C/D slots. A zero D is null. A repeated D shares the earlier reference when the node is available.</para>
+        /// <para>Enumerates the supplied sequence at most once, stopping when all incidence IDs match. An empty selection skips enumeration. Supplied nodes retain their coordinates and identity. No native coordinate reads occur.</para>
+        /// <para>Uses one current Geometry binding operation on the wrapper's constructing COM thread. Reacquire Geometry after refresh. The query does not change model geometry or selection and may observe external edits between native calls.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The supplied node sequence is null.</exception>
+        /// <exception cref="ArgumentException">An inspected supplied node is null.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, or native selection, incidence or coordinate output is unsuccessful or invalid.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The original native failure and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required signature.</exception>
+        /// <example><code>
+        /// var nodes = new[] { new StaadPro.Interop.Core.Entities.Node(11, 2, 0, 0) };
+        /// foreach (var item in wrapper.Geometry.GetSelectedPlatesExt(nodes))
+        ///     Console.WriteLine(item.Id);
+        /// </code></example>
+        HashSet<Plate> GetSelectedPlatesExt(IEnumerable<Node> fromModelNodes);
+
+        /// <summary>Finds the first supplied beam with the requested analytical member ID.</summary>
+        /// <param name="bId">Positive beam ID to match. Zero returns null without enumerating the supplied sequence.</param>
+        /// <param name="fromModelNodes">Non-null sequence for a positive ID. The lookup stops at the first matching beam.</param>
+        /// <returns>The original supplied beam reference, or <see langword="null"/> when the ID is zero or absent.</returns>
+        /// <remarks>
+        /// <para>Uses only the supplied metadata. Performs no native selection, incidence or coordinate read. Preserves the object's endpoints, beta angle and other metadata as supplied.</para>
+        /// <para>Runs under the current Geometry binding guard. Invoke on the wrapper's constructing thread and reacquire the adapter after refresh.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The beam ID is negative.</exception>
+        /// <exception cref="ArgumentNullException">The sequence is null for a positive ID.</exception>
+        /// <exception cref="ArgumentException">An inspected supplied beam is null.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid.</exception>
+        /// <example><code>
+        /// var beams = new[] { new StaadPro.Interop.Core.Entities.Beam { Id = 42 } };
+        /// var beam = wrapper.Geometry.GetBeam(42, beams);
+        /// if (beam != null) Console.WriteLine(beam.Id);
+        /// </code></example>
+        Beam GetBeam(int bId, IEnumerable<Beam> fromModelNodes);
     }
 }

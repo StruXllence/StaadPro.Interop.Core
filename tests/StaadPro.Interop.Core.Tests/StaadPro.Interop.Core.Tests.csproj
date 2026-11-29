@@ -8,5 +8,6 @@
     <Compile Include="../../eng/Fixtures/OutputStressOffsetFixture.cs" Link="Fixtures/OutputStressOffsetFixture.cs" />
     <Compile Include="../../eng/Fixtures/GeometryInventoryFixture.cs" Link="Fixtures/GeometryInventoryFixture.cs" />
     <Compile Include="../../eng/Fixtures/GeometryIncidenceFixture.cs" Link="Fixtures/GeometryIncidenceFixture.cs" />
+    <Compile Include="../../eng/Fixtures/GeometrySelectedEntityFixture.cs" Link="Fixtures/GeometrySelectedEntityFixture.cs" />
   </ItemGroup>
 </Project>

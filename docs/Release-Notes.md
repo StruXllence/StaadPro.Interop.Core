@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.0.0-preview.20261129 - 29 November 2026
+
+Added native-coordinate and supplied-node overloads of `GetSelectedBeamsExt` and `GetSelectedPlatesExt`. Both paths capture selected IDs and validate native incidence. Native-coordinate queries read each shared node once per call. Supplied-node queries reuse the first matching node reference for each ID and leave unmatched endpoints or corners `null`.
+
+Added `GetBeam(int bId, IEnumerable<Beam> fromModelNodes)` for a managed lookup that returns the first supplied beam matching the ID. Zero returns `null` without enumerating the sequence. Geometry provides 25 operations, bringing the package to 185 domain operations. [Selected entities guide](Geometry-Selected-Entities.md).
+
 ## 1.0.0-preview.20261128.3 - 28 November 2026
 
 Added `GetBeam(int beamNumber)` and `GetPlate(int pId)` to read qualified native incidence and hydrate global node coordinates. Added `GetBeam(int bId, IEnumerable<Node> fromModelNodes)` and `GetPlate(int pId, IEnumerable<Node> fromModelNodes)` to match incident node IDs to caller-supplied references. A node missing from the supplied collection leaves its matching member end or plate corner empty.

@@ -164,7 +164,7 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => geometry.GetBeam(-1, Array.Empty<Node>())).ParamName, Is.EqualTo("bId"));
             Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => geometry.GetPlate(0)).ParamName, Is.EqualTo("pId"));
             Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => geometry.GetPlateIncidence(-1)).ParamName, Is.EqualTo("pId"));
-            Assert.That(Assert.Throws<ArgumentNullException>(() => geometry.GetBeam(42, null)).ParamName, Is.EqualTo("fromModelNodes"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() => geometry.GetBeam(42, (IEnumerable<Node>)null)).ParamName, Is.EqualTo("fromModelNodes"));
             Assert.That(Assert.Throws<ArgumentNullException>(() => geometry.GetPlate(7, null)).ParamName, Is.EqualTo("fromModelNodes"));
             Assert.That(native.Calls, Is.Empty);
         }

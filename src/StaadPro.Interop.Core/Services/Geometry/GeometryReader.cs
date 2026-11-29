@@ -59,15 +59,25 @@ namespace StaadPro.Interop.Core.Services.Geometry
             return count;
         }
 
-        internal static Node FindNode(int nId, IEnumerable<Node> fromModelNodes)
+        internal static Node FindNode(int nId, IEnumerable<Node> fromModelNodes) =>
+            FindSupplied(nId, fromModelNodes, nameof(fromModelNodes), "node");
+
+        internal static Beam FindBeam(int bId, IEnumerable<Beam> fromModelNodes)
         {
-            ArgumentNullException.ThrowIfNull(fromModelNodes);
-            foreach (Node node in fromModelNodes)
+            ArgumentOutOfRangeException.ThrowIfNegative(bId);
+            return bId == 0 ? null : FindSupplied(bId, fromModelNodes, nameof(fromModelNodes), "beam");
+        }
+
+        private static T FindSupplied<T>(int id, IEnumerable<T> supplied, string parameter, string entity)
+            where T : class, IEntity
+        {
+            ArgumentNullException.ThrowIfNull(supplied, parameter);
+            foreach (T item in supplied)
             {
-                if (node is null)
-                    throw new ArgumentException("The supplied sequence contains a null node.", nameof(fromModelNodes));
-                if (node.Id == nId)
-                    return node;
+                if (item is null)
+                    throw new ArgumentException($"The supplied sequence contains a null {entity}.", parameter);
+                if (item.Id == id)
+                    return item;
             }
             return null;
         }
@@ -126,8 +136,8 @@ namespace StaadPro.Interop.Core.Services.Geometry
             ArgumentOutOfRangeException.ThrowIfNegative(beamNumber);
             if (beamNumber == 0) return null;
 
-            ReadMemberIncidence(geometry, beamNumber, out int startId, out int endId);
-            return new Beam(beamNumber, ReadNode(geometry, startId), ReadNode(geometry, endId));
+            int[] ids = ReadBeamIds(geometry, beamNumber);
+            return MakeBeam(beamNumber, ResolveLiveNodes(geometry, ids));
         }
 
         internal static Beam ReadBeam(object geometry, int bId, IEnumerable<Node> fromModelNodes)
@@ -136,10 +146,17 @@ namespace StaadPro.Interop.Core.Services.Geometry
             if (bId == 0) return null;
 
             ArgumentNullException.ThrowIfNull(fromModelNodes);
-            ReadMemberIncidence(geometry, bId, out int startId, out int endId);
-            Node[] nodes = ResolveSuppliedNodes([startId, endId], fromModelNodes);
-            return new Beam(bId, nodes[0], nodes[1]);
+            int[] ids = ReadBeamIds(geometry, bId);
+            return MakeBeam(bId, ResolveSuppliedNodes(ids, fromModelNodes));
         }
+
+        private static int[] ReadBeamIds(object geometry, int bId)
+        {
+            ReadMemberIncidence(geometry, bId, out int startId, out int endId);
+            return [startId, endId];
+        }
+
+        private static Beam MakeBeam(int bId, Node[] nodes) => new Beam(bId, nodes[0], nodes[1]);
 
         internal static void ReadMemberIncidence(object geometry, int beamId, out int startId, out int endId)
         {
@@ -176,6 +193,44 @@ namespace StaadPro.Interop.Core.Services.Geometry
             return hasDistinctFourth ? nodes : nodes[..3];
         }
 
+        internal static HashSet<Beam> ReadSelectedBeams(object geometry) =>
+            ReadSelectedEntities(geometry, Entity.SelectedBeams, ReadBeamIds, MakeBeam, null);
+
+        internal static HashSet<Beam> ReadSelectedBeams(object geometry, IEnumerable<Node> fromModelNodes)
+        {
+            ArgumentNullException.ThrowIfNull(fromModelNodes);
+            return ReadSelectedEntities(geometry, Entity.SelectedBeams, ReadBeamIds, MakeBeam, fromModelNodes);
+        }
+
+        internal static HashSet<Plate> ReadSelectedPlates(object geometry) =>
+            ReadSelectedEntities(geometry, Entity.SelectedPlates, ReadPlateIds, MakePlate, null);
+
+        internal static HashSet<Plate> ReadSelectedPlates(object geometry, IEnumerable<Node> fromModelNodes)
+        {
+            ArgumentNullException.ThrowIfNull(fromModelNodes);
+            return ReadSelectedEntities(geometry, Entity.SelectedPlates, ReadPlateIds, MakePlate, fromModelNodes);
+        }
+
+        private static HashSet<T> ReadSelectedEntities<T>(object geometry, Entity entity,
+            Func<object, int, int[]> readIncidence, Func<int, Node[], T> makeEntity, IEnumerable<Node> fromModelNodes)
+        {
+            int[] selectedIds = ReadIds(geometry, entity);
+            var result = new HashSet<T>();
+            if (selectedIds.Length == 0)
+                return result;
+
+            var incidence = new int[selectedIds.Length][];
+            for (int i = 0; i < selectedIds.Length; i++)
+                incidence[i] = readIncidence(geometry, selectedIds[i]);
+
+            IEnumerable<int> nodeIds = incidence.SelectMany(ids => ids);
+            var nodes = fromModelNodes == null ? ReadLiveNodes(geometry, nodeIds) : MatchSuppliedNodes(nodeIds, fromModelNodes);
+            for (int i = 0; i < selectedIds.Length; i++)
+                result.Add(makeEntity(selectedIds[i], ResolveSlots(incidence[i], nodes)));
+
+            return result;
+        }
+
         private static Plate MakePlate(int pId, Node[] nodes) =>
             new Plate(nodes[0], nodes[1], nodes[2], nodes[3]) { Id = pId };
 
@@ -198,7 +253,10 @@ namespace StaadPro.Interop.Core.Services.Geometry
             return [ai, bi, ci, di];
         }
 
-        private static Node[] ResolveLiveNodes(object geometry, int[] ids)
+        private static Node[] ResolveLiveNodes(object geometry, int[] ids) =>
+            ResolveSlots(ids, ReadLiveNodes(geometry, ids));
+
+        private static Dictionary<int, Node> ReadLiveNodes(object geometry, IEnumerable<int> ids)
         {
             var resolved = new Dictionary<int, Node>();
             foreach (int id in ids)
@@ -206,10 +264,13 @@ namespace StaadPro.Interop.Core.Services.Geometry
                 if (id > 0 && !resolved.ContainsKey(id))
                     resolved.Add(id, ReadNode(geometry, id));
             }
-            return ResolveSlots(ids, resolved);
+            return resolved;
         }
 
-        private static Node[] ResolveSuppliedNodes(int[] ids, IEnumerable<Node> fromModelNodes)
+        private static Node[] ResolveSuppliedNodes(int[] ids, IEnumerable<Node> fromModelNodes) =>
+            ResolveSlots(ids, MatchSuppliedNodes(ids, fromModelNodes));
+
+        private static Dictionary<int, Node> MatchSuppliedNodes(IEnumerable<int> ids, IEnumerable<Node> fromModelNodes)
         {
             var remaining = ids.Where(id => id > 0).ToHashSet();
             var resolved = new Dictionary<int, Node>();
@@ -224,7 +285,7 @@ namespace StaadPro.Interop.Core.Services.Geometry
                 if (remaining.Count == 0)
                     break;
             }
-            return ResolveSlots(ids, resolved);
+            return resolved;
         }
 
         private static Node[] ResolveSlots(int[] ids, Dictionary<int, Node> resolved) =>

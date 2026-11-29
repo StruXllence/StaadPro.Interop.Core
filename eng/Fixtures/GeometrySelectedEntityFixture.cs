@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using StaadPro.Interop.Core.Entities;
+using StaadPro.Interop.Core.Models;
+
+public sealed class GeometrySelectedEntityNative
+{
+    public List<string> Calls { get; } = new();
+    public List<int> Threads { get; } = new();
+    public int[] SelectedBeamIds { get; set; } = [42, 43];
+    public int[] SelectedPlateIds { get; set; } = [7, 8];
+    public Dictionary<int, object[]> BeamIncidence { get; } = new()
+    {
+        [42] = [11, 12],
+        [43] = [12, 13]
+    };
+    public Dictionary<int, object[]> PlateIncidence { get; } = new()
+    {
+        [7] = [11, 12, 13, 11],
+        [8] = [12, 13, 14, 0]
+    };
+    public Dictionary<int, object> IncidenceStatus { get; } = new();
+    public Queue<object> CountReplies { get; } = new();
+    public int? IncompleteNodeId { get; set; }
+    public Action<string> OnCall { get; set; }
+
+    public object GetNoOfSelectedBeams() => ReadCount("GetNoOfSelectedBeams", SelectedBeamIds);
+    public object GetNoOfSelectedPlates() => ReadCount("GetNoOfSelectedPlates", SelectedPlateIds);
+    public void GetSelectedBeams(ref object ids, object sorted) => ReadList("GetSelectedBeams", ref ids, sorted, SelectedBeamIds);
+    public void GetSelectedPlates(ref object ids, object sorted) => ReadList("GetSelectedPlates", ref ids, sorted, SelectedPlateIds);
+
+    public object GetMemberIncidence(int beamId, ref object start, ref object end)
+    {
+        Note("GetMemberIncidence:" + beamId);
+        var slots = BeamIncidence[beamId];
+        if (slots.Length > 0) start = slots[0];
+        if (slots.Length > 1) end = slots[1];
+        return IncidenceStatus.TryGetValue(beamId, out object status) ? status : 0;
+    }
+
+    public object GetPlateIncidence(int plateId, ref object a, ref object b, ref object c, ref object d)
+    {
+        Note("GetPlateIncidence:" + plateId);
+        var slots = PlateIncidence[plateId];
+        if (slots.Length > 0) a = slots[0];
+        if (slots.Length > 1) b = slots[1];
+        if (slots.Length > 2) c = slots[2];
+        if (slots.Length > 3) d = slots[3];
+        return IncidenceStatus.TryGetValue(plateId, out object status) ? status : 0;
+    }
+
+    public void GetNodeCoordinates(int nodeId, ref object x, ref object y, ref object z)
+    {
+        Note("GetNodeCoordinates:" + nodeId);
+        x = (double)nodeId;
+        y = -0.5d;
+        if (nodeId != IncompleteNodeId) z = 3d;
+    }
+
+    private object ReadCount(string operation, int[] selected)
+    {
+        Note(operation);
+        return CountReplies.TryDequeue(out object count) ? count : selected.Length;
+    }
+
+    private void ReadList(string operation, ref object buffer, object sorted, int[] selected)
+    {
+        Note(operation);
+        if (sorted is not int order || order != 0)
+            throw new InvalidOperationException("Expected the integer selection-order flag zero.");
+        if (buffer is not int[] reserved || reserved.Any(id => id != 0) || reserved.Length != selected.Length)
+            throw new InvalidOperationException("Expected an unwritten array sized to the selected IDs.");
+        selected.CopyTo(reserved, 0);
+    }
+
+    private void Note(string operation)
+    {
+        Calls.Add(operation);
+        Threads.Add(Environment.CurrentManagedThreadId);
+        OnCall?.Invoke(operation);
+    }
+}
+
+public sealed class GeometrySelectedEntityRoot
+{
+    public GeometrySelectedEntityRoot(GeometrySelectedEntityNative geometry) { Geometry = geometry; }
+    public GeometrySelectedEntityNative Geometry { get; }
+    public object GetApplicationVersion(ref object major, ref object update, ref object revision, ref object build)
+    { major = 26; update = 0; revision = 1; build = 491; return "26.0.1.491"; }
+    public int GetBaseUnit() => 2;
+    public int GetInputUnitForForce(ref object text) { text = "kN"; return 5; }
+    public int GetInputUnitForLength(ref object text) { text = "m"; return 4; }
+    public int GetMainWindowHandle() => 12345;
+}
+
+internal static class GeometrySelectedEntityFixture
+{
+    internal static void Verify()
+    {
+        var native = new GeometrySelectedEntityNative();
+        using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+        var geometry = wrapper.Geometry;
+
+        var members = geometry.GetSelectedBeamsExt().ToDictionary(member => member.Id);
+        if (members.Count != 2 || members[42].StartNode.X != 11 || members[43].EndNode.X != 13 ||
+            !ReferenceEquals(members[42].EndNode, members[43].StartNode) ||
+            native.Calls.Count(call => call.StartsWith("GetNodeCoordinates:", StringComparison.Ordinal)) != 3)
+            throw new InvalidOperationException("Installed selected-member hydration changed.");
+
+        native.Calls.Clear();
+        var plates = geometry.GetSelectedPlatesExt().ToDictionary(plate => plate.Id);
+        if (plates.Count != 2 || !ReferenceEquals(plates[7].A, plates[7].D) || plates[8].D != null ||
+            !ReferenceEquals(plates[7].B, plates[8].A) ||
+            native.Calls.Count(call => call.StartsWith("GetNodeCoordinates:", StringComparison.Ordinal)) != 4)
+            throw new InvalidOperationException("Installed selected-plate hydration changed.");
+
+        native.Calls.Clear();
+        var first = new Node(12, 900, 5, 7);
+        var supplied = new[] { first, new Node(12, 100, 0, 0) };
+        var suppliedMembers = geometry.GetSelectedBeamsExt(fromModelNodes: supplied).ToDictionary(member => member.Id);
+        var suppliedPlates = geometry.GetSelectedPlatesExt(fromModelNodes: supplied).ToDictionary(plate => plate.Id);
+        if (suppliedMembers.Count != 2 || suppliedMembers[42].StartNode != null ||
+            !ReferenceEquals(suppliedMembers[42].EndNode, first) ||
+            !ReferenceEquals(suppliedPlates[8].A, first) || suppliedPlates[7].D != null ||
+            native.Calls.Any(call => call.StartsWith("GetNodeCoordinates:", StringComparison.Ordinal)))
+            throw new InvalidOperationException("Installed selected-entity projection changed supplied identity or missing slots.");
+
+        native.Calls.Clear();
+        var detached = geometry.GetBeam(bId: 42, fromModelNodes: members.Values);
+        if (!ReferenceEquals(detached, members[42]) || native.Calls.Count != 0 ||
+            native.Threads.Any(thread => thread != Environment.CurrentManagedThreadId))
+            throw new InvalidOperationException("Installed supplied-beam lookup made unexpected native calls.");
+    }
+}

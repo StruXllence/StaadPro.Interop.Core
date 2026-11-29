@@ -136,7 +136,7 @@ namespace StaadPro.Interop.Core.Tests.Adapters
         {
             var native = new GeometryInventoryNative();
             using var wrapper = new OpenStaadWrapper(new GeometryInventoryRoot(native));
-            Assert.That(Assert.Throws<ArgumentNullException>(() => wrapper.Geometry.GetSelectedBeamsExt(null)).ParamName,
+            Assert.That(Assert.Throws<ArgumentNullException>(() => wrapper.Geometry.GetSelectedBeamsExt(fromModelBeams: null)).ParamName,
                 Is.EqualTo("fromModelBeams"));
             Assert.That(native.Calls, Is.Empty);
             Assert.That(Assert.Throws<ArgumentException>(() => wrapper.Geometry.GetSelectedBeamsExt(new Beam[] { null })).ParamName,

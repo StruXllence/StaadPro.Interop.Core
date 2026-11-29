@@ -10,6 +10,8 @@ using Microsoft.CSharp.RuntimeBinder;
 using NUnit.Framework;
 using StaadPro.Interop.Core.Adapters.Interfaces;
 using StaadPro.Interop.Core.Adapters.Models;
+using StaadPro.Interop.Core.Common;
+using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models;
 
@@ -64,6 +66,11 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public HashSet<StaadPro.Interop.Core.Entities.Plate> GetSelectedPlatesExt() => throw new NotSupportedException();
             public HashSet<StaadPro.Interop.Core.Entities.Plate> GetSelectedPlatesExt(IEnumerable<StaadPro.Interop.Core.Entities.Node> fromModelNodes) => throw new NotSupportedException();
             public StaadPro.Interop.Core.Entities.Beam GetBeam(int bId, IEnumerable<StaadPro.Interop.Core.Entities.Beam> fromModelNodes) => throw new NotSupportedException();
+            public HashSet<int> GetSelectedEntitiesIds<T>() where T : class, IEntity => throw new NotSupportedException();
+            public HashSet<T> GetSelectedEntities<T>() where T : class, IEntity => throw new NotSupportedException();
+            public HashSet<T> GetSelectedEntities<T>(IEnumerable<Node> fromModelNodes) where T : class, IEntity => throw new NotSupportedException();
+            public Task<HashSet<int>> GetSelectedEntitiesIdsAsync<T>() where T : class, IEntity => throw new NotSupportedException();
+            public Task<HashSet<T>> GetSelectedEntitiesAsync<T>(int nThreads) where T : class, IEntity => throw new NotSupportedException();
         }
         [TestCaseSource(nameof(Operations))]
         public void IdQueriesHydrateDetachedMetadataCopyForcesAndKeepCallerThread(string op)

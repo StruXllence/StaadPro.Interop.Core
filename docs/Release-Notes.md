@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.0.0-preview.20261129.1 - 29 November 2026
+
+Added `GetSelectedEntitiesIds<T>()` and two `GetSelectedEntities<T>` overloads for `Node`, `Beam` and `Plate`. The ID query uses the validated native selection snapshot. Entity queries hydrate native coordinates or reuse the first matching supplied node references. Unmatched selected node IDs contribute one `null` entry for node queries. Missing member ends or plate corners keep their slots `null`.
+
+Added `GetSelectedEntitiesIdsAsync<T>()` and `GetSelectedEntitiesAsync<T>(int nThreads)`. These return completed or faulted tasks after the query runs on the wrapper's owning COM thread. The entity task accepts `nThreads` from 1 through 512 for compatibility and runs native reads sequentially. Unsupported entity types fail with `NotSupportedException` before native dispatch.
+
+Geometry now provides 30 operations with matching interface and adapter XML IntelliSense, bringing the package to 190 domain operations. [Generic selection guide](Geometry-Selected-Entities.md#generic-selection).
+
 ## 1.0.0-preview.20261129 - 29 November 2026
 
 Added native-coordinate and supplied-node overloads of `GetSelectedBeamsExt` and `GetSelectedPlatesExt`. Both paths capture selected IDs and validate native incidence. Native-coordinate queries read each shared node once per call. Supplied-node queries reuse the first matching node reference for each ID and leave unmatched endpoints or corners `null`.

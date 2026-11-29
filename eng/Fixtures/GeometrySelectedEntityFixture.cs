@@ -131,5 +131,18 @@ internal static class GeometrySelectedEntityFixture
         if (!ReferenceEquals(detached, members[42]) || native.Calls.Count != 0 ||
             native.Threads.Any(thread => thread != Environment.CurrentManagedThreadId))
             throw new InvalidOperationException("Installed supplied-beam lookup made unexpected native calls.");
+
+        native.Calls.Clear();
+        var selectedIds = geometry.GetSelectedEntitiesIds<Beam>();
+        var plateIdsTask = geometry.GetSelectedEntitiesIdsAsync<Plate>();
+        var selectedBeams = geometry.GetSelectedEntities<Beam>();
+        var suppliedBeams = geometry.GetSelectedEntities<Beam>(fromModelNodes: supplied);
+        var plateTask = geometry.GetSelectedEntitiesAsync<Plate>(nThreads: 2);
+        if (!selectedIds.SetEquals([42, 43]) || !plateIdsTask.IsCompletedSuccessfully || !plateIdsTask.Result.SetEquals([7, 8]) ||
+            selectedBeams.Single(beam => beam.Id == 42).StartNode.Id != 11 ||
+            !ReferenceEquals(suppliedBeams.Single(beam => beam.Id == 42).EndNode, first) ||
+            !plateTask.IsCompletedSuccessfully || plateTask.Result.Single(plate => plate.Id == 8).D != null ||
+            native.Threads.Any(thread => thread != Environment.CurrentManagedThreadId))
+            throw new InvalidOperationException("Installed generic Geometry selection changed.");
     }
 }

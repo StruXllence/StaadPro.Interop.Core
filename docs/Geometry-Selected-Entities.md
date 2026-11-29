@@ -1,4 +1,4 @@
-# Selected beam and plate entities
+# Selected nodes, beams and plates
 
 Use `wrapper.Geometry` on the thread that constructed the wrapper. Each query runs under one operation against the current Geometry adapter. Reacquire the adapter after `RefreshComObjects()`.
 
@@ -31,4 +31,34 @@ foreach (var plate in wrapper.Geometry.GetSelectedPlatesExt(suppliedNodes))
     Console.WriteLine($"Plate {plate.Id}, first corner {plate.A?.Id}");
 ~~~
 
-Custom `IOSGeometry` implementations need to supply the five methods when upgrading. Installed-package checks exercise native-shaped fixtures. Live compatibility depends on the connected STAAD.Pro build.
+## Generic selection
+
+All five methods use `where T : class, IEntity` and accept the exact entity types `Node`, `Beam` and `Plate`. Other types, including `IEntity` itself or a derived type, fail with `NotSupportedException` before native dispatch.
+
+| Method | Result |
+| --- | --- |
+| `GetSelectedEntitiesIds<T>()` | Validated selected IDs as a `HashSet<int>`. |
+| `GetSelectedEntities<T>()` | Selected entities populated with finite global coordinates in native length units. |
+| `GetSelectedEntities<T>(IEnumerable<Node> fromModelNodes)` | Selected entities matched to supplied node references. |
+| `GetSelectedEntitiesIdsAsync<T>()` | A completed or faulted task for the same selected ID set. |
+| `GetSelectedEntitiesAsync<T>(int nThreads)` | A completed or faulted task for the same native-coordinate entity set. |
+
+Each call returns an eager set with unspecified iteration order. An empty selection yields an empty set. The supplied-node query requires a non-null sequence, enumerates it at most once and keeps the first matching reference for each ID. It reads no native coordinates. A missing selected node contributes one `null` entry for `Node` queries. A missing member endpoint or plate corner leaves that slot `null`.
+
+Call both task-returning queries on the wrapper's owning COM thread. Validation and any native reads finish before the task is returned. The entity task accepts `nThreads` from 1 through 512 for source compatibility and always reads sequentially on that thread. Invalid values fault the task with `ArgumentOutOfRangeException`. Validation, binding and native errors in either task overload are visible when observing the returned task.
+
+~~~csharp
+var beamIds = wrapper.Geometry.GetSelectedEntitiesIds<Beam>();
+var selectedBeams = wrapper.Geometry.GetSelectedEntities<Beam>();
+Console.WriteLine($"{beamIds.Count} member IDs and {selectedBeams.Count} members");
+
+var modelNodes = new[] { new Node(11, 1.25, 0, 0), new Node(12, 2.5, 0, 0) };
+foreach (var plate in wrapper.Geometry.GetSelectedEntities<Plate>(modelNodes))
+    Console.WriteLine($"Plate {plate.Id}, supplied first corner {plate.A?.Id}");
+
+var plateIds = wrapper.Geometry.GetSelectedEntitiesIdsAsync<Plate>().GetAwaiter().GetResult();
+var plates = wrapper.Geometry.GetSelectedEntitiesAsync<Plate>(nThreads: 1).GetAwaiter().GetResult();
+Console.WriteLine($"{plateIds.Count} plate IDs and {plates.Count} hydrated plates");
+~~~
+
+Custom `IOSGeometry` implementations need to implement the five generic methods when upgrading to this preview. Installed-package checks exercise native-shaped fixtures. Live compatibility depends on the connected STAAD.Pro build.

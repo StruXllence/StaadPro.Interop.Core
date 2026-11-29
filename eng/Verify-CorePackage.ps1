@@ -113,7 +113,7 @@ try {
     $gatewayContract = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot.Capabilities']")
     $gatewayConcrete = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Models.OSRootAdapter.Capabilities']")
     if ($null -eq $gatewayContract -or $null -eq $gatewayConcrete -or $gatewayContract.InnerXml -cne $gatewayConcrete.InnerXml) { throw 'Mismatched capability gateway IntelliSense.' }
-    $domainCounts = @{ Geometry = 25; Load = 19; Output = 85 }
+    $domainCounts = @{ Geometry = 30; Load = 19; Output = 85 }
     foreach($domain in @('Geometry','Load','Output')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -142,6 +142,20 @@ try {
                 'GetPlate(System.Int32)' = 'pId'
                 "GetPlate(System.Int32,$nodeSequenceType)" = 'pId,fromModelNodes'
                 'GetPlateIncidence(System.Int32)' = 'pId'
+            }
+            $genericSelectionParameters = @{
+                'GetSelectedEntitiesIds``1' = ''
+                'GetSelectedEntities``1' = ''
+                ('GetSelectedEntities``1(' + $nodeSequenceType + ')') = 'fromModelNodes'
+                'GetSelectedEntitiesIdsAsync``1' = ''
+                'GetSelectedEntitiesAsync``1(System.Int32)' = 'nThreads'
+            }
+            foreach ($signature in $genericSelectionParameters.Keys) {
+                $member = $documentation.SelectSingleNode("//member[@name='$prefix$signature']")
+                if ($null -eq $member -or $null -eq $member.SelectSingleNode("typeparam[@name='T']") -or
+                    (@($member.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne $genericSelectionParameters[$signature]) {
+                    throw "Incomplete generic Geometry IntelliSense for $signature."
+                }
             }
             foreach ($signature in $incidenceParameters.Keys) {
                 $member = $documentation.SelectSingleNode("//member[@name='$prefix$signature']")
@@ -845,7 +859,9 @@ internal static class PackageSmoke
                     "GetNode", "GetNode", "GetSelectedNodesIds", "GetSelectedNodesExt", "GetSelectedNodesExt", "GetSelectedNodesListAsync",
                     "GetSelectedBeamsIds", "GetSelectedPlatesIds", "GetSelectedBeamsListAsync", "GetSelectedPlatesListAsync", "GetSelectedBeamsExt",
                     "GetBeam", "GetBeam", "GetPlate", "GetPlate", "GetPlateIncidence", "GetBeam",
-                    "GetSelectedBeamsExt", "GetSelectedBeamsExt", "GetSelectedPlatesExt", "GetSelectedPlatesExt" };
+                    "GetSelectedBeamsExt", "GetSelectedBeamsExt", "GetSelectedPlatesExt", "GetSelectedPlatesExt",
+                    "GetSelectedEntitiesIds", "GetSelectedEntities", "GetSelectedEntities",
+                    "GetSelectedEntitiesIdsAsync", "GetSelectedEntitiesAsync" };
                 if (!methods.Select(m => m.Name).OrderBy(n => n).SequenceEqual(names.OrderBy(n => n)))
                     throw new Exception("Unexpected Geometry operations.");
                 foreach (var method in methods)
@@ -856,6 +872,28 @@ internal static class PackageSmoke
                     bool Match(Type result, Type[] types, string[] expectedNames) =>
                         method.ReturnType == result && parameterTypes.SequenceEqual(types) && parameterNames.SequenceEqual(expectedNames) &&
                         parameters.All(p => !p.IsOptional);
+                    if (method.IsGenericMethod)
+                    {
+                        var generic = method.GetGenericArguments().Single();
+                        if (generic.Name != "T" ||
+                            generic.GenericParameterAttributes != System.Reflection.GenericParameterAttributes.ReferenceTypeConstraint ||
+                            !generic.GetGenericParameterConstraints().SequenceEqual(new[] { typeof(StaadPro.Interop.Core.Common.IEntity) }))
+                            throw new Exception("Unexpected Geometry generic constraint for " + method.Name);
+
+                        var entitySet = typeof(HashSet<>).MakeGenericType(generic);
+                        bool genericMatch = method.Name switch
+                        {
+                            "GetSelectedEntitiesIds" => Match(typeof(HashSet<int>), Type.EmptyTypes, Array.Empty<string>()),
+                            "GetSelectedEntities" => Match(entitySet, Type.EmptyTypes, Array.Empty<string>()) ||
+                                Match(entitySet, new[] { typeof(IEnumerable<Node>) }, new[] { "fromModelNodes" }),
+                            "GetSelectedEntitiesIdsAsync" => Match(typeof(System.Threading.Tasks.Task<HashSet<int>>), Type.EmptyTypes, Array.Empty<string>()),
+                            "GetSelectedEntitiesAsync" => Match(typeof(System.Threading.Tasks.Task<>).MakeGenericType(entitySet),
+                                new[] { typeof(int) }, new[] { "nThreads" }),
+                            _ => false
+                        };
+                        if (!genericMatch) throw new Exception("Unexpected Geometry generic signature for " + method.Name);
+                        continue;
+                    }
                     bool valid = method.Name switch
                     {
                         "GetNode" => Match(typeof(Node), new[] { typeof(int) }, new[] { "nId" }) ||
@@ -1035,9 +1073,13 @@ $incidenceCode = [regex]::Match($incidenceGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~')
 if ([string]::IsNullOrWhiteSpace($incidenceCode)) { throw 'Missing Geometry incidence guide example.' }
 [IO.File]::WriteAllText((Join-Path $consumer 'GeometryIncidenceExample.cs'),'using System; using StaadPro.Interop.Core.Models; internal static class GeometryIncidenceExample{static void Example(){using var wrapper = new OpenStaadWrapper(new GeometryIncidenceRoot(new GeometryIncidenceNative()));'+$incidenceCode+'}}')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/GeometryIncidenceFixture.cs') -Destination (Join-Path $consumer 'GeometryIncidenceFixture.cs')
-$selectedEntitiesCode = [regex]::Match($selectedEntitiesGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~').Groups[1].Value
-if ([string]::IsNullOrWhiteSpace($selectedEntitiesCode)) { throw 'Missing selected-entity guide example.' }
-[IO.File]::WriteAllText((Join-Path $consumer 'GeometrySelectedEntityExample.cs'),'using System; using StaadPro.Interop.Core.Models; internal static class GeometrySelectedEntityExample{static void Example(){using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative()));'+$selectedEntitiesCode+'}}')
+$selectedEntityExamples = [regex]::Matches($selectedEntitiesGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~')
+if ($selectedEntityExamples.Count -ne 2) { throw 'Expected two selected-entity guide examples.' }
+for ($index = 0; $index -lt $selectedEntityExamples.Count; $index++) {
+    $snippet = $selectedEntityExamples[$index].Groups[1].Value
+    $source = "using System; using StaadPro.Interop.Core.Entities; using StaadPro.Interop.Core.Models; internal static class GeometrySelectedEntityExample$index {static void Example(){using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative()));"
+    [IO.File]::WriteAllText((Join-Path $consumer "GeometrySelectedEntityExample$index.cs"), $source + $snippet + '}}')
+}
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/GeometrySelectedEntityFixture.cs') -Destination (Join-Path $consumer 'GeometrySelectedEntityFixture.cs')
 $exampleCode = 'using System; using StaadPro.Interop.Core.Models; using StaadPro.Interop.Core.Services; internal static class XmlExamples {'
 for ($index = 0; $index -lt $examples.Count; $index++) {
@@ -1059,4 +1101,4 @@ if ($installedDocumentation.OuterXml -cne $documentation.OuterXml) { throw 'Inst
 if ($LASTEXITCODE -ne 0) { throw 'Consumer runtime failed.' }
 $restored = Join-Path $consumer "packages/staadpro.interop.core/$version/staadpro.interop.core.$version.nupkg"
 if ((Get-FileHash -LiteralPath $restored -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash) { throw 'Restored archive differs.' }
-Write-Output ("PASS: " + $examples.Count + ' XML examples, README and all thirty-two Root/domain guide examples compiled without executing native examples.')
+Write-Output ("PASS: " + $examples.Count + ' XML examples, README and all thirty-three Root/domain guide examples compiled without executing native examples.')

@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using StaadPro.Interop.Core.Common;
 using StaadPro.Interop.Core.Entities;
 
 namespace StaadPro.Interop.Core.Adapters.Interfaces
 {
-    /// <summary>Provides guarded read access to model geometry IDs, node coordinates and selected nodes.</summary>
+    /// <summary>Provides guarded read access to model geometry IDs, incidence, coordinates and selected entities.</summary>
     public interface IOSGeometry : IOSBase
     {
         /// <summary>Gets the captured native Geometry object for advanced, apartment-aware interoperation.</summary>
@@ -471,5 +472,106 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// if (beam != null) Console.WriteLine(beam.Id);
         /// </code></example>
         Beam GetBeam(int bId, IEnumerable<Beam> fromModelNodes);
+
+        /// <summary>Reads the currently selected IDs for one supported entity family.</summary>
+        /// <typeparam name="T">The exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
+        /// <returns>A fresh set of unique positive IDs, or an empty set when those entities are unselected. Iteration order is unspecified.</returns>
+        /// <remarks>
+        /// <para>Uses the same native selection count and ID list as the corresponding typed selector. Counts are bounded at 1,000,000 and verified after filling a positive, unique ID list. No incidence or coordinate read occurs.</para>
+        /// <para>Runs under one current Geometry binding operation on the wrapper's constructing COM thread. Reacquire Geometry after refresh. Other wrappers, raw COM access and external selection edits are outside this guard.</para>
+        /// </remarks>
+        /// <exception cref="NotSupportedException">The requested entity type is unsupported.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid or native output fails qualification.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native error propagates with its original HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required signature.</exception>
+        /// <example><code>
+        /// foreach (int id in wrapper.Geometry.GetSelectedEntitiesIds&lt;StaadPro.Interop.Core.Entities.Node&gt;())
+        ///     Console.WriteLine(id);
+        /// </code></example>
+        HashSet<int> GetSelectedEntitiesIds<T>() where T : class, IEntity;
+
+        /// <summary>Reads the currently selected entities and hydrates their geometry from the native model.</summary>
+        /// <typeparam name="T">The exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
+        /// <returns>A fresh set of detached entities, or an empty set for an empty selection. Iteration order is unspecified.</returns>
+        /// <remarks>
+        /// <para>Reads the selected IDs before hydration. Nodes have finite global coordinates in OpenSTAAD length units. Beams and plates use native incidence and share one detached node per incident ID within the result. A qualification error aborts the read before any partial set is returned.</para>
+        /// <para>Runs under one current Geometry binding operation on the wrapper's constructing COM thread. Reacquire Geometry after refresh. Other wrappers, raw COM access and external selection edits are outside this guard.</para>
+        /// <para>Entity IDs control set equality. Remove an entity from its set before changing its ID and reinsert it afterward.</para>
+        /// </remarks>
+        /// <exception cref="NotSupportedException">The requested entity type is unsupported.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid or native output fails qualification.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native error propagates with its original HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required signature.</exception>
+        /// <example><code>
+        /// foreach (var beam in wrapper.Geometry.GetSelectedEntities&lt;StaadPro.Interop.Core.Entities.Beam&gt;())
+        ///     Console.WriteLine($"{beam.Id}: {beam.StartNode.Id} to {beam.EndNode.Id}");
+        /// </code></example>
+        HashSet<T> GetSelectedEntities<T>() where T : class, IEntity;
+
+        /// <summary>Reads the current selection and resolves selected or incident nodes from caller-supplied nodes.</summary>
+        /// <typeparam name="T">The exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
+        /// <param name="fromModelNodes">A non-null node sequence. Each required ID uses the first supplied node with that ID.</param>
+        /// <returns>A fresh set, or an empty set for an empty selection. A node set includes one null entry if any selected ID is absent. Beam and plate sets preserve every selected entity and leave unmatched or absent incidence slots null. Iteration order is unspecified.</returns>
+        /// <remarks>
+        /// <para>Reads selected IDs and, for beams and plates, qualifies native incidence before enumeration. Enumerates the sequence at most once and stops when all required nodes are found. An empty selection skips enumeration. Supplied node references and coordinates are preserved without reading native coordinates.</para>
+        /// <para>Runs under one current Geometry binding operation on the wrapper's constructing COM thread. Reacquire Geometry after refresh. Other wrappers, raw COM access and external selection edits are outside this guard.</para>
+        /// <para>Entity IDs control set equality. Remove an entity from its set before changing its ID and reinsert it afterward.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="fromModelNodes"/> is null.</exception>
+        /// <exception cref="ArgumentException">An inspected item in <paramref name="fromModelNodes"/> is null.</exception>
+        /// <exception cref="NotSupportedException">The requested entity type is unsupported.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid or native output fails qualification.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native error propagates with its original HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required signature.</exception>
+        /// <example><code>
+        /// var nodes = new[] { new StaadPro.Interop.Core.Entities.Node(11, 2, 0, 0) };
+        /// foreach (var plate in wrapper.Geometry.GetSelectedEntities&lt;StaadPro.Interop.Core.Entities.Plate&gt;(fromModelNodes: nodes))
+        ///     Console.WriteLine(plate.A?.Id);
+        /// </code></example>
+        HashSet<T> GetSelectedEntities<T>(IEnumerable<Node> fromModelNodes) where T : class, IEntity;
+
+        /// <summary>Reads the currently selected IDs and returns the result as a settled task.</summary>
+        /// <typeparam name="T">The exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
+        /// <returns>A completed task holding a fresh set of unique positive IDs, or a faulted task on failure. An empty selection produces an empty set. Iteration order is unspecified.</returns>
+        /// <remarks>
+        /// <para>Uses the same native selection count and ID list as the corresponding typed selector. Counts are bounded at 1,000,000 and verified after filling a positive, unique ID list. No incidence or coordinate read occurs.</para>
+        /// <para>Runs under one current Geometry binding operation on the wrapper's constructing COM thread. Reacquire Geometry after refresh. Other wrappers, raw COM access and external selection edits are outside this guard.</para>
+        /// <para>The native query completes on the calling thread before the task is returned. The task does not schedule background COM work. Await it to observe any validation, binding or native exception.</para>
+        /// </remarks>
+        /// <exception cref="NotSupportedException">The requested entity type is unsupported. The task faults.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed. The task faults.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid or native output fails qualification. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native error propagates with its original HRESULT. The task faults.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required signature. The task faults.</exception>
+        /// <example><code>
+        /// var ids = wrapper.Geometry.GetSelectedEntitiesIdsAsync&lt;StaadPro.Interop.Core.Entities.Plate&gt;().GetAwaiter().GetResult();
+        /// Console.WriteLine(ids.Count);
+        /// </code></example>
+        Task<HashSet<int>> GetSelectedEntitiesIdsAsync<T>() where T : class, IEntity;
+
+        /// <summary>Hydrates the currently selected native entities and returns the result as a settled task.</summary>
+        /// <typeparam name="T">The exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
+        /// <param name="nThreads">A compatibility value from 1 through 512 inclusive. The value is validated and does not create worker threads.</param>
+        /// <returns>A completed task holding a fresh set of detached entities, or a faulted task on failure. An empty selection produces an empty set. Iteration order is unspecified.</returns>
+        /// <remarks>
+        /// <para>Reads the selected IDs before hydration. Nodes have finite global coordinates in OpenSTAAD length units. Beams and plates use native incidence and share one detached node per incident ID within the result. A qualification error aborts the read before any partial set is returned.</para>
+        /// <para>Runs under one current Geometry binding operation on the wrapper's constructing COM thread. Reacquire Geometry after refresh. Other wrappers, raw COM access and external selection edits are outside this guard.</para>
+        /// <para>Selection and hydration complete on the calling thread before the task is returned. Await it to observe any validation, binding or native exception.</para>
+        /// <para>Entity IDs control set equality. Remove an entity from its set before changing its ID and reinsert it afterward.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="nThreads"/> is outside 1 through 512. The task faults.</exception>
+        /// <exception cref="NotSupportedException">The requested entity type is unsupported. The task faults.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed. The task faults.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid or native output fails qualification. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native error propagates with its original HRESULT. The task faults.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required signature. The task faults.</exception>
+        /// <example><code>
+        /// var beams = wrapper.Geometry.GetSelectedEntitiesAsync&lt;StaadPro.Interop.Core.Entities.Beam&gt;(nThreads: 1).GetAwaiter().GetResult();
+        /// Console.WriteLine(beams.Count);
+        /// </code></example>
+        Task<HashSet<T>> GetSelectedEntitiesAsync<T>(int nThreads) where T : class, IEntity;
     }
 }

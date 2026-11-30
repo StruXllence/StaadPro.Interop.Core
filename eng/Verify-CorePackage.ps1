@@ -113,7 +113,7 @@ try {
     $gatewayContract = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot.Capabilities']")
     $gatewayConcrete = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Models.OSRootAdapter.Capabilities']")
     if ($null -eq $gatewayContract -or $null -eq $gatewayConcrete -or $gatewayContract.InnerXml -cne $gatewayConcrete.InnerXml) { throw 'Mismatched capability gateway IntelliSense.' }
-    $domainCounts = @{ Geometry = 35; Load = 19; Output = 85 }
+    $domainCounts = @{ Geometry = 40; Load = 19; Output = 85 }
     foreach($domain in @('Geometry','Load','Output')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -150,6 +150,9 @@ try {
                 'GetSelectedEntitiesIdsAsync``1' = ''
                 'GetSelectedEntitiesAsync``1(System.Int32)' = 'nThreads'
                 'GetAllEntitiesIdsAsync``1' = ''
+                'GetAllEntitiesIds``1' = ''
+                ('GetAllEntities``1(' + $nodeSequenceType + ',System.Int32)') = 'allNodes,nThreads'
+                ('GetEntities``1(System.Collections.Generic.IEnumerable{System.Int32},' + $nodeSequenceType + ',System.Int32)') = 'entitiesIds,allNodes,nThreads'
                 'GetAllEntities``1(System.Int32)' = 'nThreads'
                 'GetAllEntitiesAsync``1(System.Int32)' = 'nThreads'
                 'GetEntities``1(System.Collections.Generic.IEnumerable{System.Int32},System.Int32)' = 'entitiesIds,nThreads'
@@ -867,7 +870,8 @@ internal static class PackageSmoke
                     "GetSelectedBeamsExt", "GetSelectedBeamsExt", "GetSelectedPlatesExt", "GetSelectedPlatesExt",
                     "GetSelectedEntitiesIds", "GetSelectedEntities", "GetSelectedEntities",
                     "GetSelectedEntitiesIdsAsync", "GetSelectedEntitiesAsync", "GetAllEntitiesIdsAsync",
-                    "GetAllEntities", "GetAllEntitiesAsync", "GetEntities", "GetEntitiesAsync" };
+                    "GetAllEntities", "GetAllEntitiesAsync", "GetEntities", "GetEntitiesAsync",
+                    "GetAllEntitiesIds", "GetAllEntities", "GetEntities", "GetAllBeamsListAsync", "GetAllNodesListAsync" };
                 if (!methods.Select(m => m.Name).OrderBy(n => n).SequenceEqual(names.OrderBy(n => n)))
                     throw new Exception("Unexpected Geometry operations.");
                 foreach (var method in methods)
@@ -890,16 +894,20 @@ internal static class PackageSmoke
                         var entityTask = typeof(System.Threading.Tasks.Task<>).MakeGenericType(entitySet);
                         bool genericMatch = method.Name switch
                         {
-                            "GetSelectedEntitiesIds" => Match(typeof(HashSet<int>), Type.EmptyTypes, Array.Empty<string>()),
+                            "GetSelectedEntitiesIds" or "GetAllEntitiesIds" =>
+                                Match(typeof(HashSet<int>), Type.EmptyTypes, Array.Empty<string>()),
                             "GetSelectedEntities" => Match(entitySet, Type.EmptyTypes, Array.Empty<string>()) ||
                                 Match(entitySet, new[] { typeof(IEnumerable<Node>) }, new[] { "fromModelNodes" }),
                             "GetSelectedEntitiesIdsAsync" or "GetAllEntitiesIdsAsync" =>
                                 Match(typeof(System.Threading.Tasks.Task<HashSet<int>>), Type.EmptyTypes, Array.Empty<string>()),
                             "GetSelectedEntitiesAsync" or "GetAllEntitiesAsync" =>
                                 Match(entityTask, new[] { typeof(int) }, new[] { "nThreads" }),
-                            "GetAllEntities" => Match(entitySet, new[] { typeof(int) }, new[] { "nThreads" }),
+                            "GetAllEntities" => Match(entitySet, new[] { typeof(int) }, new[] { "nThreads" }) ||
+                                Match(entitySet, new[] { typeof(IEnumerable<Node>), typeof(int) }, new[] { "allNodes", "nThreads" }),
                             "GetEntities" => Match(entitySet,
-                                new[] { typeof(IEnumerable<int>), typeof(int) }, new[] { "entitiesIds", "nThreads" }),
+                                new[] { typeof(IEnumerable<int>), typeof(int) }, new[] { "entitiesIds", "nThreads" }) ||
+                                Match(entitySet, new[] { typeof(IEnumerable<int>), typeof(IEnumerable<Node>), typeof(int) },
+                                    new[] { "entitiesIds", "allNodes", "nThreads" }),
                             "GetEntitiesAsync" => Match(entityTask,
                                 new[] { typeof(IEnumerable<int>), typeof(int) }, new[] { "entitiesIds", "nThreads" }),
                             _ => false
@@ -914,7 +922,8 @@ internal static class PackageSmoke
                         "GetSelectedNodesExt" => Match(typeof(HashSet<Node>), Type.EmptyTypes, Array.Empty<string>()) ||
                             Match(typeof(HashSet<Node>), new[] { typeof(IEnumerable<Node>) }, new[] { "fromModelNodes" }),
                         "GetSelectedNodesIds" or "GetSelectedBeamsIds" or "GetSelectedPlatesIds" => Match(typeof(HashSet<int>), Type.EmptyTypes, Array.Empty<string>()),
-                        "GetSelectedNodesListAsync" or "GetSelectedBeamsListAsync" or "GetSelectedPlatesListAsync" =>
+                        "GetSelectedNodesListAsync" or "GetSelectedBeamsListAsync" or "GetSelectedPlatesListAsync" or
+                            "GetAllBeamsListAsync" or "GetAllNodesListAsync" =>
                             Match(typeof(System.Threading.Tasks.Task<int[]>), Type.EmptyTypes, Array.Empty<string>()),
                         "GetSelectedBeamsExt" => Match(typeof(HashSet<Beam>), Type.EmptyTypes, Array.Empty<string>()) ||
                             Match(typeof(HashSet<Beam>), new[] { typeof(IEnumerable<Node>) }, new[] { "fromModelNodes" }) ||
@@ -1073,7 +1082,7 @@ if ([string]::IsNullOrWhiteSpace($pointOffsetCode)) { throw 'Missing point stres
 [IO.File]::WriteAllText((Join-Path $consumer 'PointStressOffsetExample.cs'),'using System; using StaadPro.Interop.Core.Entities; using StaadPro.Interop.Core.Enums; internal static class PointStressOffsetExample{static void Example(){using var wrapper=OutputStressOffsetFixture.Wrap(new OutputStressOffsetNative());'+$pointOffsetCode+'}}')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/OutputStressOffsetFixture.cs') -Destination (Join-Path $consumer 'OutputStressOffsetFixture.cs')
 $geometryExamples = [regex]::Matches($geometryGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~')
-if ($geometryExamples.Count -ne 2) { throw 'Expected two Geometry inventory guide examples.' }
+if ($geometryExamples.Count -ne 3) { throw 'Expected three Geometry inventory guide examples.' }
 for ($index = 0; $index -lt $geometryExamples.Count; $index++) {
     $snippet = $geometryExamples[$index].Groups[1].Value
     $source = "using System; using StaadPro.Interop.Core.Entities; using StaadPro.Interop.Core.Models; internal static class GeometryInventoryExample$index {static void Example(){using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative()));"
@@ -1118,4 +1127,4 @@ if ($installedDocumentation.OuterXml -cne $documentation.OuterXml) { throw 'Inst
 if ($LASTEXITCODE -ne 0) { throw 'Consumer runtime failed.' }
 $restored = Join-Path $consumer "packages/staadpro.interop.core/$version/staadpro.interop.core.$version.nupkg"
 if ((Get-FileHash -LiteralPath $restored -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash) { throw 'Restored archive differs.' }
-Write-Output ("PASS: " + $examples.Count + ' XML examples, README and all thirty-four Root/domain guide examples compiled without executing native examples.')
+Write-Output ("PASS: " + $examples.Count + ' XML examples, README and all thirty-five Root/domain guide examples compiled without executing native examples.')

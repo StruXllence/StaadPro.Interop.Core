@@ -21,17 +21,18 @@ namespace StaadPro.Interop.Core.Services.Geometry
             throw new NotSupportedException($"Entity type {typeof(T).Name} is not supported by Geometry inventories.");
         }
 
-        internal static int[] CaptureEntityIds(IEnumerable<int> entitiesIds, Entity entity)
+        internal static int[] CaptureEntityIds(IEnumerable<int> entitiesIds, Entity entity, bool allowSignedNodeIds = false)
         {
             ArgumentNullException.ThrowIfNull(entitiesIds);
             var ids = new List<int>();
             var seen = new HashSet<int>();
+            bool validateNativeIds = entity != Entity.Nodes || !allowSignedNodeIds;
             int count = 0;
             foreach (int id in entitiesIds)
             {
                 if (++count > MaximumInventorySize)
                     throw new ArgumentException($"Supply at most {MaximumInventorySize} entity IDs.", nameof(entitiesIds));
-                if (id < 0 || (id == 0 && entity == Entity.Plates))
+                if (validateNativeIds && (id < 0 || (id == 0 && entity == Entity.Plates)))
                     throw new ArgumentOutOfRangeException(nameof(entitiesIds), id, "An entity ID is out of range for its family.");
                 if (seen.Add(id))
                     ids.Add(id);
@@ -39,13 +40,14 @@ namespace StaadPro.Interop.Core.Services.Geometry
             return ids.ToArray();
         }
 
-        internal static HashSet<T> ReadEntities<T>(object geometry, Entity entity, int[] ids)
+        internal static HashSet<T> ReadEntities<T>(object geometry, Entity entity, int[] ids, IEnumerable<Node> allNodes = null)
             where T : class, IEntity =>
             entity switch
             {
+                Entity.Nodes when allNodes != null => (HashSet<T>)(object)ReadSuppliedNodes(ids, allNodes),
                 Entity.Nodes => (HashSet<T>)(object)ReadNodes(geometry, ids),
-                Entity.Beams => (HashSet<T>)(object)ReadIncidentEntities(geometry, ids, ReadBeamIds, MakeBeam, null),
-                Entity.Plates => (HashSet<T>)(object)ReadIncidentEntities(geometry, ids, ReadPlateIds, MakePlate, null),
+                Entity.Beams => (HashSet<T>)(object)ReadIncidentEntities(geometry, ids, ReadBeamIds, MakeBeam, allNodes, nameof(allNodes)),
+                Entity.Plates => (HashSet<T>)(object)ReadIncidentEntities(geometry, ids, ReadPlateIds, MakePlate, allNodes, nameof(allNodes)),
                 _ => throw new ArgumentOutOfRangeException(nameof(entity))
             };
 
@@ -127,6 +129,12 @@ namespace StaadPro.Interop.Core.Services.Geometry
             foreach (int id in ids)
                 nodes.Add(ReadNode(geometry, id));
             return nodes;
+        }
+
+        private static HashSet<Node> ReadSuppliedNodes(int[] ids, IEnumerable<Node> allNodes)
+        {
+            var resolved = MatchSuppliedNodes(ids.ToHashSet(), allNodes, nameof(allNodes));
+            return ids.Select(id => resolved.GetValueOrDefault(id)).ToHashSet();
         }
 
         internal static HashSet<T> ReadSuppliedSelection<T>(object geometry, Entity entity, IEnumerable<T> supplied, string parameter)
@@ -250,7 +258,8 @@ namespace StaadPro.Interop.Core.Services.Geometry
         }
 
         private static HashSet<T> ReadIncidentEntities<T>(object geometry, int[] entityIds,
-            Func<object, int, int[]> readIncidence, Func<int, Node[], T> makeEntity, IEnumerable<Node> fromModelNodes)
+            Func<object, int, int[]> readIncidence, Func<int, Node[], T> makeEntity,
+            IEnumerable<Node> fromModelNodes, string suppliedParameter = "fromModelNodes")
             where T : class, IEntity
         {
             var result = new HashSet<T>();
@@ -266,7 +275,9 @@ namespace StaadPro.Interop.Core.Services.Geometry
             }
 
             IEnumerable<int> nodeIds = incidence.SelectMany(ids => ids);
-            var nodes = fromModelNodes == null ? ReadLiveNodes(geometry, nodeIds) : MatchSuppliedNodes(nodeIds, fromModelNodes);
+            var nodes = fromModelNodes == null
+                ? ReadLiveNodes(geometry, nodeIds)
+                : MatchSuppliedNodes(nodeIds.Where(id => id > 0).ToHashSet(), fromModelNodes, suppliedParameter);
             for (int i = 0; i < entityIds.Length; i++)
             {
                 int id = entityIds[i];
@@ -313,16 +324,18 @@ namespace StaadPro.Interop.Core.Services.Geometry
         }
 
         private static Node[] ResolveSuppliedNodes(int[] ids, IEnumerable<Node> fromModelNodes) =>
-            ResolveSlots(ids, MatchSuppliedNodes(ids, fromModelNodes));
+            ResolveSlots(ids, MatchSuppliedNodes(ids.Where(id => id > 0).ToHashSet(), fromModelNodes, nameof(fromModelNodes)));
 
-        private static Dictionary<int, Node> MatchSuppliedNodes(IEnumerable<int> ids, IEnumerable<Node> fromModelNodes)
+        private static Dictionary<int, Node> MatchSuppliedNodes(HashSet<int> remaining, IEnumerable<Node> supplied, string parameter)
         {
-            var remaining = ids.Where(id => id > 0).ToHashSet();
             var resolved = new Dictionary<int, Node>();
-            foreach (Node node in fromModelNodes)
+            if (remaining.Count == 0)
+                return resolved;
+
+            foreach (Node node in supplied)
             {
                 if (node is null)
-                    throw new ArgumentException("The supplied sequence contains a null node.", nameof(fromModelNodes));
+                    throw new ArgumentException("The supplied sequence contains a null node.", parameter);
                 if (!remaining.Remove(node.Id))
                     continue;
 

@@ -75,6 +75,11 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public Task<HashSet<T>> GetAllEntitiesAsync<T>(int nThreads) where T : class, IEntity => throw new NotSupportedException();
             public Task<HashSet<T>> GetEntitiesAsync<T>(IEnumerable<int> entitiesIds, int nThreads) where T : class, IEntity => throw new NotSupportedException();
             public HashSet<T> GetAllEntities<T>(int nThreads) where T : class, IEntity => throw new NotSupportedException();
+            public HashSet<int> GetAllEntitiesIds<T>() where T : class, IEntity => throw new NotSupportedException();
+            public HashSet<T> GetAllEntities<T>(IEnumerable<Node> allNodes, int nThreads) where T : class, IEntity => throw new NotSupportedException();
+            public HashSet<T> GetEntities<T>(IEnumerable<int> entitiesIds, IEnumerable<Node> allNodes, int nThreads) where T : class, IEntity => throw new NotSupportedException();
+            public Task<int[]> GetAllBeamsListAsync() => throw new NotSupportedException();
+            public Task<int[]> GetAllNodesListAsync() => throw new NotSupportedException();
             public HashSet<T> GetEntities<T>(IEnumerable<int> entitiesIds, int nThreads) where T : class, IEntity => throw new NotSupportedException();
         }
         [TestCaseSource(nameof(Operations))]

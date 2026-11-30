@@ -93,7 +93,8 @@ namespace StaadPro.Interop.Core.Tests.Services
                 else if (contract == typeof(IOSGeometry))
                     Assert.That(operations, Is.EquivalentTo(new[] { "GetAllBeamsList", "GetAllNodesList", "GetAllPlatesList", "GetAllSolidsList", "GetNode", "GetNode", "GetSelectedNodesIds", "GetSelectedNodesExt", "GetSelectedNodesExt", "GetSelectedNodesListAsync", "GetSelectedBeamsIds", "GetSelectedPlatesIds", "GetSelectedBeamsListAsync", "GetSelectedPlatesListAsync", "GetSelectedBeamsExt", "GetBeam", "GetBeam", "GetPlate", "GetPlate", "GetPlateIncidence", "GetBeam", "GetSelectedBeamsExt", "GetSelectedBeamsExt", "GetSelectedPlatesExt", "GetSelectedPlatesExt",
                         "GetSelectedEntitiesIds", "GetSelectedEntities", "GetSelectedEntities", "GetSelectedEntitiesIdsAsync", "GetSelectedEntitiesAsync", "GetAllEntitiesIdsAsync", "GetAllEntities",
-                        "GetAllEntitiesAsync", "GetEntities", "GetEntitiesAsync" }));
+                        "GetAllEntitiesAsync", "GetEntities", "GetEntitiesAsync", "GetAllEntitiesIds", "GetAllEntities", "GetEntities",
+                        "GetAllBeamsListAsync", "GetAllNodesListAsync" }));
                 else Assert.That(operations, Is.Empty, contract.Name);
             }
         }

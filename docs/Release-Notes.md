@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.0.0-preview.20261130.1 - 30 November 2026
+
+Added `GetAllEntitiesIds<T>()` and the supplied-node overloads of `GetAllEntities<T>` and `GetEntities<T>`. The hydration queries reuse the first matching supplied references, keep missing node slots null, and skip native coordinate reads.
+
+Added `GetAllBeamsListAsync()` and `GetAllNodesListAsync()` for detached ID arrays in native order. Both tasks complete native work on the owning COM thread. Geometry provides 40 operations with matching XML IntelliSense, bringing the package to 200 domain operations. [Supplied-node hydration and inventory tasks](Geometry-Inventories.md#supplied-node-hydration-and-inventory-tasks).
+
 ## 1.0.0-preview.20261130 - 30 November 2026
 
 Added `GetAllEntitiesIdsAsync<T>()` for model-wide IDs and `GetAllEntities<T>(int nThreads)` and `GetAllEntitiesAsync<T>(int nThreads)` for full-model hydration. Added `GetEntities<T>(IEnumerable<int> entitiesIds, int nThreads)` and `GetEntitiesAsync<T>(IEnumerable<int> entitiesIds, int nThreads)` to hydrate explicit IDs.

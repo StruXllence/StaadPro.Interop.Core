@@ -177,5 +177,20 @@ internal static class GeometrySelectedEntityFixture
             native.Calls.Any(call => call.Contains("Selected", StringComparison.Ordinal)) ||
             native.Threads.Any(thread => thread != Environment.CurrentManagedThreadId))
             throw new InvalidOperationException("Installed generic Geometry inventory or ID hydration changed.");
+
+        native.Calls.Clear();
+        var allPlateIds = geometry.GetAllEntitiesIds<Plate>();
+        var orderedBeams = geometry.GetAllBeamsListAsync();
+        var orderedNodes = geometry.GetAllNodesListAsync();
+        var projected = geometry.GetAllEntities<Beam>(allNodes: supplied, nThreads: 2).ToDictionary(beam => beam.Id);
+        var matched = geometry.GetEntities<Node>(entitiesIds: [12, 99], allNodes: supplied, nThreads: 1);
+        if (!allPlateIds.SetEquals(native.ModelPlateIds) || !orderedBeams.IsCompletedSuccessfully ||
+            !orderedBeams.Result.SequenceEqual(native.ModelBeamIds) || !orderedNodes.IsCompletedSuccessfully ||
+            !orderedNodes.Result.SequenceEqual(native.ModelNodeIds) || projected.Count != 3 ||
+            !ReferenceEquals(projected[42].EndNode, first) || projected[42].StartNode != null ||
+            !matched.SetEquals(new[] { first, null }) ||
+            native.Calls.Any(call => call.StartsWith("GetNodeCoordinates:", StringComparison.Ordinal)) ||
+            native.Threads.Any(thread => thread != Environment.CurrentManagedThreadId))
+            throw new InvalidOperationException("Installed supplied-node Geometry or inventory tasks changed.");
     }
 }

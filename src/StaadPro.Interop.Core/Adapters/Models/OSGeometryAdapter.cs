@@ -206,7 +206,7 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// Console.WriteLine(ids.Length);
         /// </code></example>
         public Task<int[]> GetSelectedNodesListAsync() =>
-            ReadSelectedIdsTask(GeometryReader.Entity.SelectedNodes);
+            ReadIdsTask(GeometryReader.Entity.SelectedNodes);
 
         /// <summary>Reads the IDs of analytical members currently selected in the native model.</summary>
         /// <returns>A fresh set of unique positive IDs. No selection returns an empty set. Set iteration order is unspecified.</returns>
@@ -241,7 +241,7 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// foreach (int id in ids) Console.WriteLine(id);
         /// </code></example>
         public Task<int[]> GetSelectedBeamsListAsync() =>
-            ReadSelectedIdsTask(GeometryReader.Entity.SelectedBeams);
+            ReadIdsTask(GeometryReader.Entity.SelectedBeams);
 
         /// <summary>Reads the IDs of plate elements currently selected in the native model.</summary>
         /// <returns>A fresh set of unique positive IDs. No selection returns an empty set. Set iteration order is unspecified.</returns>
@@ -276,7 +276,7 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// foreach (int id in ids) Console.WriteLine(id);
         /// </code></example>
         public Task<int[]> GetSelectedPlatesListAsync() =>
-            ReadSelectedIdsTask(GeometryReader.Entity.SelectedPlates);
+            ReadIdsTask(GeometryReader.Entity.SelectedPlates);
 
         /// <summary>Maps selected analytical member numbers to caller-supplied beam objects.</summary>
         /// <param name="fromModelBeams">A non-null beam sequence. Each selected ID uses the first supplied beam with that ID.</param>
@@ -657,12 +657,7 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// Console.WriteLine(beamIds.Count);
         /// </code></example>
         public Task<HashSet<int>> GetAllEntitiesIdsAsync<T>() where T : class, IEntity =>
-            CompleteQuery(() =>
-            {
-                var entity = GeometryReader.InventoryFor<T>();
-                return Wrapper.UseGeometryBinding(this,
-                    wrapper => GeometryReader.ReadIds((object)wrapper.RawGeometry, entity).ToHashSet());
-            });
+            CompleteQuery(GetAllEntitiesIds<T>);
 
         /// <summary>Hydrates all model entities of the requested type and returns a settled task.</summary>
         /// <typeparam name="T">The exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
@@ -735,17 +730,8 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// foreach (var beam in wrapper.Geometry.GetAllEntities&lt;StaadPro.Interop.Core.Entities.Beam&gt;(nThreads: 1))
         ///     Console.WriteLine($"{beam.Id} connects {beam.StartNode.Id} and {beam.EndNode.Id}");
         /// </code></example>
-        public HashSet<T> GetAllEntities<T>(int nThreads) where T : class, IEntity
-        {
-            ValidateThreadCount(nThreads);
-            var entity = GeometryReader.InventoryFor<T>();
-            return Wrapper.UseGeometryBinding(this, wrapper =>
-            {
-                object geometry = wrapper.RawGeometry;
-                int[] ids = GeometryReader.ReadIds(geometry, entity);
-                return GeometryReader.ReadEntities<T>(geometry, entity, ids);
-            });
-        }
+        public HashSet<T> GetAllEntities<T>(int nThreads) where T : class, IEntity =>
+            ReadAllEntities<T>(nThreads, null);
 
         /// <summary>Hydrates entities by their supplied IDs.</summary>
         /// <typeparam name="T">The exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
@@ -770,18 +756,159 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// foreach (var plate in wrapper.Geometry.GetEntities&lt;StaadPro.Interop.Core.Entities.Plate&gt;(entitiesIds: new[] { 17 }, nThreads: 1))
         ///     Console.WriteLine(plate.A.Id);
         /// </code></example>
-        public HashSet<T> GetEntities<T>(IEnumerable<int> entitiesIds, int nThreads) where T : class, IEntity
+        public HashSet<T> GetEntities<T>(IEnumerable<int> entitiesIds, int nThreads) where T : class, IEntity =>
+            ReadRequestedEntities<T>(entitiesIds, nThreads, null);
+
+        /// <summary>Reads the model-wide IDs of one supported entity family.</summary>
+        /// <typeparam name="T">The exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
+        /// <returns>A fresh set of unique positive IDs. An empty native inventory gives an empty set. Set iteration order is unspecified.</returns>
+        /// <remarks>
+        /// <para>Reads the native count and ID array for the requested family. A count from zero through 1,000,000 is accepted. A positive count must match a one-dimensional Int32 array of unique positive IDs and is checked again after filling the array.</para>
+        /// <para>The query reads IDs without incidence or coordinate lookups.</para>
+        /// <para>Uses the current Geometry binding on the wrapper's constructing COM thread. Reacquire Geometry after refresh. External model editing and raw native calls are outside the binding guard.</para>
+        /// </remarks>
+        /// <exception cref="NotSupportedException">The requested entity type is unsupported.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, or native output fails qualification.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation fails. The original exception and HRESULT are preserved.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required native signature.</exception>
+        /// <example><code>
+        /// var ids = wrapper.Geometry.GetAllEntitiesIds&lt;StaadPro.Interop.Core.Entities.Plate&gt;();
+        /// Console.WriteLine(ids.Count);
+        /// </code></example>
+        public HashSet<int> GetAllEntitiesIds<T>() where T : class, IEntity
+        {
+            var entity = GeometryReader.InventoryFor<T>();
+            return Wrapper.UseGeometryBinding(this,
+                wrapper => GeometryReader.ReadIds((object)wrapper.RawGeometry, entity).ToHashSet());
+        }
+
+        /// <summary>Reads the full model inventory and hydrates entities using supplied nodes.</summary>
+        /// <typeparam name="T">The exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
+        /// <param name="allNodes">Non-null sequence of caller-supplied nodes with the desired coordinates and IDs.</param>
+        /// <param name="nThreads">A compatibility value from 1 through 512 inclusive. Core validates it and performs the read sequentially.</param>
+        /// <returns>A fresh set of original supplied nodes or detached beams or plates. An empty inventory gives an empty set.</returns>
+        /// <remarks>
+        /// <para>Captures the qualified model-wide ID inventory and resolves the entities under a single Geometry operation. An empty inventory skips supplied-node enumeration.</para>
+        /// <para>Enumerates supplied nodes at most once and stops after matching all required IDs. The first matching reference for each ID is reused with its existing coordinates. Node queries return those references and one null entry for any missing IDs. Beam and plate queries qualify native incidence, retain all selected entities and leave missing endpoint or corner slots null. The operation makes no native coordinate reads.</para>
+        /// <para>Sets have unspecified iteration order. Preserve entity IDs while their objects belong to the set.</para>
+        /// <para>Uses the current Geometry binding on the wrapper's constructing COM thread. Reacquire Geometry after refresh. External model editing and raw native calls are outside the binding guard.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="allNodes"/> is null.</exception>
+        /// <exception cref="ArgumentException">A visited node is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="nThreads"/> is outside 1 through 512.</exception>
+        /// <exception cref="NotSupportedException">The requested entity type is unsupported.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, or native output fails qualification.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation fails. The original exception and HRESULT are preserved.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required native signature.</exception>
+        /// <example><code>
+        /// var known = new[] { new StaadPro.Interop.Core.Entities.Node(11, 2, 0, 0) };
+        /// foreach (var beam in wrapper.Geometry.GetAllEntities&lt;StaadPro.Interop.Core.Entities.Beam&gt;(allNodes: known, nThreads: 1))
+        ///     Console.WriteLine(beam.StartNode?.Id);
+        /// </code></example>
+        public HashSet<T> GetAllEntities<T>(IEnumerable<Node> allNodes, int nThreads) where T : class, IEntity
+        {
+            ArgumentNullException.ThrowIfNull(allNodes);
+            return ReadAllEntities<T>(nThreads, allNodes);
+        }
+
+        /// <summary>Hydrates entities by ID using supplied nodes.</summary>
+        /// <typeparam name="T">The exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
+        /// <param name="entitiesIds">Non-null sequence of at most 1,000,000 IDs, including duplicates. Node queries match exact supplied IDs, including zero or negative IDs. Negative beam IDs and nonpositive plate IDs are invalid. A zero beam ID contributes one null entry.</param>
+        /// <param name="allNodes">Non-null sequence of caller-supplied nodes with the desired coordinates and IDs.</param>
+        /// <param name="nThreads">A compatibility value from 1 through 512 inclusive. Core validates it and performs the read sequentially.</param>
+        /// <returns>A fresh set of original supplied nodes or detached beams or plates. An empty request gives an empty set.</returns>
+        /// <remarks>
+        /// <para>Captures the ID sequence once and deduplicates in first-occurrence order before any native call. The method uses explicit IDs without an inventory or selection lookup. A node request matches the supplied collection entirely in managed code. Empty requests skip both dispatch and supplied-node enumeration.</para>
+        /// <para>Enumerates supplied nodes at most once and stops after matching all required IDs. The first matching reference for each ID is reused with its existing coordinates. Node queries return those references and one null entry for any missing IDs. Beam and plate queries qualify native incidence, retain all selected entities and leave missing endpoint or corner slots null. The operation makes no native coordinate reads.</para>
+        /// <para>Sets have unspecified iteration order. Preserve entity IDs while their objects belong to the set.</para>
+        /// <para>Uses the current Geometry binding on the wrapper's constructing COM thread. Reacquire Geometry after refresh. External model editing and raw native calls are outside the binding guard.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="entitiesIds"/> or <paramref name="allNodes"/> is null.</exception>
+        /// <exception cref="ArgumentException">A visited node is null or <paramref name="entitiesIds"/> exceeds 1,000,000 entries.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="nThreads"/> is outside 1 through 512, or a beam or plate ID is invalid.</exception>
+        /// <exception cref="NotSupportedException">The requested entity type is unsupported.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, or native output fails qualification.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation fails. The original exception and HRESULT are preserved.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required native signature.</exception>
+        /// <example><code>
+        /// var known = new[] { new StaadPro.Interop.Core.Entities.Node(3, 2, 0, 0) };
+        /// var nodes = wrapper.Geometry.GetEntities&lt;StaadPro.Interop.Core.Entities.Node&gt;(entitiesIds: new[] { 3, 17 }, allNodes: known, nThreads: 1);
+        /// foreach (var node in nodes) Console.WriteLine(node?.Id);
+        /// </code></example>
+        public HashSet<T> GetEntities<T>(IEnumerable<int> entitiesIds, IEnumerable<Node> allNodes, int nThreads) where T : class, IEntity
+        {
+            ArgumentNullException.ThrowIfNull(allNodes);
+            return ReadRequestedEntities<T>(entitiesIds, nThreads, allNodes);
+        }
+
+        /// <summary>Reads the complete analytical member ID inventory as a settled task.</summary>
+        /// <returns>A completed task with a detached array of unique positive IDs in native order, or a faulted task on failure. A native count of zero gives an empty array.</returns>
+        /// <remarks>
+        /// <para>Uses <c>GetMemberCount</c> and the void <c>GetBeamList</c> call.</para>
+        /// <para>Reads the native count and ID array for the requested family. A count from zero through 1,000,000 is accepted. A positive count must match a one-dimensional Int32 array of unique positive IDs and is checked again after filling the array.</para>
+        /// <para>Re-enumeration makes no native calls. Replacement arrays and nonzero native lower bounds are supported.</para>
+        /// <para>Uses the current Geometry binding on the wrapper's constructing COM thread. Reacquire Geometry after refresh. External model editing and raw native calls are outside the binding guard.</para>
+        /// <para>The native read finishes on the calling thread before the task is returned. Await the task to observe validation, binding or native failures.</para>
+        /// </remarks>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed. The task faults.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, or native output fails qualification. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation fails. The original exception and HRESULT are preserved. The task faults.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required native signature. The task faults.</exception>
+        /// <example><code>
+        /// var ids = wrapper.Geometry.GetAllBeamsListAsync().GetAwaiter().GetResult();
+        /// foreach (int id in ids) Console.WriteLine(id);
+        /// </code></example>
+        public Task<int[]> GetAllBeamsListAsync() =>
+            ReadIdsTask(GeometryReader.Entity.Beams);
+
+        /// <summary>Reads the complete node ID inventory as a settled task.</summary>
+        /// <returns>A completed task with a detached array of unique positive IDs in native order, or a faulted task on failure. A native count of zero gives an empty array.</returns>
+        /// <remarks>
+        /// <para>Uses <c>GetNodeCount</c> and the void <c>GetNodeList</c> call.</para>
+        /// <para>Reads the native count and ID array for the requested family. A count from zero through 1,000,000 is accepted. A positive count must match a one-dimensional Int32 array of unique positive IDs and is checked again after filling the array.</para>
+        /// <para>Re-enumeration makes no native calls. Replacement arrays and nonzero native lower bounds are supported.</para>
+        /// <para>Uses the current Geometry binding on the wrapper's constructing COM thread. Reacquire Geometry after refresh. External model editing and raw native calls are outside the binding guard.</para>
+        /// <para>The native read finishes on the calling thread before the task is returned. Await the task to observe validation, binding or native failures.</para>
+        /// </remarks>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed. The task faults.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, or native output fails qualification. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation fails. The original exception and HRESULT are preserved. The task faults.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required native signature. The task faults.</exception>
+        /// <example><code>
+        /// var ids = wrapper.Geometry.GetAllNodesListAsync().GetAwaiter().GetResult();
+        /// foreach (int id in ids) Console.WriteLine(id);
+        /// </code></example>
+        public Task<int[]> GetAllNodesListAsync() =>
+            ReadIdsTask(GeometryReader.Entity.Nodes);
+
+        private HashSet<T> ReadAllEntities<T>(int nThreads, IEnumerable<Node> allNodes) where T : class, IEntity
         {
             ValidateThreadCount(nThreads);
             var entity = GeometryReader.InventoryFor<T>();
             return Wrapper.UseGeometryBinding(this, wrapper =>
             {
-                int[] ids = GeometryReader.CaptureEntityIds(entitiesIds, entity);
-                return GeometryReader.ReadEntities<T>((object)wrapper.RawGeometry, entity, ids);
+                object geometry = wrapper.RawGeometry;
+                int[] ids = GeometryReader.ReadIds(geometry, entity);
+                return GeometryReader.ReadEntities<T>(geometry, entity, ids, allNodes);
             });
         }
 
-        private Task<int[]> ReadSelectedIdsTask(GeometryReader.Entity entity) =>
+        private HashSet<T> ReadRequestedEntities<T>(IEnumerable<int> entitiesIds, int nThreads, IEnumerable<Node> allNodes)
+            where T : class, IEntity
+        {
+            ValidateThreadCount(nThreads);
+            var entity = GeometryReader.InventoryFor<T>();
+            return Wrapper.UseGeometryBinding(this, wrapper =>
+            {
+                int[] ids = GeometryReader.CaptureEntityIds(entitiesIds, entity, allowSignedNodeIds: allNodes != null);
+                return GeometryReader.ReadEntities<T>((object)wrapper.RawGeometry, entity, ids, allNodes);
+            });
+        }
+
+        private Task<int[]> ReadIdsTask(GeometryReader.Entity entity) =>
             CompleteQuery(() => Wrapper.UseGeometryBinding(this,
                 wrapper => GeometryReader.ReadIds((object)wrapper.RawGeometry, entity)));
 

@@ -54,6 +54,28 @@ var plates = geometry.GetAllEntities<Plate>(nThreads: 1);
 Console.WriteLine($"Model plates: {plates.Count}");
 ~~~
 
-Custom implementations of `IOSGeometry` must implement the five generic methods when upgrading to this preview. `wrapper.Geometry` already provides them.
+## Supplied-node hydration and inventory tasks
+
+`GetAllEntitiesIds<T>()` returns the full ID set for `Node`, `Beam` or `Plate`. The set has no ordering contract. `GetAllBeamsListAsync()` and `GetAllNodesListAsync()` return detached Int32 arrays in native order. Both tasks settle on the wrapper's owning COM thread and fault on invalid native output or a binding failure.
+
+Pass `allNodes` to `GetAllEntities<T>` to hydrate a model-wide inventory or to `GetEntities<T>` to hydrate explicit IDs. Each ID uses the first matching node reference. Node lookups return the supplied references with their stored coordinates. Missing node IDs add one `null` entry to the set. Beam and plate lookups qualify native incidence and leave unmatched endpoints or corners `null`. The supplied-node overloads make no native coordinate reads.
+
+Explicit node requests match exact managed IDs, including zero and negative IDs. For explicit beam requests, zero contributes one `null` entry and negative IDs fail. Explicit plate IDs must be positive. The reader captures at most 1,000,000 requested IDs before dispatch and keeps one occurrence of each ID. It enumerates the node sequence at most once and stops after all required IDs match. Empty requests skip the node sequence. `nThreads` accepts 1 through 512 for compatibility. Use the wrapper's owning COM thread.
+
+~~~csharp
+var geometry = wrapper.Geometry;
+var plateIds = geometry.GetAllEntitiesIds<Plate>();
+var orderedBeams = geometry.GetAllBeamsListAsync().GetAwaiter().GetResult();
+var orderedNodes = geometry.GetAllNodesListAsync().GetAwaiter().GetResult();
+Console.WriteLine($"Plates: {plateIds.Count}, members: {orderedBeams.Length}, nodes: {orderedNodes.Length}");
+
+var known = new[] { new Node(11, 0, 0, 0), new Node(12, 2, 0, 0) };
+var beams = geometry.GetAllEntities<Beam>(allNodes: known, nThreads: 1);
+var nodes = geometry.GetEntities<Node>(entitiesIds: new[] { 11, 12, 99 }, allNodes: known, nThreads: 1);
+foreach (var node in nodes) Console.WriteLine(node?.Id);
+Console.WriteLine(beams.Count);
+~~~
+
+Custom implementations of `IOSGeometry` must implement the five new methods when upgrading to this preview. `wrapper.Geometry` already provides them.
 
 The installed consumer verifies the managed array and coordinate contracts with COM-shaped fixtures. Live STAAD.Pro compatibility remains build-specific. Bentley documents a VB.NET limitation for these list methods in STAAD.Pro 2025.0.1. [Bentley STAAD.Pro known issues](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.1/ReadMe/en/topics/ReadMe/r-stpst_SPRO_Known_Issues.html).

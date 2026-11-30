@@ -8,22 +8,34 @@ public sealed class GeometrySelectedEntityNative
 {
     public List<string> Calls { get; } = new();
     public List<int> Threads { get; } = new();
+    public int[] ModelNodeIds { get; set; } = [11, 12, 13, 14, 15];
+    public int[] ModelBeamIds { get; set; } = [43, 42, 44];
+    public int[] ModelPlateIds { get; set; } = [8, 7, 9];
     public int[] SelectedBeamIds { get; set; } = [42, 43];
     public int[] SelectedPlateIds { get; set; } = [7, 8];
     public Dictionary<int, object[]> BeamIncidence { get; } = new()
     {
         [42] = [11, 12],
-        [43] = [12, 13]
+        [43] = [12, 13],
+        [44] = [13, 15]
     };
     public Dictionary<int, object[]> PlateIncidence { get; } = new()
     {
         [7] = [11, 12, 13, 11],
-        [8] = [12, 13, 14, 0]
+        [8] = [12, 13, 14, 0],
+        [9] = [11, 13, 15, 0]
     };
     public Dictionary<int, object> IncidenceStatus { get; } = new();
     public Queue<object> CountReplies { get; } = new();
     public int? IncompleteNodeId { get; set; }
     public Action<string> OnCall { get; set; }
+
+    public object GetNodeCount() => ReadCount(nameof(GetNodeCount), ModelNodeIds);
+    public object GetMemberCount() => ReadCount(nameof(GetMemberCount), ModelBeamIds);
+    public object GetPlateCount() => ReadCount(nameof(GetPlateCount), ModelPlateIds);
+    public void GetNodeList(ref object ids) => WriteIds(nameof(GetNodeList), ref ids, ModelNodeIds);
+    public void GetBeamList(ref object ids) => WriteIds(nameof(GetBeamList), ref ids, ModelBeamIds);
+    public void GetPlateList(ref object ids) => WriteIds(nameof(GetPlateList), ref ids, ModelPlateIds);
 
     public object GetNoOfSelectedBeams() => ReadCount("GetNoOfSelectedBeams", SelectedBeamIds);
     public object GetNoOfSelectedPlates() => ReadCount("GetNoOfSelectedPlates", SelectedPlateIds);
@@ -58,20 +70,25 @@ public sealed class GeometrySelectedEntityNative
         if (nodeId != IncompleteNodeId) z = 3d;
     }
 
-    private object ReadCount(string operation, int[] selected)
+    private object ReadCount(string operation, int[] ids)
     {
         Note(operation);
-        return CountReplies.TryDequeue(out object count) ? count : selected.Length;
+        return CountReplies.TryDequeue(out object count) ? count : ids.Length;
     }
 
     private void ReadList(string operation, ref object buffer, object sorted, int[] selected)
     {
-        Note(operation);
         if (sorted is not int order || order != 0)
             throw new InvalidOperationException("Expected the integer selection-order flag zero.");
-        if (buffer is not int[] reserved || reserved.Any(id => id != 0) || reserved.Length != selected.Length)
-            throw new InvalidOperationException("Expected an unwritten array sized to the selected IDs.");
-        selected.CopyTo(reserved, 0);
+        WriteIds(operation, ref buffer, selected);
+    }
+
+    private void WriteIds(string operation, ref object buffer, int[] ids)
+    {
+        Note(operation);
+        if (buffer is not int[] reserved || reserved.Any(id => id != 0) || reserved.Length != ids.Length)
+            throw new InvalidOperationException("Expected an unwritten array sized to the reported IDs.");
+        ids.CopyTo(reserved, 0);
     }
 
     private void Note(string operation)
@@ -144,5 +161,21 @@ internal static class GeometrySelectedEntityFixture
             !plateTask.IsCompletedSuccessfully || plateTask.Result.Single(plate => plate.Id == 8).D != null ||
             native.Threads.Any(thread => thread != Environment.CurrentManagedThreadId))
             throw new InvalidOperationException("Installed generic Geometry selection changed.");
+
+        native.Calls.Clear();
+        var beamIds = geometry.GetAllEntitiesIdsAsync<Beam>();
+        var modelBeams = geometry.GetAllEntities<Beam>(nThreads: 512).ToDictionary(beam => beam.Id);
+        var modelPlates = geometry.GetAllEntitiesAsync<Plate>(nThreads: 1);
+        var requestedNodes = geometry.GetEntities<Node>(entitiesIds: [13, 0, 13], nThreads: 1);
+        var requestedBeams = geometry.GetEntitiesAsync<Beam>(entitiesIds: [43, 42, 43], nThreads: 2);
+        if (!beamIds.IsCompletedSuccessfully || !beamIds.Result.SetEquals([42, 43, 44]) ||
+            modelBeams.Count != 3 || !ReferenceEquals(modelBeams[42].EndNode, modelBeams[43].StartNode) ||
+            !modelPlates.IsCompletedSuccessfully || !modelPlates.Result.Any(plate => plate.Id == 9) ||
+            requestedNodes.Count != 2 || !requestedNodes.Contains(null) ||
+            requestedNodes.Single(node => node != null).Id != 13 ||
+            !requestedBeams.IsCompletedSuccessfully || requestedBeams.Result.Count != 2 ||
+            native.Calls.Any(call => call.Contains("Selected", StringComparison.Ordinal)) ||
+            native.Threads.Any(thread => thread != Environment.CurrentManagedThreadId))
+            throw new InvalidOperationException("Installed generic Geometry inventory or ID hydration changed.");
     }
 }

@@ -13,6 +13,42 @@ namespace StaadPro.Interop.Core.Services.Geometry
 
         internal enum Entity { Beams, Nodes, Plates, Solids, SelectedNodes, SelectedBeams, SelectedPlates }
 
+        internal static Entity InventoryFor<T>() where T : class, IEntity
+        {
+            if (typeof(T) == typeof(Node)) return Entity.Nodes;
+            if (typeof(T) == typeof(Beam)) return Entity.Beams;
+            if (typeof(T) == typeof(Plate)) return Entity.Plates;
+            throw new NotSupportedException($"Entity type {typeof(T).Name} is not supported by Geometry inventories.");
+        }
+
+        internal static int[] CaptureEntityIds(IEnumerable<int> entitiesIds, Entity entity)
+        {
+            ArgumentNullException.ThrowIfNull(entitiesIds);
+            var ids = new List<int>();
+            var seen = new HashSet<int>();
+            int count = 0;
+            foreach (int id in entitiesIds)
+            {
+                if (++count > MaximumInventorySize)
+                    throw new ArgumentException($"Supply at most {MaximumInventorySize} entity IDs.", nameof(entitiesIds));
+                if (id < 0 || (id == 0 && entity == Entity.Plates))
+                    throw new ArgumentOutOfRangeException(nameof(entitiesIds), id, "An entity ID is out of range for its family.");
+                if (seen.Add(id))
+                    ids.Add(id);
+            }
+            return ids.ToArray();
+        }
+
+        internal static HashSet<T> ReadEntities<T>(object geometry, Entity entity, int[] ids)
+            where T : class, IEntity =>
+            entity switch
+            {
+                Entity.Nodes => (HashSet<T>)(object)ReadNodes(geometry, ids),
+                Entity.Beams => (HashSet<T>)(object)ReadIncidentEntities(geometry, ids, ReadBeamIds, MakeBeam, null),
+                Entity.Plates => (HashSet<T>)(object)ReadIncidentEntities(geometry, ids, ReadPlateIds, MakePlate, null),
+                _ => throw new ArgumentOutOfRangeException(nameof(entity))
+            };
+
         internal static int[] ReadIds(object geometry, Entity entity)
         {
             int count = ReadCount(geometry, entity);
@@ -82,9 +118,11 @@ namespace StaadPro.Interop.Core.Services.Geometry
             return null;
         }
 
-        internal static HashSet<Node> ReadSelectedNodes(object geometry)
+        internal static HashSet<Node> ReadSelectedNodes(object geometry) =>
+            ReadNodes(geometry, ReadIds(geometry, Entity.SelectedNodes));
+
+        private static HashSet<Node> ReadNodes(object geometry, int[] ids)
         {
-            int[] ids = ReadIds(geometry, Entity.SelectedNodes);
             var nodes = new HashSet<Node>();
             foreach (int id in ids)
                 nodes.Add(ReadNode(geometry, id));
@@ -194,39 +232,46 @@ namespace StaadPro.Interop.Core.Services.Geometry
         }
 
         internal static HashSet<Beam> ReadSelectedBeams(object geometry) =>
-            ReadSelectedEntities(geometry, Entity.SelectedBeams, ReadBeamIds, MakeBeam, null);
+            ReadIncidentEntities(geometry, ReadIds(geometry, Entity.SelectedBeams), ReadBeamIds, MakeBeam, null);
 
         internal static HashSet<Beam> ReadSelectedBeams(object geometry, IEnumerable<Node> fromModelNodes)
         {
             ArgumentNullException.ThrowIfNull(fromModelNodes);
-            return ReadSelectedEntities(geometry, Entity.SelectedBeams, ReadBeamIds, MakeBeam, fromModelNodes);
+            return ReadIncidentEntities(geometry, ReadIds(geometry, Entity.SelectedBeams), ReadBeamIds, MakeBeam, fromModelNodes);
         }
 
         internal static HashSet<Plate> ReadSelectedPlates(object geometry) =>
-            ReadSelectedEntities(geometry, Entity.SelectedPlates, ReadPlateIds, MakePlate, null);
+            ReadIncidentEntities(geometry, ReadIds(geometry, Entity.SelectedPlates), ReadPlateIds, MakePlate, null);
 
         internal static HashSet<Plate> ReadSelectedPlates(object geometry, IEnumerable<Node> fromModelNodes)
         {
             ArgumentNullException.ThrowIfNull(fromModelNodes);
-            return ReadSelectedEntities(geometry, Entity.SelectedPlates, ReadPlateIds, MakePlate, fromModelNodes);
+            return ReadIncidentEntities(geometry, ReadIds(geometry, Entity.SelectedPlates), ReadPlateIds, MakePlate, fromModelNodes);
         }
 
-        private static HashSet<T> ReadSelectedEntities<T>(object geometry, Entity entity,
+        private static HashSet<T> ReadIncidentEntities<T>(object geometry, int[] entityIds,
             Func<object, int, int[]> readIncidence, Func<int, Node[], T> makeEntity, IEnumerable<Node> fromModelNodes)
+            where T : class, IEntity
         {
-            int[] selectedIds = ReadIds(geometry, entity);
             var result = new HashSet<T>();
-            if (selectedIds.Length == 0)
+            if (entityIds.Length == 0)
                 return result;
 
-            var incidence = new int[selectedIds.Length][];
-            for (int i = 0; i < selectedIds.Length; i++)
-                incidence[i] = readIncidence(geometry, selectedIds[i]);
+            var incidence = new int[entityIds.Length][];
+            for (int i = 0; i < entityIds.Length; i++)
+            {
+                int id = entityIds[i];
+                // A zero requested beam ID denotes an absent entity.
+                incidence[i] = id == 0 ? [] : readIncidence(geometry, id);
+            }
 
             IEnumerable<int> nodeIds = incidence.SelectMany(ids => ids);
             var nodes = fromModelNodes == null ? ReadLiveNodes(geometry, nodeIds) : MatchSuppliedNodes(nodeIds, fromModelNodes);
-            for (int i = 0; i < selectedIds.Length; i++)
-                result.Add(makeEntity(selectedIds[i], ResolveSlots(incidence[i], nodes)));
+            for (int i = 0; i < entityIds.Length; i++)
+            {
+                int id = entityIds[i];
+                result.Add(id == 0 ? null : makeEntity(id, ResolveSlots(incidence[i], nodes)));
+            }
 
             return result;
         }

@@ -71,6 +71,11 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public HashSet<T> GetSelectedEntities<T>(IEnumerable<Node> fromModelNodes) where T : class, IEntity => throw new NotSupportedException();
             public Task<HashSet<int>> GetSelectedEntitiesIdsAsync<T>() where T : class, IEntity => throw new NotSupportedException();
             public Task<HashSet<T>> GetSelectedEntitiesAsync<T>(int nThreads) where T : class, IEntity => throw new NotSupportedException();
+            public Task<HashSet<int>> GetAllEntitiesIdsAsync<T>() where T : class, IEntity => throw new NotSupportedException();
+            public Task<HashSet<T>> GetAllEntitiesAsync<T>(int nThreads) where T : class, IEntity => throw new NotSupportedException();
+            public Task<HashSet<T>> GetEntitiesAsync<T>(IEnumerable<int> entitiesIds, int nThreads) where T : class, IEntity => throw new NotSupportedException();
+            public HashSet<T> GetAllEntities<T>(int nThreads) where T : class, IEntity => throw new NotSupportedException();
+            public HashSet<T> GetEntities<T>(IEnumerable<int> entitiesIds, int nThreads) where T : class, IEntity => throw new NotSupportedException();
         }
         [TestCaseSource(nameof(Operations))]
         public void IdQueriesHydrateDetachedMetadataCopyForcesAndKeepCallerThread(string op)

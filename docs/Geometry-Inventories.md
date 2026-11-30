@@ -24,6 +24,36 @@ foreach (int id in wrapper.Geometry.GetAllNodesList())
 }
 ~~~
 
-Custom classes that implement `IOSGeometry` must supply the five new methods when upgrading. Applications that use `wrapper.Geometry` get the implementations from the package.
+## Generic model and ID queries
+
+Choose exactly `Node`, `Beam` or `Plate` as `T`. Other types throw `NotSupportedException` before native dispatch. All five methods return sets with unspecified iteration order.
+
+| Method | Reads |
+| --- | --- |
+| `GetAllEntitiesIdsAsync<T>()` | The full ID inventory for the requested family, with no incidence or coordinate reads. |
+| `GetAllEntities<T>(int nThreads)` and `GetAllEntitiesAsync<T>(int nThreads)` | The full inventory and detached entities, including entities outside the current selection. |
+| `GetEntities<T>(IEnumerable<int> entitiesIds, int nThreads)` and `GetEntitiesAsync<T>(IEnumerable<int> entitiesIds, int nThreads)` | Detached entities for the supplied IDs, without an inventory or selection lookup. |
+
+The ID-filtered overloads enumerate up to 1,000,000 input IDs once. They validate the complete request before performing native work and dispatch each positive ID only once. Zero contributes one `null` entry for nodes or beams. Negative IDs and zero plate IDs fail. Empty requests return empty sets without native reads.
+
+Hydration reads node coordinates in the length units supplied by OpenSTAAD. For beams and plates, the call qualifies incidence before reading coordinates and shares one detached node per incident ID across the result. It preserves native endpoint and corner order, including the null fourth slot for a plate whose native D value is zero. Member beta angles and other metadata retain their defaults. Failed reads yield no partial set.
+
+Use the wrapper's owning COM thread. All validation and reads finish before the task is returned. Await the task to observe validation, binding and native errors. `nThreads` accepts 1 through 512 for compatibility. Core reads sequentially on the owning thread. Native count changes at the ID-list step fail the read, and external model edits can still affect later native observations.
+
+~~~csharp
+var geometry = wrapper.Geometry;
+var beamIds = geometry.GetAllEntitiesIdsAsync<Beam>().GetAwaiter().GetResult();
+Console.WriteLine($"Model members: {beamIds.Count}");
+
+var beams = geometry.GetEntitiesAsync<Beam>(
+    entitiesIds: new[] { 42, 43, 42 }, nThreads: 1).GetAwaiter().GetResult();
+foreach (var beam in beams)
+    Console.WriteLine($"{beam.Id}: {beam.StartNode.Id} to {beam.EndNode.Id}");
+
+var plates = geometry.GetAllEntities<Plate>(nThreads: 1);
+Console.WriteLine($"Model plates: {plates.Count}");
+~~~
+
+Custom implementations of `IOSGeometry` must implement the five generic methods when upgrading to this preview. `wrapper.Geometry` already provides them.
 
 The installed consumer verifies the managed array and coordinate contracts with COM-shaped fixtures. Live STAAD.Pro compatibility remains build-specific. Bentley documents a VB.NET limitation for these list methods in STAAD.Pro 2025.0.1. [Bentley STAAD.Pro known issues](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.1/ReadMe/en/topics/ReadMe/r-stpst_SPRO_Known_Issues.html).

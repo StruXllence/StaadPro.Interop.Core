@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.0.0-preview.20261130 - 30 November 2026
+
+Added `GetAllEntitiesIdsAsync<T>()` for model-wide IDs and `GetAllEntities<T>(int nThreads)` and `GetAllEntitiesAsync<T>(int nThreads)` for full-model hydration. Added `GetEntities<T>(IEnumerable<int> entitiesIds, int nThreads)` and `GetEntitiesAsync<T>(IEnumerable<int> entitiesIds, int nThreads)` to hydrate explicit IDs.
+
+The new queries support `Node`, `Beam` and `Plate`. They reuse qualified inventories and share node coordinates within each beam or plate batch. Explicit ID requests are validated in one pass and read each distinct positive ID once. The task methods complete on the owning COM thread. Geometry provides 35 operations with matching interface and adapter XML IntelliSense, bringing the package to 195 domain operations. [Generic Geometry queries](Geometry-Inventories.md#generic-model-and-id-queries).
+
 ## 1.0.0-preview.20261129.1 - 29 November 2026
 
 Added `GetSelectedEntitiesIds<T>()` and two `GetSelectedEntities<T>` overloads for `Node`, `Beam` and `Plate`. The ID query uses the validated native selection snapshot. Entity queries hydrate native coordinates or reuse the first matching supplied node references. Unmatched selected node IDs contribute one `null` entry for node queries. Missing member ends or plate corners keep their slots `null`.

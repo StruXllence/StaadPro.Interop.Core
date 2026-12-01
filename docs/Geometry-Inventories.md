@@ -56,7 +56,7 @@ Console.WriteLine($"Model plates: {plates.Count}");
 
 ## Supplied-node hydration and inventory tasks
 
-`GetAllEntitiesIds<T>()` returns the full ID set for `Node`, `Beam` or `Plate`. The set has no ordering contract. `GetAllBeamsListAsync()` and `GetAllNodesListAsync()` return detached Int32 arrays in native order. Both tasks settle on the wrapper's owning COM thread and fault on invalid native output or a binding failure.
+`GetAllEntitiesIds<T>()` returns the full ID set for `Node`, `Beam` or `Plate`. The set has no ordering contract. `GetAllBeamsListAsync()` and `GetAllNodesListAsync()`, together with `GetAllPlatesListAsync()` and `GetAllSolidsListAsync()`, return detached Int32 arrays in native order. The inventory tasks settle on the wrapper's owning COM thread and fault on invalid native output or a binding failure.
 
 Pass `allNodes` to `GetAllEntities<T>` to hydrate a model-wide inventory or to `GetEntities<T>` to hydrate explicit IDs. Each ID uses the first matching node reference. Node lookups return the supplied references with their stored coordinates. Missing node IDs add one `null` entry to the set. Beam and plate lookups qualify native incidence and leave unmatched endpoints or corners `null`. The supplied-node overloads make no native coordinate reads.
 

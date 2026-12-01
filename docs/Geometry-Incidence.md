@@ -29,3 +29,19 @@ Console.WriteLine(plate.A?.Id);
 ~~~
 
 Custom `IOSGeometry` implementations need to supply the five new methods when upgrading. The package verifies its contracts with native-shaped fixtures. Live incidence, coordinate units and COM marshaling remain build-specific.
+
+## Plates connected at a node
+
+Pass a positive node ID or a node to find incident plates in the active model. The reader checks the native plate inventory and incidence, then reads coordinates only for matching plates. Results retain native order. Shared node IDs reuse one detached node record per query.
+
+For repeated checks against an existing plate collection, use the overload that accepts a node ID and the collection. This filter matches any incidence slot by node ID, skips null entries and keeps duplicate occurrences and original plate references in input order.
+
+~~~csharp
+var geometry = wrapper.Geometry;
+var connected = geometry.GetPlatesConnectedAtNode(11);
+foreach (var item in connected) Console.WriteLine(item.Id);
+
+// Reuse the first snapshot when examining a second node in the same selection.
+var alsoAtSecondNode = geometry.GetPlatesConnectedAtNode(12, connected);
+foreach (var item in alsoAtSecondNode) Console.WriteLine(item.Id);
+~~~

@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.0.0-preview.20261201 - 1 December 2026
+
+Added `GetAllPlatesListAsync` and `GetAllSolidsListAsync`. Both reuse the qualified count and list readers and return detached arrays in native order from the wrapper's owning COM thread. [Geometry inventories](Geometry-Inventories.md#supplied-node-hydration-and-inventory-tasks)
+
+Added three `GetPlatesConnectedAtNode` overloads. Live queries accept a node ID or a node and hydrate only matching plates. The supplied-collection overload matches by ID and keeps the original plate references and their order without calling OpenSTAAD. Geometry now provides 45 contracts, bringing Core to 205 domain operations. [Geometry incidence and connectivity](Geometry-Incidence.md#plates-connected-at-a-node)
+
 ## 1.0.0-preview.20261130.1 - 30 November 2026
 
 Added `GetAllEntitiesIds<T>()` and the supplied-node overloads of `GetAllEntities<T>` and `GetEntities<T>`. The hydration queries reuse the first matching supplied references, keep missing node slots null, and skip native coordinate reads.

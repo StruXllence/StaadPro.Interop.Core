@@ -95,7 +95,9 @@ internal static class GeometryInventoryFixture
         if (!geometry.GetAllBeamsList().SequenceEqual(expected) ||
             !geometry.GetAllNodesList().SequenceEqual(expected) ||
             !geometry.GetAllPlatesList().SequenceEqual(expected) ||
-            !geometry.GetAllSolidsList().SequenceEqual(expected))
+            !geometry.GetAllSolidsList().SequenceEqual(expected) ||
+            !geometry.GetAllPlatesListAsync().GetAwaiter().GetResult().SequenceEqual(expected) ||
+            !geometry.GetAllSolidsListAsync().GetAwaiter().GetResult().SequenceEqual(expected))
             throw new InvalidOperationException("Installed Geometry inventories changed order or IDs.");
         var node = geometry.GetNode(nId: 3);
         if (node.Id != 3 || node.X != 0 || node.Y != -2.25 || node.Z != 7 || geometry.GetNode(0) != null)

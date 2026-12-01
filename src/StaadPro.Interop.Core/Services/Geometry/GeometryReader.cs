@@ -287,6 +287,40 @@ namespace StaadPro.Interop.Core.Services.Geometry
             return result;
         }
 
+        internal static Plate[] ReadConnectedPlates(object geometry, int nodeId)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nodeId);
+            var matches = new List<ConnectedPlate>();
+            foreach (int plateId in ReadIds(geometry, Entity.Plates))
+            {
+                int[] corners = ReadPlateIds(geometry, plateId);
+                if (Array.IndexOf(corners, nodeId) >= 0)
+                    matches.Add(new ConnectedPlate(plateId, corners));
+            }
+
+            var nodes = ReadLiveNodes(geometry, matches.SelectMany(plate => plate.Corners));
+            return matches.Select(plate => MakePlate(plate.PlateId, ResolveSlots(plate.Corners, nodes))).ToArray();
+        }
+
+        private sealed record ConnectedPlate(int PlateId, int[] Corners);
+
+        internal static Plate[] FilterConnectedPlates(int nodeId, IEnumerable<Plate> allPlates)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nodeId);
+            ArgumentNullException.ThrowIfNull(allPlates);
+            var matches = new List<Plate>();
+            int count = 0;
+            foreach (Plate plate in allPlates)
+            {
+                if (++count > MaximumInventorySize)
+                    throw new ArgumentException($"Supply at most {MaximumInventorySize} plate occurrences.", nameof(allPlates));
+                if (plate is not null && (plate.A?.Id == nodeId || plate.B?.Id == nodeId ||
+                    plate.C?.Id == nodeId || plate.D?.Id == nodeId))
+                    matches.Add(plate);
+            }
+            return matches.ToArray();
+        }
+
         private static Plate MakePlate(int pId, Node[] nodes) =>
             new Plate(nodes[0], nodes[1], nodes[2], nodes[3]) { Id = pId };
 

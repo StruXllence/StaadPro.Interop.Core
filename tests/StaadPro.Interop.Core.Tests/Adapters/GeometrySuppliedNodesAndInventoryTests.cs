@@ -233,6 +233,88 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.That(native.Calls, Is.Empty);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void PlateAndSolidTasksUseTheRequestedInventoryAndReturnCopiedNativeOrder(bool plates)
+        {
+            var payload = Array.CreateInstance(typeof(int), [3], [-2]);
+            payload.SetValue(29, -2);
+            payload.SetValue(3, -1);
+            payload.SetValue(17, 0);
+            var native = new GeometryInventoryNative { Ids = payload, ReplaceBuffer = true };
+            using var wrapper = new OpenStaadWrapper(new GeometryInventoryRoot(native));
+            var geometry = wrapper.Geometry;
+            var task = plates ? geometry.GetAllPlatesListAsync() : geometry.GetAllSolidsListAsync();
+
+            payload.SetValue(54, -2);
+            Assert.That(task.IsCompletedSuccessfully, Is.True);
+            Assert.That(task.Result, Is.EqualTo(new[] { 29, 3, 17 }));
+            string entity = plates ? "Plate" : "Solid";
+            Assert.That(native.Calls, Is.EqualTo(new[] { $"Get{entity}Count", $"Get{entity}List", $"Get{entity}Count" }));
+            Assert.That(native.Threads, Is.All.EqualTo(Environment.CurrentManagedThreadId));
+
+            native.Ids = new[] { 3, 3 };
+            var invalid = plates ? geometry.GetAllPlatesListAsync() : geometry.GetAllSolidsListAsync();
+            Assert.That(invalid.IsFaulted, Is.True);
+            Assert.Throws<InvalidOperationException>(() => invalid.GetAwaiter().GetResult());
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LiveConnectivityReadsOnlyMatchingNodeCoordinatesInPlateOrder(bool useNode)
+        {
+            var native = new GeometrySelectedEntityNative { IncompleteNodeId = 14 };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            var plates = useNode ? geometry.GetPlatesConnectedAtNode(new Node(11, 999, 999, 999)).ToArray()
+                : geometry.GetPlatesConnectedAtNode(11).ToArray();
+
+            Assert.That(plates.Select(plate => plate.Id), Is.EqualTo(new[] { 7, 9 }));
+            Assert.That(plates[0].A, Is.SameAs(plates[1].A));
+            Assert.That(plates[0].D, Is.SameAs(plates[0].A));
+            Assert.That(plates[1].D, Is.Null);
+            Assert.That(plates[0].A.X, Is.EqualTo(11));
+            Assert.That(native.Calls, Is.EqualTo(new[]
+            {
+                "GetPlateCount", "GetPlateList", "GetPlateCount",
+                "GetPlateIncidence:8", "GetPlateIncidence:7", "GetPlateIncidence:9",
+                "GetNodeCoordinates:11", "GetNodeCoordinates:12", "GetNodeCoordinates:13", "GetNodeCoordinates:15"
+            }));
+        }
+
+        [Test]
+        public void CachedConnectivityPreservesDuplicateReferencesAndUsesNoNativeCalls()
+        {
+            var native = new GeometryInventoryNative();
+            using var wrapper = new OpenStaadWrapper(new GeometryInventoryRoot(native));
+            var plate = new Plate(null, null, null, new Node { Id = 11 }) { Id = 7 };
+            var unrelated = new Plate(new Node { Id = 13 }, null, null) { Id = 8 };
+            var supplied = new[] { unrelated, plate, null, plate };
+
+            var result = wrapper.Geometry.GetPlatesConnectedAtNode(11, supplied).ToArray();
+
+            Assert.That(result, Has.Length.EqualTo(2));
+            Assert.That(result[0], Is.SameAs(plate));
+            Assert.That(result[1], Is.SameAs(plate));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void LiveConnectivityQualifiesAllIncidenceBeforeHydratingAnyMatch()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.IncidenceStatus[9] = 1;
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+
+            Assert.Throws<ArgumentNullException>(() => geometry.GetPlatesConnectedAtNode((Node)null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => geometry.GetPlatesConnectedAtNode(0));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => geometry.GetPlatesConnectedAtNode(11));
+            Assert.That(native.Calls.Last(), Is.EqualTo("GetPlateIncidence:9"));
+            Assert.That(native.Calls.Any(call => call.StartsWith("GetNodeCoordinates", StringComparison.Ordinal)), Is.False);
+        }
+
         private static Task<int[]> ReadList(IOSGeometry geometry, bool beams) => beams
             ? geometry.GetAllBeamsListAsync()
             : geometry.GetAllNodesListAsync();

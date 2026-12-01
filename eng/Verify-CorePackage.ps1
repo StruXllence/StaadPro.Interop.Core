@@ -113,7 +113,7 @@ try {
     $gatewayContract = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot.Capabilities']")
     $gatewayConcrete = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Models.OSRootAdapter.Capabilities']")
     if ($null -eq $gatewayContract -or $null -eq $gatewayConcrete -or $gatewayContract.InnerXml -cne $gatewayConcrete.InnerXml) { throw 'Mismatched capability gateway IntelliSense.' }
-    $domainCounts = @{ Geometry = 40; Load = 19; Output = 85 }
+    $domainCounts = @{ Geometry = 45; Load = 19; Output = 85 }
     foreach($domain in @('Geometry','Load','Output')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -871,7 +871,7 @@ internal static class PackageSmoke
                     "GetSelectedEntitiesIds", "GetSelectedEntities", "GetSelectedEntities",
                     "GetSelectedEntitiesIdsAsync", "GetSelectedEntitiesAsync", "GetAllEntitiesIdsAsync",
                     "GetAllEntities", "GetAllEntitiesAsync", "GetEntities", "GetEntitiesAsync",
-                    "GetAllEntitiesIds", "GetAllEntities", "GetEntities", "GetAllBeamsListAsync", "GetAllNodesListAsync" };
+                    "GetAllEntitiesIds", "GetAllEntities", "GetEntities", "GetAllBeamsListAsync", "GetAllNodesListAsync", "GetAllPlatesListAsync", "GetAllSolidsListAsync", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode" };
                 if (!methods.Select(m => m.Name).OrderBy(n => n).SequenceEqual(names.OrderBy(n => n)))
                     throw new Exception("Unexpected Geometry operations.");
                 foreach (var method in methods)
@@ -923,7 +923,7 @@ internal static class PackageSmoke
                             Match(typeof(HashSet<Node>), new[] { typeof(IEnumerable<Node>) }, new[] { "fromModelNodes" }),
                         "GetSelectedNodesIds" or "GetSelectedBeamsIds" or "GetSelectedPlatesIds" => Match(typeof(HashSet<int>), Type.EmptyTypes, Array.Empty<string>()),
                         "GetSelectedNodesListAsync" or "GetSelectedBeamsListAsync" or "GetSelectedPlatesListAsync" or
-                            "GetAllBeamsListAsync" or "GetAllNodesListAsync" =>
+                            "GetAllBeamsListAsync" or "GetAllNodesListAsync" or "GetAllPlatesListAsync" or "GetAllSolidsListAsync" =>
                             Match(typeof(System.Threading.Tasks.Task<int[]>), Type.EmptyTypes, Array.Empty<string>()),
                         "GetSelectedBeamsExt" => Match(typeof(HashSet<Beam>), Type.EmptyTypes, Array.Empty<string>()) ||
                             Match(typeof(HashSet<Beam>), new[] { typeof(IEnumerable<Node>) }, new[] { "fromModelNodes" }) ||
@@ -936,6 +936,9 @@ internal static class PackageSmoke
                         "GetPlate" => Match(typeof(Plate), new[] { typeof(int) }, new[] { "pId" }) ||
                             Match(typeof(Plate), new[] { typeof(int), typeof(IEnumerable<Node>) }, new[] { "pId", "fromModelNodes" }),
                         "GetPlateIncidence" => Match(typeof(IEnumerable<Node>), new[] { typeof(int) }, new[] { "pId" }),
+                        "GetPlatesConnectedAtNode" => Match(typeof(IEnumerable<Plate>), new[] { typeof(int) }, new[] { "nodeId" }) ||
+                            Match(typeof(IEnumerable<Plate>), new[] { typeof(Node) }, new[] { "node" }) ||
+                            Match(typeof(IEnumerable<Plate>), new[] { typeof(int), typeof(IEnumerable<Plate>) }, new[] { "nodeId", "allPlates" }),
                         _ => Match(typeof(IEnumerable<int>), Type.EmptyTypes, Array.Empty<string>())
                     };
                     if (!valid) throw new Exception("Unexpected Geometry signature for " + method.Name);
@@ -1098,6 +1101,9 @@ if ([string]::IsNullOrWhiteSpace($beamPlateCode)) { throw 'Missing beam and plat
 $incidenceCode = [regex]::Match($incidenceGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~').Groups[1].Value
 if ([string]::IsNullOrWhiteSpace($incidenceCode)) { throw 'Missing Geometry incidence guide example.' }
 [IO.File]::WriteAllText((Join-Path $consumer 'GeometryIncidenceExample.cs'),'using System; using StaadPro.Interop.Core.Models; internal static class GeometryIncidenceExample{static void Example(){using var wrapper = new OpenStaadWrapper(new GeometryIncidenceRoot(new GeometryIncidenceNative()));'+$incidenceCode+'}}')
+$connectivityCode = [regex]::Matches($incidenceGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~')[1].Groups[1].Value
+if ([string]::IsNullOrWhiteSpace($connectivityCode)) { throw 'Missing Geometry connectivity guide example.' }
+[IO.File]::WriteAllText((Join-Path $consumer 'GeometryConnectivityExample.cs'),'using System; using StaadPro.Interop.Core.Models; internal static class GeometryConnectivityExample{static void Example(){using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative()));'+$connectivityCode+'}}')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/GeometryIncidenceFixture.cs') -Destination (Join-Path $consumer 'GeometryIncidenceFixture.cs')
 $selectedEntityExamples = [regex]::Matches($selectedEntitiesGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~')
 if ($selectedEntityExamples.Count -ne 2) { throw 'Expected two selected-entity guide examples.' }
@@ -1127,4 +1133,4 @@ if ($installedDocumentation.OuterXml -cne $documentation.OuterXml) { throw 'Inst
 if ($LASTEXITCODE -ne 0) { throw 'Consumer runtime failed.' }
 $restored = Join-Path $consumer "packages/staadpro.interop.core/$version/staadpro.interop.core.$version.nupkg"
 if ((Get-FileHash -LiteralPath $restored -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash) { throw 'Restored archive differs.' }
-Write-Output ("PASS: " + $examples.Count + ' XML examples, README and all thirty-five Root/domain guide examples compiled without executing native examples.')
+Write-Output ("PASS: " + $examples.Count + ' XML examples, README and all thirty-six Root/domain guide examples compiled without executing native examples.')

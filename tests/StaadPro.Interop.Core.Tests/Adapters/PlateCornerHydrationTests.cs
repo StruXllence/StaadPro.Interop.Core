@@ -80,6 +80,11 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public HashSet<T> GetEntities<T>(IEnumerable<int> entitiesIds, IEnumerable<Node> allNodes, int nThreads) where T : class, IEntity => throw new NotSupportedException();
             public Task<int[]> GetAllBeamsListAsync() => throw new NotSupportedException();
             public Task<int[]> GetAllNodesListAsync() => throw new NotSupportedException();
+            public Task<int[]> GetAllPlatesListAsync() => throw new NotSupportedException();
+            public Task<int[]> GetAllSolidsListAsync() => throw new NotSupportedException();
+            public IEnumerable<Plate> GetPlatesConnectedAtNode(int nodeId) => throw new NotSupportedException();
+            public IEnumerable<Plate> GetPlatesConnectedAtNode(Node node) => throw new NotSupportedException();
+            public IEnumerable<Plate> GetPlatesConnectedAtNode(int nodeId, IEnumerable<Plate> allPlates) => throw new NotSupportedException();
             public HashSet<T> GetEntities<T>(IEnumerable<int> entitiesIds, int nThreads) where T : class, IEntity => throw new NotSupportedException();
         }
         [TestCaseSource(nameof(Operations))]

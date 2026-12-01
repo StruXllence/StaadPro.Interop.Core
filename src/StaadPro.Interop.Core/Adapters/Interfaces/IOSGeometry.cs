@@ -799,5 +799,98 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// foreach (int id in ids) Console.WriteLine(id);
         /// </code></example>
         Task<int[]> GetAllNodesListAsync();
+
+        /// <summary>Reads the complete plate ID inventory as a settled task.</summary>
+        /// <returns>A completed task with a detached array of unique positive IDs in native order, or a faulted task on failure. A native count of zero gives an empty array.</returns>
+        /// <remarks>
+        /// <para>Uses <c>GetPlateCount</c> and the void <c>GetPlateList</c> call.</para>
+        /// <para>Reads the native count and ID array for the requested family. A count from zero through 1,000,000 is accepted. A positive count must match a one-dimensional Int32 array of unique positive IDs and is checked again after filling the array.</para>
+        /// <para>Re-enumeration makes no native calls. Replacement arrays and nonzero native lower bounds are supported.</para>
+        /// <para>Uses the current Geometry binding on the wrapper's constructing COM thread. Reacquire Geometry after refresh. External model editing and raw native calls are outside the binding guard.</para>
+        /// <para>The native read finishes on the calling thread before the task is returned. Await the task to observe validation, binding or native failures.</para>
+        /// </remarks>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed. The task faults.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, or native output fails qualification. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation fails. The original exception and HRESULT are preserved. The task faults.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required native signature. The task faults.</exception>
+        /// <example><code>
+        /// var ids = wrapper.Geometry.GetAllPlatesListAsync().GetAwaiter().GetResult();
+        /// foreach (int id in ids) Console.WriteLine(id);
+        /// </code></example>
+        Task<int[]> GetAllPlatesListAsync();
+
+        /// <summary>Reads the complete solid ID inventory as a settled task.</summary>
+        /// <returns>A completed task with a detached array of unique positive IDs in native order, or a faulted task on failure. A native count of zero gives an empty array.</returns>
+        /// <remarks>
+        /// <para>Uses <c>GetSolidCount</c> and the void <c>GetSolidList</c> call.</para>
+        /// <para>Reads the native count and ID array for the requested family. A count from zero through 1,000,000 is accepted. A positive count must match a one-dimensional Int32 array of unique positive IDs and is checked again after filling the array.</para>
+        /// <para>Re-enumeration makes no native calls. Replacement arrays and nonzero native lower bounds are supported.</para>
+        /// <para>Uses the current Geometry binding on the wrapper's constructing COM thread. Reacquire Geometry after refresh. External model editing and raw native calls are outside the binding guard.</para>
+        /// <para>The native read finishes on the calling thread before the task is returned. Await the task to observe validation, binding or native failures.</para>
+        /// </remarks>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed. The task faults.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, or native output fails qualification. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation fails. The original exception and HRESULT are preserved. The task faults.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required native signature. The task faults.</exception>
+        /// <example><code>
+        /// var ids = wrapper.Geometry.GetAllSolidsListAsync().GetAwaiter().GetResult();
+        /// foreach (int id in ids) Console.WriteLine(id);
+        /// </code></example>
+        Task<int[]> GetAllSolidsListAsync();
+
+        /// <summary>Reads the active model plates incident at a node ID.</summary>
+        /// <param name="nodeId">Positive STAAD node ID to match against plate incidence.</param>
+        /// <returns>A materialized snapshot of matching plates in the native plate-list order, with detached incidence nodes and their coordinates.</returns>
+        /// <remarks>
+        /// <para>Reads the bounded model plate inventory and each plate incidence. Only matching plates cause coordinate reads. Their shared positive node IDs use one detached node per ID. Native length units and corner order are preserved. A zero fourth slot remains null.</para>
+        /// <para>Uses the current Geometry binding on the wrapper owning COM thread. Reacquire the adapter after refresh. For repeated queries on an existing plate collection, use the overload that accepts that collection.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The node ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, the inventory changed, or native output fails qualification.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>
+        /// var plates = wrapper.Geometry.GetPlatesConnectedAtNode(11);
+        /// foreach (var plate in plates) Console.WriteLine(plate.Id);
+        /// </code></example>
+        IEnumerable<Plate> GetPlatesConnectedAtNode(int nodeId);
+
+        /// <summary>Reads the active model plates incident at the supplied node.</summary>
+        /// <param name="node">Non-null node whose positive ID selects the incidence. Its coordinates are not used.</param>
+        /// <returns>A materialized snapshot of matching plates in the native plate-list order, with detached incidence nodes and their coordinates.</returns>
+        /// <remarks>
+        /// <para>Reads the bounded model plate inventory and each plate incidence. Only matching plates cause coordinate reads. Their shared positive node IDs use one detached node per ID. Native length units and corner order are preserved. A zero fourth slot remains null.</para>
+        /// <para>Uses the current Geometry binding on the wrapper owning COM thread. Reacquire the adapter after refresh. For repeated queries on an existing plate collection, use the overload that accepts that collection.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">A required reference is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The node ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, the inventory changed, or native output fails qualification.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>
+        /// var plates = wrapper.Geometry.GetPlatesConnectedAtNode(new StaadPro.Interop.Core.Entities.Node { Id = 11 });
+        /// foreach (var plate in plates) Console.WriteLine(plate.Id);
+        /// </code></example>
+        IEnumerable<Plate> GetPlatesConnectedAtNode(Node node);
+
+        /// <summary>Filters supplied plates for incidence at one node ID.</summary>
+        /// <param name="nodeId">Positive STAAD node ID to match against plate incidence.</param>
+        /// <param name="allPlates">Plate sequence to scan once. Null entries and missing corners are skipped. The sequence may contain at most 1,000,000 entries.</param>
+        /// <returns>A materialized snapshot of the matching original plate references in input order. Duplicate occurrences remain in the result.</returns>
+        /// <remarks>
+        /// <para>Matches A, B, C or D by its node ID and copies only the result collection. It neither hydrates nor modifies the supplied plates. This managed filter makes no COM calls and remains usable with detached data.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">A required reference is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The node ID is nonpositive.</exception>
+        /// <exception cref="ArgumentException">The supplied collection exceeds the supported count.</exception>
+        /// <example><code>
+        /// var node = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+        /// var supplied = new[] { new StaadPro.Interop.Core.Entities.Plate(node, new StaadPro.Interop.Core.Entities.Node { Id = 12 }, new StaadPro.Interop.Core.Entities.Node { Id = 13 }) { Id = 17 } };
+        /// var plates = wrapper.Geometry.GetPlatesConnectedAtNode(11, supplied);
+        /// foreach (var plate in plates) Console.WriteLine(plate.Id);
+        /// </code></example>
+        IEnumerable<Plate> GetPlatesConnectedAtNode(int nodeId, IEnumerable<Plate> allPlates);
     }
 }

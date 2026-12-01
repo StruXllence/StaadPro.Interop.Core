@@ -34,14 +34,17 @@ Custom `IOSGeometry` implementations need to supply the five new methods when up
 
 Pass a positive node ID or a node to find incident plates in the active model. The reader checks the native plate inventory and incidence, then reads coordinates only for matching plates. Results retain native order. Shared node IDs reuse one detached node record per query.
 
-For repeated checks against an existing plate collection, use the overload that accepts a node ID and the collection. This filter matches any incidence slot by node ID, skips null entries and keeps duplicate occurrences and original plate references in input order.
+For repeated checks against an existing plate collection, supply a positive ID or a `Node` and the collection. The filter scans up to 1,000,000 entries once. It matches any incidence slot by node ID, skips null entries and keeps duplicate occurrences and original plate references in input order.
+
+The four `GetPlatesConnectedAtNodeAsync` overloads mirror those choices. Model reads run on the wrapper's owning COM thread and can block during invocation. Supplied-collection scans make no COM calls and can run on the thread that owns the supplied data. Each method returns a task that has already completed or faulted. Awaiting rethrows the original error.
 
 ~~~csharp
 var geometry = wrapper.Geometry;
-var connected = geometry.GetPlatesConnectedAtNode(11);
+var connected = await geometry.GetPlatesConnectedAtNodeAsync(11);
 foreach (var item in connected) Console.WriteLine(item.Id);
 
 // Reuse the first snapshot when examining a second node in the same selection.
-var alsoAtSecondNode = geometry.GetPlatesConnectedAtNode(12, connected);
+var secondNode = new StaadPro.Interop.Core.Entities.Node { Id = 12 };
+var alsoAtSecondNode = await geometry.GetPlatesConnectedAtNodeAsync(secondNode, connected);
 foreach (var item in alsoAtSecondNode) Console.WriteLine(item.Id);
 ~~~

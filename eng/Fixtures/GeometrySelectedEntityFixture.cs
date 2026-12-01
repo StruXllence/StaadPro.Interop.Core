@@ -129,6 +129,25 @@ internal static class GeometrySelectedEntityFixture
         if (cached.Length != 2 || cached.Any(plate => !ReferenceEquals(plate, connected[0])) || native.Calls.Count != 0)
             throw new InvalidOperationException("Installed cached plate connectivity changed reference or dispatch behavior.");
 
+        var liveTask = geometry.GetPlatesConnectedAtNodeAsync(11);
+        if (!liveTask.IsCompletedSuccessfully || !liveTask.Result.Select(plate => plate.Id).SequenceEqual(new[] { 7, 9 }) ||
+            native.Threads.Any(thread => thread != Environment.CurrentManagedThreadId))
+            throw new InvalidOperationException("Installed live plate connectivity task changed order or dispatch thread.");
+
+        native.Calls.Clear();
+        var node = new Node { Id = 11 };
+        var suppliedNodeMatches = geometry.GetPlatesConnectedAtNode(node, connected);
+        var cachedTask = geometry.GetPlatesConnectedAtNodeAsync(node, new[] { connected[0], null, connected[0] });
+        if (!suppliedNodeMatches.SequenceEqual(connected) || !cachedTask.IsCompletedSuccessfully ||
+            cachedTask.Result.Count() != 2 || cachedTask.Result.Any(plate => !ReferenceEquals(plate, connected[0])) ||
+            native.Calls.Count != 0)
+            throw new InvalidOperationException("Installed supplied-plate overloads changed reference or dispatch behavior.");
+
+        var invalidTask = geometry.GetPlatesConnectedAtNodeAsync((Node)null);
+        if (!invalidTask.IsFaulted || invalidTask.Exception?.InnerException is not ArgumentNullException ||
+            native.Calls.Count != 0)
+            throw new InvalidOperationException("Installed invalid plate connectivity task must fault before dispatch.");
+
         var members = geometry.GetSelectedBeamsExt().ToDictionary(member => member.Id);
         if (members.Count != 2 || members[42].StartNode.X != 11 || members[43].EndNode.X != 13 ||
             !ReferenceEquals(members[42].EndNode, members[43].StartNode) ||

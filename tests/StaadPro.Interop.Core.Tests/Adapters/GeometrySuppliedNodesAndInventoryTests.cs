@@ -259,15 +259,30 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.Throws<InvalidOperationException>(() => invalid.GetAwaiter().GetResult());
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void LiveConnectivityReadsOnlyMatchingNodeCoordinatesInPlateOrder(bool useNode)
+        [TestCase(true, false)]
+        [TestCase(false, false)]
+        [TestCase(true, true)]
+        [TestCase(false, true)]
+        public void LiveConnectivityReadsOnlyMatchingNodeCoordinatesInPlateOrder(bool useNode, bool asTask)
         {
             var native = new GeometrySelectedEntityNative { IncompleteNodeId = 14 };
             using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
             var geometry = wrapper.Geometry;
-            var plates = useNode ? geometry.GetPlatesConnectedAtNode(new Node(11, 999, 999, 999)).ToArray()
-                : geometry.GetPlatesConnectedAtNode(11).ToArray();
+            var node = new Node(11, 999, 999, 999);
+            IEnumerable<Plate> result;
+            if (asTask)
+            {
+                var task = useNode ? geometry.GetPlatesConnectedAtNodeAsync(node) : geometry.GetPlatesConnectedAtNodeAsync(11);
+                Assert.That(task.IsCompletedSuccessfully, Is.True);
+                result = task.GetAwaiter().GetResult();
+            }
+            else
+            {
+                result = useNode ? geometry.GetPlatesConnectedAtNode(node) : geometry.GetPlatesConnectedAtNode(11);
+            }
+
+            var plates = result.ToArray();
+            Assert.That(native.Threads.All(thread => thread == Environment.CurrentManagedThreadId), Is.True);
 
             Assert.That(plates.Select(plate => plate.Id), Is.EqualTo(new[] { 7, 9 }));
             Assert.That(plates[0].A, Is.SameAs(plates[1].A));
@@ -282,21 +297,51 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             }));
         }
 
-        [Test]
-        public void CachedConnectivityPreservesDuplicateReferencesAndUsesNoNativeCalls()
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void CachedConnectivityPreservesDuplicateReferencesAndUsesNoNativeCalls(bool useNode, bool asTask)
         {
             var native = new GeometryInventoryNative();
             using var wrapper = new OpenStaadWrapper(new GeometryInventoryRoot(native));
             var plate = new Plate(null, null, null, new Node { Id = 11 }) { Id = 7 };
             var unrelated = new Plate(new Node { Id = 13 }, null, null) { Id = 8 };
-            var supplied = new[] { unrelated, plate, null, plate };
+            var geometry = wrapper.Geometry;
+            var node = new Node { Id = 11 };
+            int enumerations = 0;
+            IEnumerable<Plate> result;
+            if (asTask)
+            {
+                var task = useNode
+                    ? geometry.GetPlatesConnectedAtNodeAsync(node, Supplied())
+                    : geometry.GetPlatesConnectedAtNodeAsync(11, Supplied());
+                Assert.That(task.IsCompletedSuccessfully, Is.True);
+                result = task.GetAwaiter().GetResult();
+            }
+            else
+            {
+                result = useNode
+                    ? geometry.GetPlatesConnectedAtNode(node, Supplied())
+                    : geometry.GetPlatesConnectedAtNode(11, Supplied());
+            }
 
-            var result = wrapper.Geometry.GetPlatesConnectedAtNode(11, supplied).ToArray();
-
-            Assert.That(result, Has.Length.EqualTo(2));
-            Assert.That(result[0], Is.SameAs(plate));
-            Assert.That(result[1], Is.SameAs(plate));
+            Assert.That(enumerations, Is.EqualTo(1));
+            var matches = result.ToArray();
+            Assert.That(matches, Has.Length.EqualTo(2));
+            Assert.That(matches[0], Is.SameAs(plate));
+            Assert.That(matches[1], Is.SameAs(plate));
+            Assert.That(enumerations, Is.EqualTo(1));
             Assert.That(native.Calls, Is.Empty);
+
+            IEnumerable<Plate> Supplied()
+            {
+                enumerations++;
+                yield return unrelated;
+                yield return plate;
+                yield return null;
+                yield return plate;
+            }
         }
 
         [Test]
@@ -313,6 +358,99 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.Throws<InvalidOperationException>(() => geometry.GetPlatesConnectedAtNode(11));
             Assert.That(native.Calls.Last(), Is.EqualTo("GetPlateIncidence:9"));
             Assert.That(native.Calls.Any(call => call.StartsWith("GetNodeCoordinates", StringComparison.Ordinal)), Is.False);
+        }
+
+        [Test]
+        public void TaskValidationFaultsWithoutEnumeratingOrReadingNativeGeometry()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            var node = new Node { Id = 11 };
+            var wrongId = geometry.GetPlatesConnectedAtNodeAsync(0);
+            var missingNode = geometry.GetPlatesConnectedAtNodeAsync((Node)null);
+            var missingPlates = geometry.GetPlatesConnectedAtNodeAsync(node, null);
+            var wrongDetachedId = geometry.GetPlatesConnectedAtNodeAsync(0, FailingCollection());
+
+            Assert.That(wrongId.IsFaulted && missingNode.IsFaulted && missingPlates.IsFaulted && wrongDetachedId.IsFaulted, Is.True);
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrongId.GetAwaiter().GetResult());
+            Assert.Throws<ArgumentNullException>(() => missingNode.GetAwaiter().GetResult());
+            Assert.Throws<ArgumentNullException>(() => missingPlates.GetAwaiter().GetResult());
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrongDetachedId.GetAwaiter().GetResult());
+            Assert.Throws<ArgumentNullException>(() => geometry.GetPlatesConnectedAtNode((Node)null, Array.Empty<Plate>()));
+            Assert.That(native.Calls, Is.Empty);
+
+            static IEnumerable<Plate> FailingCollection()
+            {
+                yield return null;
+                throw new AssertionException("Validation must finish before enumeration.");
+            }
+        }
+
+        [Test]
+        public void LiveTaskFaultPreservesOriginalTransportErrorAndReturnsNoPartialData()
+        {
+            var error = new COMException("OpenSTAAD disconnected.", unchecked((int)0x80010108));
+            var native = new GeometrySelectedEntityNative
+            {
+                OnCall = call =>
+                {
+                    if (call == "GetPlateIncidence:9")
+                        throw error;
+                }
+            };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            var task = wrapper.Geometry.GetPlatesConnectedAtNodeAsync(11);
+
+            Assert.That(task.IsFaulted, Is.True);
+            Assert.That(Assert.Throws<COMException>(() => task.GetAwaiter().GetResult()), Is.SameAs(error));
+            Assert.That(native.Calls.Last(), Is.EqualTo("GetPlateIncidence:9"));
+            Assert.That(native.Calls.Any(call => call.StartsWith("GetNodeCoordinates", StringComparison.Ordinal)), Is.False);
+        }
+
+        [Test]
+        public void SuppliedCollectionTaskPreservesEnumerationFailureAndMakesNoNativeReads()
+        {
+            var error = new InvalidOperationException("Collection failed.");
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var tasks = new[]
+            {
+                wrapper.Geometry.GetPlatesConnectedAtNodeAsync(11, Supplied()),
+                wrapper.Geometry.GetPlatesConnectedAtNodeAsync(new Node { Id = 11 }, Supplied())
+            };
+
+            foreach (var task in tasks)
+            {
+                Assert.That(task.IsFaulted, Is.True);
+                Assert.That(Assert.Throws<InvalidOperationException>(() => task.GetAwaiter().GetResult()), Is.SameAs(error));
+            }
+            Assert.That(native.Calls, Is.Empty);
+
+            IEnumerable<Plate> Supplied()
+            {
+                yield return new Plate(new Node { Id = 11 }, null, null);
+                throw error;
+            }
+        }
+
+        [Test]
+        public void WorkerThreadCanFilterSuppliedPlatesButCannotReadTheLiveBinding()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            var node = new Node { Id = 11 };
+            var supplied = new[] { new Plate(node, null, null) };
+            var worker = Task.Run(() => (geometry.GetPlatesConnectedAtNodeAsync(11),
+                geometry.GetPlatesConnectedAtNodeAsync(node, supplied))).GetAwaiter().GetResult();
+
+            Assert.That(worker.Item1.IsFaulted, Is.True);
+            Assert.Throws<InvalidOperationException>(() => worker.Item1.GetAwaiter().GetResult());
+            Assert.That(worker.Item2.IsCompletedSuccessfully, Is.True);
+            Assert.That(worker.Item2.GetAwaiter().GetResult().Single(), Is.SameAs(supplied[0]));
+            Assert.That(native.Calls, Is.Empty);
         }
 
         private static Task<int[]> ReadList(IOSGeometry geometry, bool beams) => beams

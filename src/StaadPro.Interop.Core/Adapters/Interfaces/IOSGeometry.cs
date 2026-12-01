@@ -892,5 +892,99 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// foreach (var plate in plates) Console.WriteLine(plate.Id);
         /// </code></example>
         IEnumerable<Plate> GetPlatesConnectedAtNode(int nodeId, IEnumerable<Plate> allPlates);
+
+        /// <summary>Filters supplied plates for incidence at one node.</summary>
+        /// <param name="node">Non-null node with a positive STAAD ID. Only this ID is used to match incidence.</param>
+        /// <param name="allPlates">Plate sequence to scan once, with at most 1,000,000 occurrences. Null plates and missing corners are skipped.</param>
+        /// <returns>A materialized snapshot of the original matching plate references in input order. Duplicate occurrences are preserved.</returns>
+        /// <remarks>
+        /// <para>Matches A, B, C or D by node ID and copies the collection. Plate instances and their corners stay caller-owned. The filter uses detached data and requires no active COM binding.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="node"/> or <paramref name="allPlates"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The node ID is nonpositive.</exception>
+        /// <exception cref="ArgumentException">The supplied collection exceeds the supported count.</exception>
+        /// <example><code>
+        /// var node = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+        /// var supplied = new[] { new StaadPro.Interop.Core.Entities.Plate(node, new StaadPro.Interop.Core.Entities.Node { Id = 12 }, new StaadPro.Interop.Core.Entities.Node { Id = 13 }) { Id = 17 } };
+        /// var plates = wrapper.Geometry.GetPlatesConnectedAtNode(node, supplied);
+        /// foreach (var plate in plates) Console.WriteLine(plate.Id);
+        /// </code></example>
+        IEnumerable<Plate> GetPlatesConnectedAtNode(Node node, IEnumerable<Plate> allPlates);
+
+        /// <summary>Reads the active model plates incident at one node as a task.</summary>
+        /// <param name="nodeId">Positive STAAD node ID to match against the four plate incidence slots.</param>
+        /// <returns>A completed task with the matching plates, or a faulted task on failure. A materialized snapshot of matching plates in native plate-list order. Each plate contains detached nodes with qualified native coordinates.</returns>
+        /// <remarks>
+        /// <para>Validation and all native reads finish on the wrapper's owning COM thread before the task is returned. Await observes the result or rethrows the original exception. Call from that thread and reacquire the adapter after a binding refresh.</para>
+        /// <para>Validates the bounded native plate inventory and incidence, then reads global coordinates only for the matching plates. Shared positive node IDs reuse a detached node per query. Native length units and corner order are preserved. A zero fourth slot remains null. A failed read faults the task without returning partial data.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The node ID is nonpositive. The task faults.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed. The task faults.</exception>
+        /// <exception cref="InvalidOperationException">The calling thread or binding is invalid, the inventory changed, or native output fails qualification. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native read faults the task with the original exception and HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable. The task faults.</exception>
+        /// <example><code>
+        /// var plates = wrapper.Geometry.GetPlatesConnectedAtNodeAsync(11).GetAwaiter().GetResult();
+        /// foreach (var plate in plates) Console.WriteLine(plate.Id);
+        /// </code></example>
+        Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(int nodeId);
+
+        /// <summary>Reads the active model plates incident at one node as a task.</summary>
+        /// <param name="node">Non-null node with a positive STAAD ID. Only this ID is used to match incidence.</param>
+        /// <returns>A completed task with the matching plates, or a faulted task on failure. A materialized snapshot of matching plates in native plate-list order. Each plate contains detached nodes with qualified native coordinates.</returns>
+        /// <remarks>
+        /// <para>Validation and all native reads finish on the wrapper's owning COM thread before the task is returned. Await observes the result or rethrows the original exception. Call from that thread and reacquire the adapter after a binding refresh.</para>
+        /// <para>Validates the bounded native plate inventory and incidence, then reads global coordinates only for the matching plates. Shared positive node IDs reuse a detached node per query. Native length units and corner order are preserved. A zero fourth slot remains null. A failed read faults the task without returning partial data.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="node"/> is null. The task faults.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The node ID is nonpositive. The task faults.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed. The task faults.</exception>
+        /// <exception cref="InvalidOperationException">The calling thread or binding is invalid, the inventory changed, or native output fails qualification. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native read faults the task with the original exception and HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable. The task faults.</exception>
+        /// <example><code>
+        /// var node = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+        /// var plates = wrapper.Geometry.GetPlatesConnectedAtNodeAsync(node).GetAwaiter().GetResult();
+        /// foreach (var plate in plates) Console.WriteLine(plate.Id);
+        /// </code></example>
+        Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(Node node);
+
+        /// <summary>Filters supplied plates for incidence at one node as a task.</summary>
+        /// <param name="nodeId">Positive STAAD node ID to match against the four plate incidence slots.</param>
+        /// <param name="allPlates">Plate sequence to scan once, with at most 1,000,000 occurrences. Null plates and missing corners are skipped.</param>
+        /// <returns>A completed task with the matching plates, or a faulted task on failure. A materialized snapshot of the original matching plate references in input order. Duplicate occurrences are preserved.</returns>
+        /// <remarks>
+        /// <para>Matches A, B, C or D by node ID and copies the collection. Plate instances and their corners stay caller-owned. The filter uses detached data and requires no active COM binding.</para>
+        /// <para>The scan, including enumeration, finishes on the calling thread before the task is returned. Await observes the completed snapshot or rethrows the original validation or enumeration error. An error produces no partial collection.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="allPlates"/> is null. The task faults.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The node ID is nonpositive. The task faults.</exception>
+        /// <exception cref="ArgumentException">The supplied collection exceeds the supported count. The task faults.</exception>
+        /// <example><code>
+        /// var node = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+        /// var supplied = new[] { new StaadPro.Interop.Core.Entities.Plate(node, new StaadPro.Interop.Core.Entities.Node { Id = 12 }, new StaadPro.Interop.Core.Entities.Node { Id = 13 }) { Id = 17 } };
+        /// var plates = wrapper.Geometry.GetPlatesConnectedAtNodeAsync(11, supplied).GetAwaiter().GetResult();
+        /// foreach (var plate in plates) Console.WriteLine(plate.Id);
+        /// </code></example>
+        Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(int nodeId, IEnumerable<Plate> allPlates);
+
+        /// <summary>Filters supplied plates for incidence at one node as a task.</summary>
+        /// <param name="node">Non-null node with a positive STAAD ID. Only this ID is used to match incidence.</param>
+        /// <param name="allPlates">Plate sequence to scan once, with at most 1,000,000 occurrences. Null plates and missing corners are skipped.</param>
+        /// <returns>A completed task with the matching plates, or a faulted task on failure. A materialized snapshot of the original matching plate references in input order. Duplicate occurrences are preserved.</returns>
+        /// <remarks>
+        /// <para>Matches A, B, C or D by node ID and copies the collection. Plate instances and their corners stay caller-owned. The filter uses detached data and requires no active COM binding.</para>
+        /// <para>The scan, including enumeration, finishes on the calling thread before the task is returned. Await observes the completed snapshot or rethrows the original validation or enumeration error. An error produces no partial collection.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="node"/> or <paramref name="allPlates"/> is null. The task faults.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The node ID is nonpositive. The task faults.</exception>
+        /// <exception cref="ArgumentException">The supplied collection exceeds the supported count. The task faults.</exception>
+        /// <example><code>
+        /// var node = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+        /// var supplied = new[] { new StaadPro.Interop.Core.Entities.Plate(node, new StaadPro.Interop.Core.Entities.Node { Id = 12 }, new StaadPro.Interop.Core.Entities.Node { Id = 13 }) { Id = 17 } };
+        /// var plates = wrapper.Geometry.GetPlatesConnectedAtNodeAsync(node, supplied).GetAwaiter().GetResult();
+        /// foreach (var plate in plates) Console.WriteLine(plate.Id);
+        /// </code></example>
+        Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(Node node, IEnumerable<Plate> allPlates);
     }
 }

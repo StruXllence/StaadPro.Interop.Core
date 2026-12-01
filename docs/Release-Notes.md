@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.0.0-preview.20261201.1 - 1 December 2026
+
+Added `GetPlatesConnectedAtNode(Node node, IEnumerable<Plate> allPlates)` and four `GetPlatesConnectedAtNodeAsync` overloads. Pass a node ID or a `Node` to query the active model or filter an existing plate collection.
+
+Live queries hydrate only incident plates and keep native order. Supplied-collection filters preserve input order, duplicates and caller-owned plate references. The task methods finish on the calling thread, with live queries requiring the wrapper's owning COM thread. Geometry now provides 50 operations with matching XML IntelliSense, bringing the package to 210 domain operations. [Plate connectivity contracts and examples](Geometry-Incidence.md#plates-connected-at-a-node).
+
 ## 1.0.0-preview.20261201 - 1 December 2026
 
 Added `GetAllPlatesListAsync` and `GetAllSolidsListAsync`. Both reuse the qualified count and list readers and return detached arrays in native order from the wrapper's owning COM thread. [Geometry inventories](Geometry-Inventories.md#supplied-node-hydration-and-inventory-tasks)

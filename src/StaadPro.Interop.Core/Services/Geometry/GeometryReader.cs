@@ -287,6 +287,21 @@ namespace StaadPro.Interop.Core.Services.Geometry
             return result;
         }
 
+        internal static Beam[] ReadConnectedBeams(object geometry, int nodeId)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nodeId);
+            var matches = new List<(int Id, int[] Nodes)>();
+            foreach (int beamId in ReadIds(geometry, Entity.Beams))
+            {
+                int[] nodes = ReadBeamIds(geometry, beamId);
+                if (Array.IndexOf(nodes, nodeId) >= 0)
+                    matches.Add((beamId, nodes));
+            }
+
+            var coordinates = ReadLiveNodes(geometry, matches.SelectMany(beam => beam.Nodes));
+            return matches.Select(beam => MakeBeam(beam.Id, ResolveSlots(beam.Nodes, coordinates))).ToArray();
+        }
+
         internal static Plate[] ReadConnectedPlates(object geometry, int nodeId)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nodeId);

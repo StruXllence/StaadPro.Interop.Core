@@ -90,6 +90,11 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(Node node) => throw new NotSupportedException();
             public Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(int nodeId, IEnumerable<Plate> allPlates) => throw new NotSupportedException();
             public Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(Node node, IEnumerable<Plate> allPlates) => throw new NotSupportedException();
+            public IEnumerable<Beam> GetBeamsConnectedAtNode(Node node) => throw new NotSupportedException();
+            public IEnumerable<Beam> GetBeamsConnectedAtNode(Node node, int nThreads) => throw new NotSupportedException();
+            public IEnumerable<IEnumerable<Beam>> SegregateBeamsByConnectivity(IEnumerable<Beam> beams) => throw new NotSupportedException();
+            public IEnumerable<IEnumerable<Member>> SegregateMembersByConnectivity(IEnumerable<Member> members, StaadPro.Interop.Core.Enums.MemberConnectivityScope scope = StaadPro.Interop.Core.Enums.MemberConnectivityScope.EndpointsOnly) => throw new NotSupportedException();
+            public IEnumerable<IEnumerable<Plate>> SegregatePlatesByConnectivity(IEnumerable<Plate> plates, StaadPro.Interop.Core.Enums.PlateConnectivityScope scope = StaadPro.Interop.Core.Enums.PlateConnectivityScope.SharedEdge) => throw new NotSupportedException();
             public HashSet<T> GetEntities<T>(IEnumerable<int> entitiesIds, int nThreads) where T : class, IEntity => throw new NotSupportedException();
         }
         [TestCaseSource(nameof(Operations))]

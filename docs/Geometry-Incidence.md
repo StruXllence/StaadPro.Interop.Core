@@ -30,7 +30,13 @@ Console.WriteLine(plate.A?.Id);
 
 Custom `IOSGeometry` implementations need to supply the five new methods when upgrading. The package verifies its contracts with native-shaped fixtures. Live incidence, coordinate units and COM marshaling remain build-specific.
 
-## Plates connected at a node
+## Beam and plate connectivity
+
+Beam queries use `GetBeamsConnectedAtNode(Node)` or its `nThreads` overload. Both scan the qualified analytical member inventory on the owning COM thread, keep native order, and hydrate only matching endpoint coordinates. The hint accepts 1 through 512. All COM reads are serial.
+
+`SegregateBeamsByConnectivity`, `SegregateMembersByConnectivity` and `SegregatePlatesByConnectivity` group supplied objects transitively without accessing STAAD. Beam chains are ordered end to end using positive endpoint IDs. Member grouping uses endpoints by default, with an option to include interior nodes. Plate grouping requires an edge that is consecutive on both loops by default. The corner mode accepts one shared corner. For members and plates, matching nodes use a positive ID and a coordinate tolerance of 1e-6 in the supplied length units.
+
+### Plates connected at a node
 
 Pass a positive node ID or a node to find incident plates in the active model. The reader checks the native plate inventory and incidence, then reads coordinates only for matching plates. Results retain native order. Shared node IDs reuse one detached node record per query.
 
@@ -40,6 +46,11 @@ The four `GetPlatesConnectedAtNodeAsync` overloads mirror those choices. Model r
 
 ~~~csharp
 var geometry = wrapper.Geometry;
+var node = new StaadPro.Interop.Core.Entities.Node { Id = 12 };
+var incident = geometry.GetBeamsConnectedAtNode(node, 2);
+foreach (var group in geometry.SegregateBeamsByConnectivity(incident))
+    Console.WriteLine(group.Count());
+
 var connected = await geometry.GetPlatesConnectedAtNodeAsync(11);
 foreach (var item in connected) Console.WriteLine(item.Id);
 

@@ -95,7 +95,8 @@ namespace StaadPro.Interop.Core.Tests.Services
                         "GetSelectedEntitiesIds", "GetSelectedEntities", "GetSelectedEntities", "GetSelectedEntitiesIdsAsync", "GetSelectedEntitiesAsync", "GetAllEntitiesIdsAsync", "GetAllEntities",
                         "GetAllEntitiesAsync", "GetEntities", "GetEntitiesAsync", "GetAllEntitiesIds", "GetAllEntities", "GetEntities",
                         "GetAllBeamsListAsync", "GetAllNodesListAsync", "GetAllPlatesListAsync", "GetAllSolidsListAsync", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode",
-                        "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync" }));
+                        "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync",
+                    "GetBeamsConnectedAtNode", "GetBeamsConnectedAtNode", "SegregateBeamsByConnectivity", "SegregateMembersByConnectivity", "SegregatePlatesByConnectivity" }));
                 else Assert.That(operations, Is.Empty, contract.Name);
             }
         }

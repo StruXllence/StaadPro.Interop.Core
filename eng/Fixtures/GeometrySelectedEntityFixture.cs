@@ -119,6 +119,14 @@ internal static class GeometrySelectedEntityFixture
         using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
         var geometry = wrapper.Geometry;
 
+        var beamsAtNode = geometry.GetBeamsConnectedAtNode(new Node { Id = 12 }, 2).ToArray();
+        if (!beamsAtNode.Select(beam => beam.Id).SequenceEqual(new[] { 43, 42 }) ||
+            !ReferenceEquals(beamsAtNode[0].StartNode, beamsAtNode[1].EndNode))
+            throw new InvalidOperationException("Installed member connectivity changed incidence, order or node ownership.");
+        var groups = geometry.SegregateBeamsByConnectivity(beamsAtNode).ToArray();
+        if (groups.Length != 1 || groups[0].Count() != 2)
+            throw new InvalidOperationException("Installed beam grouping changed membership.");
+        native.Calls.Clear();
         var connected = geometry.GetPlatesConnectedAtNode(11).ToArray();
         if (!connected.Select(plate => plate.Id).SequenceEqual(new[] { 7, 9 }) ||
             !ReferenceEquals(connected[0].A, connected[1].A) ||

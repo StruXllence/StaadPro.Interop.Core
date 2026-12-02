@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.0.0-preview.20261202 - 2 December 2026
+
+Added both `GetBeamsConnectedAtNode` overloads for live beam incidence. Results retain native order and reuse detached endpoint nodes within the query.
+
+Added `SegregateBeamsByConnectivity`, `SegregateMembersByConnectivity` and `SegregatePlatesByConnectivity` for supplied geometry. The grouping methods preserve original entity references, walk unbranched beam chains end to end and support the member and plate connectivity scopes. Geometry provides 55 operations with matching XML IntelliSense. [Connectivity contracts and examples](Geometry-Incidence.md#beam-and-plate-connectivity).
+
 ## 1.0.0-preview.20261201.1 - 1 December 2026
 
 Added `GetPlatesConnectedAtNode(Node node, IEnumerable<Plate> allPlates)` and four `GetPlatesConnectedAtNodeAsync` overloads. Pass a node ID or a `Node` to query the active model or filter an existing plate collection.

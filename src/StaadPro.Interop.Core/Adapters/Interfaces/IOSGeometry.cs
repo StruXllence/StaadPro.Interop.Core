@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using StaadPro.Interop.Core.Common;
 using StaadPro.Interop.Core.Entities;
+using StaadPro.Interop.Core.Enums;
 
 namespace StaadPro.Interop.Core.Adapters.Interfaces
 {
@@ -986,5 +987,98 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// foreach (var plate in plates) Console.WriteLine(plate.Id);
         /// </code></example>
         Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(Node node, IEnumerable<Plate> allPlates);
+
+        /// <summary>Finds analytical beams incident at a node in the active model.</summary>
+        /// <param name="node">Non-null node with a positive STAAD ID. Only the ID selects incidence.</param>
+        /// <returns>A materialized snapshot of matching beams in native inventory order, with detached endpoint coordinates. No matches yield an empty sequence.</returns>
+        /// <remarks>
+        /// <para>Reads the bounded analytical member inventory and validates each member incidence before reading coordinates. Hydrates only matches, preserves native length units and shares one detached node per endpoint ID within this query.</para>
+        /// <para>Call on the wrapper's owning COM thread and reacquire Geometry after a binding refresh. Failed reads leave no partial result. The query neither changes the model nor uses the supplied node's coordinates.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="node"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The node ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The COM thread or binding is invalid, the inventory changed or native data is malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native read failed. The original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native member is unavailable.</exception>
+        /// <example><code>
+        /// var node = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+        /// var result = wrapper.Geometry.GetBeamsConnectedAtNode(node);
+        /// foreach (var beam in result) Console.WriteLine(beam.Id);
+        /// </code></example>
+        IEnumerable<Beam> GetBeamsConnectedAtNode(Node node);
+
+        /// <summary>Finds analytical beams incident at a node in the active model.</summary>
+        /// <param name="node">Non-null node with a positive STAAD ID. Only the ID selects incidence.</param>
+        /// <param name="nThreads">Compatibility hint from 1 through 512. The native reads remain serial.</param>
+        /// <returns>A materialized snapshot of matching beams in native inventory order, with detached endpoint coordinates. No matches yield an empty sequence.</returns>
+        /// <remarks>
+        /// <para>Reads the bounded analytical member inventory and validates each member incidence before reading coordinates. Hydrates only matches, preserves native length units and shares one detached node per endpoint ID within this query.</para>
+        /// <para>Call on the wrapper's owning COM thread and reacquire Geometry after a binding refresh. Failed reads leave no partial result. The query neither changes the model nor uses the supplied node's coordinates.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="node"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The node ID is nonpositive or the thread hint is outside 1 through 512.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The COM thread or binding is invalid, the inventory changed or native data is malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native read failed. The original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native member is unavailable.</exception>
+        /// <example><code>
+        /// var node = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+        /// var result = wrapper.Geometry.GetBeamsConnectedAtNode(node, 2);
+        /// foreach (var beam in result) Console.WriteLine(beam.Id);
+        /// </code></example>
+        IEnumerable<Beam> GetBeamsConnectedAtNode(Node node, int nThreads);
+
+        /// <summary>Groups supplied beams into connected components.</summary>
+        /// <param name="beams">Sequence to enumerate once, with at most 1,000,000 occurrences. Null entries are skipped and the first occurrence of each entity ID is used.</param>
+        /// <returns>Materialized components with original entity references. Components follow the first input entity they contain. A simple chain is ordered end to end. Branched and closed networks use an incidence walk.</returns>
+        /// <remarks>
+        /// <para>Evaluates only supplied topology. Connectivity is transitive. No COM binding is needed. Keep the supplied topology stable during enumeration. Missing or nonpositive node IDs create no connection.</para>
+        /// <para>Beam endpoints match by positive node ID. Beam coordinates are ignored.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="beams"/> is null.</exception>
+        /// <exception cref="ArgumentException">The supplied sequence exceeds the supported count.</exception>
+        /// <example><code>
+        /// var a = new StaadPro.Interop.Core.Entities.Node { Id = 11 }; var b = new StaadPro.Interop.Core.Entities.Node { Id = 12 }; var beams = new[] { new StaadPro.Interop.Core.Entities.Beam(17, a, b) };
+        /// var result = wrapper.Geometry.SegregateBeamsByConnectivity(beams);
+        /// foreach (var group in result) foreach (var item in group) Console.WriteLine(item.Id);
+        /// </code></example>
+        IEnumerable<IEnumerable<Beam>> SegregateBeamsByConnectivity(IEnumerable<Beam> beams);
+
+        /// <summary>Groups supplied members into connected components.</summary>
+        /// <param name="members">Sequence to enumerate once, with at most 1,000,000 occurrences. Null entries are skipped and the first occurrence of each entity ID is used.</param>
+        /// <param name="scope">Use the two endpoints by default, or select every node in the supplied membership set including interior nodes.</param>
+        /// <returns>Materialized components with original entity references. Components follow the first input entity they contain. Entities in each component follow input order.</returns>
+        /// <remarks>
+        /// <para>Evaluates only supplied topology. Connectivity is transitive. No COM binding is needed. Keep the supplied topology stable during enumeration. Missing or nonpositive node IDs create no connection.</para>
+        /// <para>Nodes match by equal positive ID and finite coordinates within 1e-6 Euclidean distance in the caller's length units. In AnyNode mode only entries in the supplied Nodes set are used. An absent set contributes no connections.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="members"/> is null.</exception>
+        /// <exception cref="ArgumentException">The supplied sequence exceeds the supported count.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The connectivity scope is undefined.</exception>
+        /// <example><code>
+        /// var a = new StaadPro.Interop.Core.Entities.Node { Id = 11 }; var b = new StaadPro.Interop.Core.Entities.Node { Id = 12 }; var members = new[] { new StaadPro.Interop.Core.Entities.Member(17, a, b) };
+        /// var result = wrapper.Geometry.SegregateMembersByConnectivity(members);
+        /// foreach (var group in result) foreach (var item in group) Console.WriteLine(item.Id);
+        /// </code></example>
+        IEnumerable<IEnumerable<Member>> SegregateMembersByConnectivity(IEnumerable<Member> members, MemberConnectivityScope scope = MemberConnectivityScope.EndpointsOnly);
+
+        /// <summary>Groups supplied plates into connected components.</summary>
+        /// <param name="plates">Sequence to enumerate once, with at most 1,000,000 occurrences. Null entries are skipped and the first occurrence of each entity ID is used.</param>
+        /// <param name="scope">Require a shared boundary edge by default, or allow a shared corner.</param>
+        /// <returns>Materialized components with original entity references. Components follow the first input entity they contain. Entities in each component follow input order.</returns>
+        /// <remarks>
+        /// <para>Evaluates only supplied topology. Connectivity is transitive. No COM binding is needed. Keep the supplied topology stable during enumeration. Missing or nonpositive node IDs create no connection.</para>
+        /// <para>Nodes match by equal positive ID and finite coordinates within 1e-6 Euclidean distance in the caller's length units. A shared edge must be consecutive around both corner loops, in either direction. A plate with fewer than three usable distinct corners contributes no edges. A repeated fourth ID is treated as a triangle.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="plates"/> is null.</exception>
+        /// <exception cref="ArgumentException">The supplied sequence exceeds the supported count.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The connectivity scope is undefined.</exception>
+        /// <example><code>
+        /// var a = new StaadPro.Interop.Core.Entities.Node { Id = 11 }; var b = new StaadPro.Interop.Core.Entities.Node { Id = 12 }; var c = new StaadPro.Interop.Core.Entities.Node { Id = 13 }; var plates = new[] { new StaadPro.Interop.Core.Entities.Plate(a, b, c) { Id = 17 } };
+        /// var result = wrapper.Geometry.SegregatePlatesByConnectivity(plates);
+        /// foreach (var group in result) foreach (var item in group) Console.WriteLine(item.Id);
+        /// </code></example>
+        IEnumerable<IEnumerable<Plate>> SegregatePlatesByConnectivity(IEnumerable<Plate> plates, PlateConnectivityScope scope = PlateConnectivityScope.SharedEdge);
     }
 }

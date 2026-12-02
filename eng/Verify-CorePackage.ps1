@@ -113,7 +113,7 @@ try {
     $gatewayContract = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot.Capabilities']")
     $gatewayConcrete = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Models.OSRootAdapter.Capabilities']")
     if ($null -eq $gatewayContract -or $null -eq $gatewayConcrete -or $gatewayContract.InnerXml -cne $gatewayConcrete.InnerXml) { throw 'Mismatched capability gateway IntelliSense.' }
-    $domainCounts = @{ Geometry = 50; Load = 19; Output = 85 }
+    $domainCounts = @{ Geometry = 55; Load = 19; Output = 85 }
     foreach($domain in @('Geometry','Load','Output')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -142,6 +142,11 @@ try {
                 'GetPlate(System.Int32)' = 'pId'
                 "GetPlate(System.Int32,$nodeSequenceType)" = 'pId,fromModelNodes'
                 'GetPlateIncidence(System.Int32)' = 'pId'
+                'GetBeamsConnectedAtNode(StaadPro.Interop.Core.Entities.Node)' = 'node'
+                'GetBeamsConnectedAtNode(StaadPro.Interop.Core.Entities.Node,System.Int32)' = 'node,nThreads'
+                'SegregateBeamsByConnectivity(System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Beam})' = 'beams'
+                'SegregateMembersByConnectivity(System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Member},StaadPro.Interop.Core.Enums.MemberConnectivityScope)' = 'members,scope'
+                'SegregatePlatesByConnectivity(System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Plate},StaadPro.Interop.Core.Enums.PlateConnectivityScope)' = 'plates,scope'
                 'GetPlatesConnectedAtNode(System.Int32)' = 'nodeId'
                 'GetPlatesConnectedAtNode(StaadPro.Interop.Core.Entities.Node)' = 'node'
                 'GetPlatesConnectedAtNode(System.Int32,System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Plate})' = 'nodeId,allPlates'
@@ -880,7 +885,8 @@ internal static class PackageSmoke
                     "GetSelectedEntitiesIdsAsync", "GetSelectedEntitiesAsync", "GetAllEntitiesIdsAsync",
                     "GetAllEntities", "GetAllEntitiesAsync", "GetEntities", "GetEntitiesAsync",
                     "GetAllEntitiesIds", "GetAllEntities", "GetEntities", "GetAllBeamsListAsync", "GetAllNodesListAsync", "GetAllPlatesListAsync", "GetAllSolidsListAsync", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode",
-                    "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync" };
+                    "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync",
+                    "GetBeamsConnectedAtNode", "GetBeamsConnectedAtNode", "SegregateBeamsByConnectivity", "SegregateMembersByConnectivity", "SegregatePlatesByConnectivity" };
                 if (!methods.Select(m => m.Name).OrderBy(n => n).SequenceEqual(names.OrderBy(n => n)))
                     throw new Exception("Unexpected Geometry operations.");
                 foreach (var method in methods)
@@ -888,9 +894,10 @@ internal static class PackageSmoke
                     var parameters = method.GetParameters();
                     Type[] parameterTypes = parameters.Select(p => p.ParameterType).ToArray();
                     string[] parameterNames = parameters.Select(p => p.Name).ToArray();
-                    bool Match(Type result, Type[] types, string[] expectedNames) =>
+                    bool Match(Type result, Type[] types, string[] expectedNames, object scopeDefault = null) =>
                         method.ReturnType == result && parameterTypes.SequenceEqual(types) && parameterNames.SequenceEqual(expectedNames) &&
-                        parameters.All(p => !p.IsOptional);
+                        (scopeDefault == null ? parameters.All(p => !p.IsOptional) :
+                            !parameters[0].IsOptional && parameters[1].IsOptional && Equals(parameters[1].DefaultValue, scopeDefault));
                     if (method.IsGenericMethod)
                     {
                         var generic = method.GetGenericArguments().Single();
@@ -949,6 +956,11 @@ internal static class PackageSmoke
                             Match(typeof(IEnumerable<Plate>), new[] { typeof(Node) }, new[] { "node" }) ||
                             Match(typeof(IEnumerable<Plate>), new[] { typeof(int), typeof(IEnumerable<Plate>) }, new[] { "nodeId", "allPlates" }) ||
                             Match(typeof(IEnumerable<Plate>), new[] { typeof(Node), typeof(IEnumerable<Plate>) }, new[] { "node", "allPlates" }),
+                        "GetBeamsConnectedAtNode" => Match(typeof(IEnumerable<Beam>), new[] { typeof(Node) }, new[] { "node" }) ||
+                            Match(typeof(IEnumerable<Beam>), new[] { typeof(Node), typeof(int) }, new[] { "node", "nThreads" }),
+                        "SegregateBeamsByConnectivity" => Match(typeof(IEnumerable<IEnumerable<Beam>>), new[] { typeof(IEnumerable<Beam>) }, new[] { "beams" }),
+                        "SegregateMembersByConnectivity" => Match(typeof(IEnumerable<IEnumerable<Member>>), new[] { typeof(IEnumerable<Member>), typeof(MemberConnectivityScope) }, new[] { "members", "scope" }, MemberConnectivityScope.EndpointsOnly),
+                        "SegregatePlatesByConnectivity" => Match(typeof(IEnumerable<IEnumerable<Plate>>), new[] { typeof(IEnumerable<Plate>), typeof(PlateConnectivityScope) }, new[] { "plates", "scope" }, PlateConnectivityScope.SharedEdge),
                         "GetPlatesConnectedAtNodeAsync" => Match(typeof(System.Threading.Tasks.Task<IEnumerable<Plate>>), new[] { typeof(int) }, new[] { "nodeId" }) ||
                             Match(typeof(System.Threading.Tasks.Task<IEnumerable<Plate>>), new[] { typeof(Node) }, new[] { "node" }) ||
                             Match(typeof(System.Threading.Tasks.Task<IEnumerable<Plate>>), new[] { typeof(int), typeof(IEnumerable<Plate>) }, new[] { "nodeId", "allPlates" }) ||
@@ -1117,7 +1129,7 @@ if ([string]::IsNullOrWhiteSpace($incidenceCode)) { throw 'Missing Geometry inci
 [IO.File]::WriteAllText((Join-Path $consumer 'GeometryIncidenceExample.cs'),'using System; using StaadPro.Interop.Core.Models; internal static class GeometryIncidenceExample{static void Example(){using var wrapper = new OpenStaadWrapper(new GeometryIncidenceRoot(new GeometryIncidenceNative()));'+$incidenceCode+'}}')
 $connectivityCode = [regex]::Matches($incidenceGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~')[1].Groups[1].Value
 if ([string]::IsNullOrWhiteSpace($connectivityCode)) { throw 'Missing Geometry connectivity guide example.' }
-[IO.File]::WriteAllText((Join-Path $consumer 'GeometryConnectivityExample.cs'),'using System; using StaadPro.Interop.Core.Models; internal static class GeometryConnectivityExample{static async System.Threading.Tasks.Task Example(){using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative()));'+$connectivityCode+'}}')
+[IO.File]::WriteAllText((Join-Path $consumer 'GeometryConnectivityExample.cs'),'using System; using System.Linq; using StaadPro.Interop.Core.Models; internal static class GeometryConnectivityExample{static async System.Threading.Tasks.Task Example(){using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative()));'+$connectivityCode+'}}')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/GeometryIncidenceFixture.cs') -Destination (Join-Path $consumer 'GeometryIncidenceFixture.cs')
 $selectedEntityExamples = [regex]::Matches($selectedEntitiesGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~')
 if ($selectedEntityExamples.Count -ne 2) { throw 'Expected two selected-entity guide examples.' }

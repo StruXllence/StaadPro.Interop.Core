@@ -28,7 +28,21 @@ public sealed class GeometrySelectedEntityNative
     public Dictionary<int, object> IncidenceStatus { get; } = new();
     public Queue<object> CountReplies { get; } = new();
     public int? IncompleteNodeId { get; set; }
+    public object ZUpReply { get; set; } = false;
+    public object SurfaceCountReply { get; set; } = 0;
     public Action<string> OnCall { get; set; }
+
+    public object IsZUp()
+    {
+        Note(nameof(IsZUp));
+        return ZUpReply;
+    }
+
+    public object GetParametricSurfaceCount()
+    {
+        Note(nameof(GetParametricSurfaceCount));
+        return SurfaceCountReply;
+    }
 
     public object GetNodeCount() => ReadCount(nameof(GetNodeCount), ModelNodeIds);
     public object GetMemberCount() => ReadCount(nameof(GetMemberCount), ModelBeamIds);
@@ -119,10 +133,20 @@ internal static class GeometrySelectedEntityFixture
         using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
         var geometry = wrapper.Geometry;
 
+        native.ZUpReply = -1;
+        native.SurfaceCountReply = 4;
+        if (!geometry.IsZUp() || geometry.GetGlobalVerticalAxis() != StaadPro.Interop.Core.Enums.GlobalVerticalAxis.Z ||
+            geometry.GetParametricSurfaceCount() != 4)
+            throw new InvalidOperationException("Installed model orientation or surface count was not decoded.");
+        native.Calls.Clear();
         var beamsAtNode = geometry.GetBeamsConnectedAtNode(new Node { Id = 12 }, 2).ToArray();
         if (!beamsAtNode.Select(beam => beam.Id).SequenceEqual(new[] { 43, 42 }) ||
             !ReferenceEquals(beamsAtNode[0].StartNode, beamsAtNode[1].EndNode))
             throw new InvalidOperationException("Installed member connectivity changed incidence, order or node ownership.");
+        var identified = geometry.IdentifyPhysicalMembers(beamsAtNode);
+        if (identified.Members.Count != 1 || identified.Members[0].Beams.Count != 2 ||
+            geometry.GroupPhysicalMembersByPlanAngle(identified.Members).Single().Members.Count != 1)
+            throw new InvalidOperationException("Installed physical member queries changed grouping.");
         var groups = geometry.SegregateBeamsByConnectivity(beamsAtNode).ToArray();
         if (groups.Length != 1 || groups[0].Count() != 2)
             throw new InvalidOperationException("Installed beam grouping changed membership.");

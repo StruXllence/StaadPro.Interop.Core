@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using StaadPro.Interop.Core.Common;
 using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Enums;
+using StaadPro.Interop.Core.Models;
 
 namespace StaadPro.Interop.Core.Adapters.Interfaces
 {
@@ -1080,5 +1081,85 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// foreach (var group in result) foreach (var item in group) Console.WriteLine(item.Id);
         /// </code></example>
         IEnumerable<IEnumerable<Plate>> SegregatePlatesByConnectivity(IEnumerable<Plate> plates, PlateConnectivityScope scope = PlateConnectivityScope.SharedEdge);
+
+        /// <summary>Identifies detached physical members from collinear, end-to-end analytical beams.</summary>
+        /// <param name="beams">Sequence of up to 1,000,000 supplied beam occurrences. Null entries are skipped. Use positive IDs and distinct endpoints with finite coordinates.</param>
+        /// <param name="angularToleranceDegrees">Maximum turn away from a straight continuation in degrees, from zero inclusive to 90 exclusive. Defaults to 0.005 degrees.</param>
+        /// <returns>An editable result containing one member per run. Members have sequential local IDs starting at one, the resolved outer endpoints, and the original beams and endpoint nodes. DiscardedBeams is initially empty.</returns>
+        /// <remarks>
+        /// <para>A run crosses a shared node only where two opposite beam directions uniquely select each other. Unrelated crossing directions can form separate runs. Same-direction overlaps and ambiguous joins cannot extend a run. Isolated beams and beams in a closed run are represented individually.</para>
+        /// <para>The sequence is consumed once, and duplicate beam IDs with identical ordered endpoints use the first beam. A repeated node ID must have identical coordinates. No OpenSTAAD binding is used. The operation creates no native members and never modifies the supplied objects.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="beams"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The angular tolerance is outside the supported interval or nonfinite.</exception>
+        /// <exception cref="ArgumentException">A beam or endpoint is invalid, repeated IDs conflict, or the input exceeds the occurrence limit.</exception>
+        /// <example><code>
+        /// var a = new StaadPro.Interop.Core.Entities.Node(1, 0, 0, 0);
+        /// var b = new StaadPro.Interop.Core.Entities.Node(2, 1, 0, 0);
+        /// var result = wrapper.Geometry.IdentifyPhysicalMembers(new[] { new StaadPro.Interop.Core.Entities.Beam(7, a, b) });
+        /// Console.WriteLine(result.Members.Count);
+        /// </code></example>
+        PhysicalMemberIdentificationResult IdentifyPhysicalMembers(IEnumerable<Beam> beams, double angularToleranceDegrees = 0.005);
+
+        /// <summary>Groups supplied physical members by undirected XZ plan angle.</summary>
+        /// <param name="members">Sequence of up to 1,000,000 member occurrences. Null members are skipped. Valid members have two finite endpoints defining a nonzero three-dimensional direction.</param>
+        /// <param name="angularToleranceDegrees">Maximum circular difference in degrees from zero inclusive to 90 exclusive. Defaults to 0.001 degrees.</param>
+        /// <returns>Materialized groups sorted by representative angle, with angles in the interval [0, 180) and original member occurrences in input order.</returns>
+        /// <remarks>
+        /// <para>Angles measure from global +X toward +Z. Opposite bearings are folded together, and a purely vertical direction with no XZ projection is assigned zero degrees. This preserves the XZ projection regardless of the active model's vertical-axis setting.</para>
+        /// <para>Each member joins the first group whose initial angle is within tolerance, including across the 0/180 seam. No transitive clustering, coordinate conversion or COM access is performed.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="members"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The angular tolerance is outside the supported interval or nonfinite.</exception>
+        /// <exception cref="ArgumentException">An endpoint is absent, the direction is zero or nonfinite, or the sequence exceeds the occurrence limit.</exception>
+        /// <example><code>
+        /// var a = new StaadPro.Interop.Core.Entities.Node(1, 0, 0, 0);
+        /// var b = new StaadPro.Interop.Core.Entities.Node(2, 1, 0, 0);
+        /// var groups = wrapper.Geometry.GroupPhysicalMembersByPlanAngle(new[] { new StaadPro.Interop.Core.Entities.Member(7, a, b) });
+        /// foreach (var group in groups) Console.WriteLine(group.PlanAngleInDegrees);
+        /// </code></example>
+        IEnumerable<PhysicalMemberPlanAngleGroup> GroupPhysicalMembersByPlanAngle(IEnumerable<Member> members, double angularToleranceDegrees = 1e-3);
+
+        /// <summary>Determines whether global Z is upward in the active STAAD model.</summary>
+        /// <returns>True for a Z-up model. False for a Y-up model.</returns>
+        /// <remarks>
+        /// <para>Reads the current Geometry binding once on the wrapper's owning COM thread. Accepts a Boolean or the integral values -1, 0 and 1. Reacquire the adapter after refreshing the binding.</para>
+        /// </remarks>
+        /// <exception cref="ObjectDisposedException">The wrapper has been disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, or the native result is missing or malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native read fails. The original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding does not expose the required method.</exception>
+        /// <example><code>
+        /// Console.WriteLine(wrapper.Geometry.IsZUp());
+        /// </code></example>
+        bool IsZUp();
+
+        /// <summary>Reads the active STAAD model's global upward axis.</summary>
+        /// <returns>The Y or Z member of GlobalVerticalAxis. Native true maps to Z and false maps to Y.</returns>
+        /// <remarks>
+        /// <para>Uses the same guarded single native observation as IsZUp and does not cache or change the axis convention. Invoke it on the wrapper's owning COM thread. Reacquire Geometry after refreshing the binding.</para>
+        /// </remarks>
+        /// <exception cref="ObjectDisposedException">The wrapper has been disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, or the native result is missing or malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native read fails. The original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding does not expose the required method.</exception>
+        /// <example><code>
+        /// Console.WriteLine(wrapper.Geometry.GetGlobalVerticalAxis());
+        /// </code></example>
+        GlobalVerticalAxis GetGlobalVerticalAxis();
+
+        /// <summary>Reads the number of parametric surface definitions in the active STAAD model.</summary>
+        /// <returns>A nonnegative native Int32 count. Zero denotes a model with no parametric surface definitions.</returns>
+        /// <remarks>
+        /// <para>Calls the current Geometry binding once on the wrapper's owning COM thread. This is the count of definitions, independent of how many plates their meshes contain. Reacquire the adapter after refreshing the binding.</para>
+        /// </remarks>
+        /// <exception cref="ObjectDisposedException">The wrapper has been disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, or the native result is missing or malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native read fails. The original exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding does not expose the required method.</exception>
+        /// <example><code>
+        /// Console.WriteLine(wrapper.Geometry.GetParametricSurfaceCount());
+        /// </code></example>
+        int GetParametricSurfaceCount();
     }
 }

@@ -3,8 +3,8 @@ using StaadPro.Interop.Core.Entities;
 namespace StaadPro.Interop.Core.Models
 {
     /// <summary>Stores supplied physical-member groups and discarded-beam metadata.</summary>
-    /// <remarks>Construction creates independent empty lists. This data container does not identify/group geometry;
-    /// no physical-member identification operation is implied. Governing selection reads Members only.</remarks>
+    /// <remarks>Construction creates independent empty lists. Geometry identification fills Members with detached runs.
+    /// Governing selection reads Members only.</remarks>
     public class PhysicalMemberIdentificationResult
     {
         /// <summary>Creates independent empty member and discarded-beam lists.</summary>

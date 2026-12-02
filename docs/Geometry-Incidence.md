@@ -58,4 +58,18 @@ foreach (var item in connected) Console.WriteLine(item.Id);
 var secondNode = new StaadPro.Interop.Core.Entities.Node { Id = 12 };
 var alsoAtSecondNode = await geometry.GetPlatesConnectedAtNodeAsync(secondNode, connected);
 foreach (var item in alsoAtSecondNode) Console.WriteLine(item.Id);
+
+var physical = geometry.IdentifyPhysicalMembers(incident);
+foreach (var group in geometry.GroupPhysicalMembersByPlanAngle(physical.Members))
+    Console.WriteLine(group.PlanAngleInDegrees);
+Console.WriteLine(geometry.GetGlobalVerticalAxis());
+Console.WriteLine(geometry.GetParametricSurfaceCount());
 ~~~
+
+## Physical-member and model queries
+
+`IdentifyPhysicalMembers` uses the supplied analytical beams. A join requires two uniquely matching opposite directions at the same node within the angular tolerance. This keeps crossing runs independent and leaves an ambiguous or overlapping join split. Member IDs start at one and are local to the result. Each accepted beam appears once. Supply consistent finite endpoint coordinates and positive IDs.
+
+`GroupPhysicalMembersByPlanAngle` measures in the XZ plane from +X toward +Z and folds opposite directions into [0, 180). It groups by the first representative angle within tolerance, including across 0/180. A direction with no XZ projection retains the source convention of zero degrees. Both grouping methods use supplied data without a COM call.
+
+`IsZUp` and `GetGlobalVerticalAxis` observe the current Y-up or Z-up model convention. `GetParametricSurfaceCount` reads the number of surface definitions. Call these three queries on the owning COM thread. [STAAD.Pro model orientation](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.1/User%20Manual/en/STAAD.Pro%20User%20Manual.pdf#page=50) and [Bentley parametric surface count notes](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Readme-v16/en/GUID-5E0D4144-D30A-490D-B6E7-7B136DDA6324.html).

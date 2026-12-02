@@ -87,6 +87,11 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public IEnumerable<Plate> GetPlatesConnectedAtNode(int nodeId, IEnumerable<Plate> allPlates) => throw new NotSupportedException();
             public IEnumerable<Plate> GetPlatesConnectedAtNode(Node node, IEnumerable<Plate> allPlates) => throw new NotSupportedException();
             public Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(int nodeId) => throw new NotSupportedException();
+            public PhysicalMemberIdentificationResult IdentifyPhysicalMembers(IEnumerable<Beam> beams, double angularToleranceDegrees = 0.005) => throw new NotSupportedException();
+            public IEnumerable<PhysicalMemberPlanAngleGroup> GroupPhysicalMembersByPlanAngle(IEnumerable<Member> members, double angularToleranceDegrees = 1e-3) => throw new NotSupportedException();
+            public bool IsZUp() => throw new NotSupportedException();
+            public StaadPro.Interop.Core.Enums.GlobalVerticalAxis GetGlobalVerticalAxis() => throw new NotSupportedException();
+            public int GetParametricSurfaceCount() => throw new NotSupportedException();
             public Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(Node node) => throw new NotSupportedException();
             public Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(int nodeId, IEnumerable<Plate> allPlates) => throw new NotSupportedException();
             public Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(Node node, IEnumerable<Plate> allPlates) => throw new NotSupportedException();

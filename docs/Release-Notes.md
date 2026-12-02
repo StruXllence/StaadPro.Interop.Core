@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.0.0-preview.20261202.1 - 2 December 2026
+
+Added `IdentifyPhysicalMembers` and `GroupPhysicalMembersByPlanAngle` for supplied geometry. Identification forms runs only at unambiguous straight continuations, including separate runs through a crossing. Plan-angle grouping folds opposite XZ bearings together.
+
+Added `IsZUp`, `GetGlobalVerticalAxis` and `GetParametricSurfaceCount` for guarded reads of the active model. Geometry now exposes 60 documented overloads. [Physical-member and model queries](Geometry-Incidence.md#physical-member-and-model-queries).
+
 ## 1.0.0-preview.20261202 - 2 December 2026
 
 Added both `GetBeamsConnectedAtNode` overloads for live beam incidence. Results retain native order and reuse detached endpoint nodes within the query.

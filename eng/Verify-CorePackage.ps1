@@ -113,7 +113,7 @@ try {
     $gatewayContract = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot.Capabilities']")
     $gatewayConcrete = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Models.OSRootAdapter.Capabilities']")
     if ($null -eq $gatewayContract -or $null -eq $gatewayConcrete -or $gatewayContract.InnerXml -cne $gatewayConcrete.InnerXml) { throw 'Mismatched capability gateway IntelliSense.' }
-    $domainCounts = @{ Geometry = 55; Load = 19; Output = 85 }
+    $domainCounts = @{ Geometry = 60; Load = 19; Output = 85 }
     foreach($domain in @('Geometry','Load','Output')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -142,6 +142,11 @@ try {
                 'GetPlate(System.Int32)' = 'pId'
                 "GetPlate(System.Int32,$nodeSequenceType)" = 'pId,fromModelNodes'
                 'GetPlateIncidence(System.Int32)' = 'pId'
+                'IdentifyPhysicalMembers(System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Beam},System.Double)' = 'beams,angularToleranceDegrees'
+                'GroupPhysicalMembersByPlanAngle(System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Member},System.Double)' = 'members,angularToleranceDegrees'
+                'IsZUp' = ''
+                'GetGlobalVerticalAxis' = ''
+                'GetParametricSurfaceCount' = ''
                 'GetBeamsConnectedAtNode(StaadPro.Interop.Core.Entities.Node)' = 'node'
                 'GetBeamsConnectedAtNode(StaadPro.Interop.Core.Entities.Node,System.Int32)' = 'node,nThreads'
                 'SegregateBeamsByConnectivity(System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Beam})' = 'beams'
@@ -886,7 +891,8 @@ internal static class PackageSmoke
                     "GetAllEntities", "GetAllEntitiesAsync", "GetEntities", "GetEntitiesAsync",
                     "GetAllEntitiesIds", "GetAllEntities", "GetEntities", "GetAllBeamsListAsync", "GetAllNodesListAsync", "GetAllPlatesListAsync", "GetAllSolidsListAsync", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode",
                     "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync",
-                    "GetBeamsConnectedAtNode", "GetBeamsConnectedAtNode", "SegregateBeamsByConnectivity", "SegregateMembersByConnectivity", "SegregatePlatesByConnectivity" };
+                    "GetBeamsConnectedAtNode", "GetBeamsConnectedAtNode", "SegregateBeamsByConnectivity", "SegregateMembersByConnectivity", "SegregatePlatesByConnectivity",
+                    "IdentifyPhysicalMembers", "GroupPhysicalMembersByPlanAngle", "IsZUp", "GetGlobalVerticalAxis", "GetParametricSurfaceCount" };
                 if (!methods.Select(m => m.Name).OrderBy(n => n).SequenceEqual(names.OrderBy(n => n)))
                     throw new Exception("Unexpected Geometry operations.");
                 foreach (var method in methods)
@@ -956,6 +962,11 @@ internal static class PackageSmoke
                             Match(typeof(IEnumerable<Plate>), new[] { typeof(Node) }, new[] { "node" }) ||
                             Match(typeof(IEnumerable<Plate>), new[] { typeof(int), typeof(IEnumerable<Plate>) }, new[] { "nodeId", "allPlates" }) ||
                             Match(typeof(IEnumerable<Plate>), new[] { typeof(Node), typeof(IEnumerable<Plate>) }, new[] { "node", "allPlates" }),
+                        "IdentifyPhysicalMembers" => Match(typeof(PhysicalMemberIdentificationResult), new[] { typeof(IEnumerable<Beam>), typeof(double) }, new[] { "beams", "angularToleranceDegrees" }, 0.005),
+                        "GroupPhysicalMembersByPlanAngle" => Match(typeof(IEnumerable<PhysicalMemberPlanAngleGroup>), new[] { typeof(IEnumerable<Member>), typeof(double) }, new[] { "members", "angularToleranceDegrees" }, 1e-3),
+                        "IsZUp" => Match(typeof(bool), Type.EmptyTypes, Array.Empty<string>()),
+                        "GetGlobalVerticalAxis" => Match(typeof(GlobalVerticalAxis), Type.EmptyTypes, Array.Empty<string>()),
+                        "GetParametricSurfaceCount" => Match(typeof(int), Type.EmptyTypes, Array.Empty<string>()),
                         "GetBeamsConnectedAtNode" => Match(typeof(IEnumerable<Beam>), new[] { typeof(Node) }, new[] { "node" }) ||
                             Match(typeof(IEnumerable<Beam>), new[] { typeof(Node), typeof(int) }, new[] { "node", "nThreads" }),
                         "SegregateBeamsByConnectivity" => Match(typeof(IEnumerable<IEnumerable<Beam>>), new[] { typeof(IEnumerable<Beam>) }, new[] { "beams" }),

@@ -1161,5 +1161,61 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// Console.WriteLine(wrapper.Geometry.GetParametricSurfaceCount());
         /// </code></example>
         int GetParametricSurfaceCount();
+
+        /// <summary>Removes the merged mesh for a parametric surface from the active model.</summary>
+        /// <param name="surfaceId">The zero-based ID returned when the parametric surface was defined. Zero is valid.</param>
+        /// <returns>True when OpenSTAAD reports successful removal. False when OpenSTAAD rejects removal.</returns>
+        /// <remarks>Use this to remove mesh geometry while retaining the surface definition for further editing or meshing. Invoke on the wrapper's owning COM thread. Reacquire Geometry after a binding refresh. No automatic save, rollback or retry occurs.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The surface ID is negative.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding is stale, the call is on the wrong thread or reenters a managed operation, or OpenSTAAD returns an invalid status.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native call fails. The original HRESULT is preserved.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The required native method is unavailable.</exception>
+        /// <example><code>
+        /// Console.WriteLine(wrapper.Geometry.RemoveParametricSurfaceMesh(0));
+        /// </code></example>
+        bool RemoveParametricSurfaceMesh(int surfaceId);
+
+        /// <summary>Adds an existing parametric surface definition to the active model.</summary>
+        /// <param name="surfaceId">The zero-based ID returned when the parametric surface was defined. Zero is valid.</param>
+        /// <returns>True when OpenSTAAD reports the definition was added. False when OpenSTAAD rejects the request.</returns>
+        /// <remarks>Use this to add the definition independently of merging its mesh. Call CommitParametricSurfaceMesh separately when ready to merge. Invoke on the wrapper's owning COM thread. Reacquire Geometry after a binding refresh. No automatic save, rollback or retry occurs.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The surface ID is negative.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding is stale, the call is on the wrong thread or reenters a managed operation, or OpenSTAAD returns an invalid status.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native call fails. The original HRESULT is preserved.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The required native method is unavailable.</exception>
+        /// <example><code>
+        /// Console.WriteLine(wrapper.Geometry.AddParametricSurfaceToModel(0));
+        /// </code></example>
+        bool AddParametricSurfaceToModel(int surfaceId);
+
+        /// <summary>Merges the mesh of an added parametric surface into the active model.</summary>
+        /// <param name="surfaceId">The zero-based ID returned when the parametric surface was defined. Zero is valid.</param>
+        /// <returns>True when OpenSTAAD reports a successful merge. False when OpenSTAAD rejects the merge.</returns>
+        /// <remarks>Use this for a definition already added to the model. Use AddAndCommitParametricSurfaceToModel for a pending definition when both steps should run together. Invoke on the wrapper's owning COM thread. Reacquire Geometry after a binding refresh. No automatic save, rollback or retry occurs.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The surface ID is negative.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding is stale, the call is on the wrong thread or reenters a managed operation, or OpenSTAAD returns an invalid status.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native call fails. The original HRESULT is preserved.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The required native method is unavailable.</exception>
+        /// <example><code>
+        /// Console.WriteLine(wrapper.Geometry.CommitParametricSurfaceMesh(0));
+        /// </code></example>
+        bool CommitParametricSurfaceMesh(int surfaceId);
+
+        /// <summary>Adds a parametric surface definition and then merges its mesh into the model.</summary>
+        /// <param name="surfaceId">The zero-based ID returned when the parametric surface was defined. Zero is valid.</param>
+        /// <returns>AdditionRejected if the add reports failure. MeshCommitRejected if the add succeeds and the merge reports failure. Committed if both calls succeed.</returns>
+        /// <remarks>The merge is skipped when addition is rejected or throws. A rejected merge can leave the definition added. Both calls use the same wrapper operation scope. Inspect model state after any exception before retrying. Invoke on the wrapper's owning COM thread. Reacquire Geometry after a binding refresh. No automatic save, rollback or retry occurs.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The surface ID is negative.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding is stale, the call is on the wrong thread or reenters a managed operation, or OpenSTAAD returns an invalid status.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native call fails. The original HRESULT is preserved.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The required native method is unavailable.</exception>
+        /// <example><code>
+        /// Console.WriteLine(wrapper.Geometry.AddAndCommitParametricSurfaceToModel(0));
+        /// </code></example>
+        ParametricSurfaceCommitStatus AddAndCommitParametricSurfaceToModel(int surfaceId);
     }
 }

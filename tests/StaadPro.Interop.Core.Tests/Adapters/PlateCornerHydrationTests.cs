@@ -92,6 +92,10 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public bool IsZUp() => throw new NotSupportedException();
             public StaadPro.Interop.Core.Enums.GlobalVerticalAxis GetGlobalVerticalAxis() => throw new NotSupportedException();
             public int GetParametricSurfaceCount() => throw new NotSupportedException();
+            public bool RemoveParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();
+            public bool AddParametricSurfaceToModel(int surfaceId) => throw new NotSupportedException();
+            public bool CommitParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();
+            public ParametricSurfaceCommitStatus AddAndCommitParametricSurfaceToModel(int surfaceId) => throw new NotSupportedException();
             public Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(Node node) => throw new NotSupportedException();
             public Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(int nodeId, IEnumerable<Plate> allPlates) => throw new NotSupportedException();
             public Task<IEnumerable<Plate>> GetPlatesConnectedAtNodeAsync(Node node, IEnumerable<Plate> allPlates) => throw new NotSupportedException();

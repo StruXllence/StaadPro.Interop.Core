@@ -44,6 +44,28 @@ public sealed class GeometrySelectedEntityNative
         return SurfaceCountReply;
     }
 
+    public object AdditionReply { get; set; } = 1;
+    public object CommitReply { get; set; } = 1;
+    public object RemovalReply { get; set; } = 1;
+
+    public object AddParametricSurfaceToModel(int surfaceId)
+    {
+        Note("AddParametricSurfaceToModel:" + surfaceId);
+        return AdditionReply;
+    }
+
+    public object CommitParametricSurfaceMesh(int surfaceId)
+    {
+        Note("CommitParametricSurfaceMesh:" + surfaceId);
+        return CommitReply;
+    }
+
+    public object RemoveParametricSurfaceMesh(int surfaceId)
+    {
+        Note("RemoveParametricSurfaceMesh:" + surfaceId);
+        return RemovalReply;
+    }
+
     public object GetNodeCount() => ReadCount(nameof(GetNodeCount), ModelNodeIds);
     public object GetMemberCount() => ReadCount(nameof(GetMemberCount), ModelBeamIds);
     public object GetPlateCount() => ReadCount(nameof(GetPlateCount), ModelPlateIds);
@@ -138,6 +160,15 @@ internal static class GeometrySelectedEntityFixture
         if (!geometry.IsZUp() || geometry.GetGlobalVerticalAxis() != StaadPro.Interop.Core.Enums.GlobalVerticalAxis.Z ||
             geometry.GetParametricSurfaceCount() != 4)
             throw new InvalidOperationException("Installed model orientation or surface count was not decoded.");
+        native.Calls.Clear();
+        var status = geometry.AddAndCommitParametricSurfaceToModel(0);
+        if (status != StaadPro.Interop.Core.Enums.ParametricSurfaceCommitStatus.Committed ||
+            !geometry.RemoveParametricSurfaceMesh(0) ||
+            !native.Calls.SequenceEqual(new[] { "AddParametricSurfaceToModel:0", "CommitParametricSurfaceMesh:0", "RemoveParametricSurfaceMesh:0" }))
+            throw new InvalidOperationException("Installed parametric surface workflow changed dispatch or status.");
+        if (StaadPro.Interop.Core.Models.Support.GuidedSupportCommands.FormatGuidedPin(17, StaadPro.Interop.Core.Enums.GlobalAxis.Z)
+            != "17 FIXED BUT FZ MX MY MZ")
+            throw new InvalidOperationException("Installed guided pin formatter produced an unexpected line.");
         native.Calls.Clear();
         var beamsAtNode = geometry.GetBeamsConnectedAtNode(new Node { Id = 12 }, 2).ToArray();
         if (!beamsAtNode.Select(beam => beam.Id).SequenceEqual(new[] { 43, 42 }) ||

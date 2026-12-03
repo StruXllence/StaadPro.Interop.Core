@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261203 - 3 December 2026
+
+Added individual operations to add a parametric surface definition, merge its mesh and remove its merged mesh. Added a combined workflow that reports whether addition or mesh commit was rejected. Geometry now exposes 64 documented overloads. Added a culture-invariant formatter for frictionless guided pin input commands. [Parametric surfaces and guided supports](Geometry-Incidence.md#parametric-surface-mutations).
+
 ## 1.0.0-preview.20261202.1 - 2 December 2026
 
 Added `IdentifyPhysicalMembers` and `GroupPhysicalMembersByPlanAngle` for supplied geometry. Identification forms runs only at unambiguous straight continuations, including separate runs through a crossing. Plan-angle grouping folds opposite XZ bearings together.

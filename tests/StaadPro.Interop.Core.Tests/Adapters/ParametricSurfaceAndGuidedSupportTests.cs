@@ -1,0 +1,111 @@
+using System;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using StaadPro.Interop.Core.Enums;
+using StaadPro.Interop.Core.Models;
+using StaadPro.Interop.Core.Models.Support;
+
+namespace StaadPro.Interop.Core.Tests.Adapters
+{
+    [TestFixture, Apartment(ApartmentState.STA)]
+    public sealed class ParametricSurfaceAndGuidedSupportTests
+    {
+        [TestCase(0, 1, ParametricSurfaceCommitStatus.AdditionRejected, 1)]
+        [TestCase(1, 0, ParametricSurfaceCommitStatus.MeshCommitRejected, 2)]
+        [TestCase(true, true, ParametricSurfaceCommitStatus.Committed, 2)]
+        public void CombinedOperationReportsStageAndUsesOneOwningThread(object addition, object commit,
+            ParametricSurfaceCommitStatus expected, int callCount)
+        {
+            var native = new GeometrySelectedEntityNative { AdditionReply = addition, CommitReply = commit };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            Assert.That(wrapper.Geometry.AddAndCommitParametricSurfaceToModel(0), Is.EqualTo(expected));
+            Assert.That(native.Calls, Is.EqualTo(callCount == 1
+                ? new[] { "AddParametricSurfaceToModel:0" }
+                : new[] { "AddParametricSurfaceToModel:0", "CommitParametricSurfaceMesh:0" }));
+            Assert.That(native.Threads, Is.All.EqualTo(Environment.CurrentManagedThreadId));
+        }
+
+        [Test]
+        public void IndividualOperationsPreserveStatusesAndDispatchIndependently()
+        {
+            var native = new GeometrySelectedEntityNative { AdditionReply = 1L, CommitReply = false, RemovalReply = (short)0 };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            Assert.That(wrapper.Geometry.AddParametricSurfaceToModel(3), Is.True);
+            Assert.That(wrapper.Geometry.CommitParametricSurfaceMesh(3), Is.False);
+            Assert.That(wrapper.Geometry.RemoveParametricSurfaceMesh(3), Is.False);
+            Assert.That(native.Calls, Is.EqualTo(new[]
+            {
+                "AddParametricSurfaceToModel:3", "CommitParametricSurfaceMesh:3", "RemoveParametricSurfaceMesh:3"
+            }));
+        }
+
+        [Test]
+        public void NegativeIdAndWrongThreadAreRejectedBeforeOpenStaad()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => geometry.AddAndCommitParametricSurfaceToModel(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => geometry.AddParametricSurfaceToModel(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => geometry.CommitParametricSurfaceMesh(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => geometry.RemoveParametricSurfaceMesh(-1));
+            Assert.Throws<InvalidOperationException>(() => Task.Run(() => geometry.AddAndCommitParametricSurfaceToModel(0)).GetAwaiter().GetResult());
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [TestCase(null)]
+        [TestCase(2)]
+        [TestCase("1")]
+        public void InvalidAdditionStatusNeverDispatchesCommit(object status)
+        {
+            var native = new GeometrySelectedEntityNative { AdditionReply = status };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.AddAndCommitParametricSurfaceToModel(0));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "AddParametricSurfaceToModel:0" }));
+        }
+
+        [Test]
+        public void CommitTransportFailurePropagatesWithoutRetry()
+        {
+            var transport = new COMException("The model disconnected.", unchecked((int)0x80010108));
+            var native = new GeometrySelectedEntityNative
+            {
+                OnCall = method =>
+                {
+                    if (method == "CommitParametricSurfaceMesh:7") throw transport;
+                }
+            };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            Assert.That(Assert.Throws<COMException>(() => wrapper.Geometry.AddAndCommitParametricSurfaceToModel(7)),
+                Is.SameAs(transport));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "AddParametricSurfaceToModel:7", "CommitParametricSurfaceMesh:7" }));
+        }
+
+        [TestCase(GlobalAxis.X, "FX")]
+        [TestCase(GlobalAxis.Y, "FY")]
+        [TestCase(GlobalAxis.Z, "FZ")]
+        [SetCulture("fr-FR")]
+        public void GuidedPinReleasesOnlyTheSlidingTranslationAndThreeRotations(GlobalAxis axis, string release)
+        {
+            Assert.That(GuidedSupportCommands.FormatGuidedPin(int.MaxValue, axis),
+                Is.EqualTo("2147483647 FIXED BUT " + release + " MX MY MZ"));
+        }
+
+        [Test]
+        public void GuidedPinRejectsNonpositiveIdsAndUnknownAxes()
+        {
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => GuidedSupportCommands.FormatGuidedPin(0, GlobalAxis.X)).ParamName,
+                Is.EqualTo("nodeId"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => GuidedSupportCommands.FormatGuidedPin(17, (GlobalAxis)3)).ParamName,
+                Is.EqualTo("slidingAxis"));
+        }
+    }
+}

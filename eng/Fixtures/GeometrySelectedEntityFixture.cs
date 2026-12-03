@@ -44,6 +44,26 @@ public sealed class GeometrySelectedEntityNative
         return SurfaceCountReply;
     }
 
+    public object DefinitionReply { get; set; } = 0;
+    public object DensityPointReply { get; set; } = 0;
+    public object[] DefinitionArguments { get; private set; }
+    public object[] DensityPointArguments { get; private set; }
+
+    public object DefineParametricSurface(string name, int type, int origin, int localX, int localY, int count, int[] vertices, int autoGenerate)
+    {
+        Note(nameof(DefineParametricSurface));
+        DefinitionArguments = [name, type, origin, localX, localY, count, (int[])vertices.Clone(), autoGenerate];
+        vertices[0] = 0;
+        return DefinitionReply;
+    }
+
+    public object AddDensityPointToSurface(int id, double x, double y, double z, int density)
+    {
+        Note(nameof(AddDensityPointToSurface));
+        DensityPointArguments = [id, x, y, z, density];
+        return DensityPointReply;
+    }
+
     public object AdditionReply { get; set; } = 1;
     public object CommitReply { get; set; } = 1;
     public object RemovalReply { get; set; } = 1;
@@ -169,6 +189,11 @@ internal static class GeometrySelectedEntityFixture
         if (StaadPro.Interop.Core.Models.Support.GuidedSupportCommands.FormatGuidedPin(17, StaadPro.Interop.Core.Enums.GlobalAxis.Z)
             != "17 FIXED BUT FZ MX MY MZ")
             throw new InvalidOperationException("Installed guided pin formatter produced an unexpected line.");
+        native.Calls.Clear();
+        var surfaceId = geometry.DefineParametricSurface("Deck", new[] { new Node { Id = 11 }, new Node { Id = 12 }, new Node { Id = 13 } });
+        if (surfaceId != 0 || !(native.DefinitionArguments[6] is int[] vertexIds) || !vertexIds.SequenceEqual(new[] { 11, 12, 13 }) ||
+            geometry.AddDensityPointToSurface(surfaceId, new Node(0.5, 0, 0.5), 2) != 0)
+            throw new InvalidOperationException("Installed surface definition or density point contract changed.");
         native.Calls.Clear();
         var beamsAtNode = geometry.GetBeamsConnectedAtNode(new Node { Id = 12 }, 2).ToArray();
         if (!beamsAtNode.Select(beam => beam.Id).SequenceEqual(new[] { 43, 42 }) ||

@@ -97,7 +97,9 @@ namespace StaadPro.Interop.Core.Tests.Services
                         "GetAllBeamsListAsync", "GetAllNodesListAsync", "GetAllPlatesListAsync", "GetAllSolidsListAsync", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode",
                         "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync",
                     "GetBeamsConnectedAtNode", "GetBeamsConnectedAtNode", "SegregateBeamsByConnectivity", "SegregateMembersByConnectivity", "SegregatePlatesByConnectivity",
-                    "IdentifyPhysicalMembers", "GroupPhysicalMembersByPlanAngle", "IsZUp", "GetGlobalVerticalAxis", "GetParametricSurfaceCount", "RemoveParametricSurfaceMesh", "AddParametricSurfaceToModel", "CommitParametricSurfaceMesh", "AddAndCommitParametricSurfaceToModel" }));
+                    "IdentifyPhysicalMembers", "GroupPhysicalMembersByPlanAngle", "IsZUp", "GetGlobalVerticalAxis", "GetParametricSurfaceCount", "RemoveParametricSurfaceMesh", "AddParametricSurfaceToModel", "CommitParametricSurfaceMesh", "AddAndCommitParametricSurfaceToModel",
+                        "DefineParametricSurface", "DefineParametricSurface", "DefineParametricSurface",
+                    "AddDensityPointToSurface", "AddDensityPointToSurface" }));
                 else Assert.That(operations, Is.Empty, contract.Name);
             }
         }

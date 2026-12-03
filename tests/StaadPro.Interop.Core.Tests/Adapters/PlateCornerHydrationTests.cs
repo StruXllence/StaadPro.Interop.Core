@@ -92,6 +92,11 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public bool IsZUp() => throw new NotSupportedException();
             public StaadPro.Interop.Core.Enums.GlobalVerticalAxis GetGlobalVerticalAxis() => throw new NotSupportedException();
             public int GetParametricSurfaceCount() => throw new NotSupportedException();
+            public int DefineParametricSurface(string surfaceName, IEnumerable<Node> vertices, StaadPro.Interop.Core.Enums.SurfaceType type = StaadPro.Interop.Core.Enums.SurfaceType.None, StaadPro.Interop.Core.Enums.AutoGenerate autoGenerate = StaadPro.Interop.Core.Enums.AutoGenerate.No) => throw new NotSupportedException();
+            public int DefineParametricSurface(string surfaceName, Node originNode, Node localXVertex, Node localYVertex, IEnumerable<Node> vertices, StaadPro.Interop.Core.Enums.SurfaceType type = StaadPro.Interop.Core.Enums.SurfaceType.None, StaadPro.Interop.Core.Enums.AutoGenerate autoGenerate = StaadPro.Interop.Core.Enums.AutoGenerate.No) => throw new NotSupportedException();
+            public int DefineParametricSurface(string surfaceName, StaadPro.Interop.Core.Enums.SurfaceType type, int idOriginNode, int idLocalXVertex, int idLocalYVertex, int nVertices, int[] idsVertices, int autoGenerate) => throw new NotSupportedException();
+            public int AddDensityPointToSurface(int surfaceId, Node densityPoint, int density) => throw new NotSupportedException();
+            public int AddDensityPointToSurface(int surfaceId, double xDensityPoint, double yDensityPoint, double zDensityPoint, int density) => throw new NotSupportedException();
             public bool RemoveParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();
             public bool AddParametricSurfaceToModel(int surfaceId) => throw new NotSupportedException();
             public bool CommitParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();

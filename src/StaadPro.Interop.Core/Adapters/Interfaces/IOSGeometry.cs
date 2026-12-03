@@ -1217,5 +1217,122 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// Console.WriteLine(wrapper.Geometry.AddAndCommitParametricSurfaceToModel(0));
         /// </code></example>
         ParametricSurfaceCommitStatus AddAndCommitParametricSurfaceToModel(int surfaceId);
+
+        /// <summary>Defines a parametric surface from existing model vertices.</summary>
+        /// <param name="surfaceName">Nonblank surface name without an embedded NUL.</param>
+        /// <param name="vertices">Distinct existing node IDs in planar boundary order, without a repeated closing vertex.</param>
+        /// <param name="type">Surface classification. Node-based overloads default to None.</param>
+        /// <param name="autoGenerate">Automatic boundary and density object generation. Use No or 0 for manual configuration, or Yes or 1 for automatic generation.</param>
+        /// <returns>Zero-based index of the new definition. Native -1 indicates rejection.</returns>
+        /// <remarks>
+        /// <para>The first three IDs define the origin, local X and local Y reference. Checks existence against the current node inventory. OpenSTAAD evaluates geometric suitability. The mesh is merged separately.</para>
+        /// <para>Call on the wrapper's owning COM thread and reacquire Geometry after refresh. Dispatch can change the model. No save, rollback or retry is performed.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">A required reference is null.</exception>
+        /// <exception cref="ArgumentException">The name, axis reference, vertex count or vertex IDs are invalid.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A selector or axis node ID is out of range.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper has been disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, or the native result or node inventory is malformed. A requested node may also be missing.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch fails with the original HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native member is unavailable.</exception>
+        /// <example><code>
+        /// var vertices = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 }, new StaadPro.Interop.Core.Entities.Node { Id = 12 }, new StaadPro.Interop.Core.Entities.Node { Id = 13 } };
+        /// Console.WriteLine(wrapper.Geometry.DefineParametricSurface("Deck", vertices));
+        /// </code></example>
+        int DefineParametricSurface(string surfaceName, IEnumerable<Node> vertices, SurfaceType type = SurfaceType.None, AutoGenerate autoGenerate = AutoGenerate.No);
+
+        /// <summary>Defines a parametric surface from existing model vertices.</summary>
+        /// <param name="surfaceName">Nonblank surface name without an embedded NUL.</param>
+        /// <param name="originNode">Existing origin node.</param>
+        /// <param name="localXVertex">Existing vertex defining the local X direction.</param>
+        /// <param name="localYVertex">Existing vertex defining the local Y side.</param>
+        /// <param name="vertices">Distinct existing node IDs in planar boundary order, without a repeated closing vertex.</param>
+        /// <param name="type">Surface classification. Node-based overloads default to None.</param>
+        /// <param name="autoGenerate">Automatic boundary and density object generation. Use No or 0 for manual configuration, or Yes or 1 for automatic generation.</param>
+        /// <returns>Zero-based index of the new definition. Native -1 indicates rejection.</returns>
+        /// <remarks>
+        /// <para>Checks existence against the current node inventory. OpenSTAAD evaluates geometric suitability. The mesh is merged separately.</para>
+        /// <para>Call on the wrapper's owning COM thread and reacquire Geometry after refresh. Dispatch can change the model. No save, rollback or retry is performed.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">A required reference is null.</exception>
+        /// <exception cref="ArgumentException">The name, axis reference, vertex count or vertex IDs are invalid.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A selector or axis node ID is out of range.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper has been disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, or the native result or node inventory is malformed. A requested node may also be missing.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch fails with the original HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native member is unavailable.</exception>
+        /// <example><code>
+        /// var vertices = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 }, new StaadPro.Interop.Core.Entities.Node { Id = 12 }, new StaadPro.Interop.Core.Entities.Node { Id = 13 } };
+        /// Console.WriteLine(wrapper.Geometry.DefineParametricSurface("Deck", vertices[0], vertices[1], vertices[2], vertices));
+        /// </code></example>
+        int DefineParametricSurface(string surfaceName, Node originNode, Node localXVertex, Node localYVertex, IEnumerable<Node> vertices, SurfaceType type = SurfaceType.None, AutoGenerate autoGenerate = AutoGenerate.No);
+
+        /// <summary>Defines a parametric surface from existing model vertices.</summary>
+        /// <param name="surfaceName">Nonblank surface name without an embedded NUL.</param>
+        /// <param name="type">Surface classification. Node-based overloads default to None.</param>
+        /// <param name="idOriginNode">Positive existing origin node ID.</param>
+        /// <param name="idLocalXVertex">Positive existing local X reference node ID.</param>
+        /// <param name="idLocalYVertex">Positive existing local Y reference node ID.</param>
+        /// <param name="nVertices">Vertex count, from 3 to 1,000,000 and equal to the array length.</param>
+        /// <param name="idsVertices">Ordered array of distinct positive vertex IDs. A separate Int32 array is sent.</param>
+        /// <param name="autoGenerate">Automatic boundary and density object generation. Use No or 0 for manual configuration, or Yes or 1 for automatic generation.</param>
+        /// <returns>Zero-based index of the new definition. Native -1 indicates rejection.</returns>
+        /// <remarks>
+        /// <para>Checks existence against the current node inventory. OpenSTAAD evaluates geometric suitability. The mesh is merged separately.</para>
+        /// <para>Call on the wrapper's owning COM thread and reacquire Geometry after refresh. Dispatch can change the model. No save, rollback or retry is performed.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">A required reference is null.</exception>
+        /// <exception cref="ArgumentException">The name, axis reference, vertex count or vertex IDs are invalid.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A selector or axis node ID is out of range.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper has been disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, or the native result or node inventory is malformed. A requested node may also be missing.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch fails with the original HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native member is unavailable.</exception>
+        /// <example><code>
+        /// Console.WriteLine(wrapper.Geometry.DefineParametricSurface("Deck", StaadPro.Interop.Core.Enums.SurfaceType.Slab, 11, 12, 13, 3, new[] { 11, 12, 13 }, 0));
+        /// </code></example>
+        int DefineParametricSurface(string surfaceName, SurfaceType type, int idOriginNode, int idLocalXVertex, int idLocalYVertex, int nVertices, int[] idsVertices, int autoGenerate);
+
+        /// <summary>Adds a mesh density point to a parametric surface definition.</summary>
+        /// <param name="surfaceId">Zero-based surface definition index.</param>
+        /// <param name="densityPoint">Point with finite global coordinates in model units. Its node ID is unused.</param>
+        /// <param name="density">Native integer mesh bias. Higher values increase local refinement in the applicable mesh mode.</param>
+        /// <returns>Zero-based index of the new density point. Native -1 indicates rejection.</returns>
+        /// <remarks>
+        /// <para>Supply a point on the surface interior, away from edges. Coordinates pass through in native units and the mesh is merged separately.</para>
+        /// <para>Call on the wrapper's owning COM thread and reacquire Geometry after refresh. Dispatch can change the model. No save, rollback or retry is performed.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">A required reference is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The surface ID is negative or a coordinate is nonfinite.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper has been disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, or the native result is malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch fails with the original HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native member is unavailable.</exception>
+        /// <example><code>
+        /// var point = new StaadPro.Interop.Core.Entities.Node(0.5, 0, 0.5);
+        /// Console.WriteLine(wrapper.Geometry.AddDensityPointToSurface(0, point, 2));
+        /// </code></example>
+        int AddDensityPointToSurface(int surfaceId, Node densityPoint, int density);
+
+        /// <summary>Adds a mesh density point to a parametric surface definition.</summary>
+        /// <param name="surfaceId">Zero-based surface definition index.</param>
+        /// <param name="xDensityPoint">Finite global X in model length units.</param>
+        /// <param name="yDensityPoint">Finite global Y in model length units.</param>
+        /// <param name="zDensityPoint">Finite global Z in model length units.</param>
+        /// <param name="density">Native integer mesh bias. Higher values increase local refinement in the applicable mesh mode.</param>
+        /// <returns>Zero-based index of the new density point. Native -1 indicates rejection.</returns>
+        /// <remarks>
+        /// <para>Supply a point on the surface interior, away from edges. Coordinates pass through in native units and the mesh is merged separately.</para>
+        /// <para>Call on the wrapper's owning COM thread and reacquire Geometry after refresh. Dispatch can change the model. No save, rollback or retry is performed.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The surface ID is negative or a coordinate is nonfinite.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper has been disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, or the native result is malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch fails with the original HRESULT.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native member is unavailable.</exception>
+        /// <example><code>
+        /// Console.WriteLine(wrapper.Geometry.AddDensityPointToSurface(0, 0.5, 0, 0.5, 2));
+        /// </code></example>
+        int AddDensityPointToSurface(int surfaceId, double xDensityPoint, double yDensityPoint, double zDensityPoint, int density);
     }
 }

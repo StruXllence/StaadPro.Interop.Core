@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261203.1 - 3 December 2026
+
+Added three `DefineParametricSurface` overloads and two `AddDensityPointToSurface` overloads. The surface definition preserves boundary order and checks that the referenced vertices are in the active model. Density points accept a node or global coordinates. Both APIs return the native zero-based index or -1 on rejection. [Surface definition and density guidance](Geometry-Incidence.md#parametric-surface-mutations).
+
 ## 1.0.0-preview.20261203 - 3 December 2026
 
 Added individual operations to add a parametric surface definition, merge its mesh and remove its merged mesh. Added a combined workflow that reports whether addition or mesh commit was rejected. Geometry now exposes 64 documented overloads. Added a culture-invariant formatter for frictionless guided pin input commands. [Parametric surfaces and guided supports](Geometry-Incidence.md#parametric-surface-mutations).

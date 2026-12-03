@@ -76,6 +76,10 @@ Console.WriteLine(geometry.GetParametricSurfaceCount());
 
 ## Parametric surface mutations
 
+Use `DefineParametricSurface` with existing planar boundary nodes. Supply them in boundary order without a duplicate closing node. The simplest overload uses the first three IDs to establish local axes. Use the explicit-axis overloads when the first three nodes do not establish suitable axes. The wrapper checks IDs against the active node inventory, and OpenSTAAD evaluates the geometry.
+
+Both `AddDensityPointToSurface` overloads pass global coordinates in native length units. A node argument supplies coordinates only. Put each point in the surface interior, away from edges. With an applicable mesh mode, larger density values refine the mesh around the point. Each call returns a zero-based index or -1 on native rejection. [Bentley density-point guidance](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/std_dlg_Parametric_Models.html#limitations).
+
 Use the ID returned by OpenSTAAD when the surface was defined, including zero for the first definition. Choose `AddParametricSurfaceToModel` to add the definition and `CommitParametricSurfaceMesh` to merge the mesh at a separate time. `AddAndCommitParametricSurfaceToModel` completes both in sequence and returns `AdditionRejected`, `MeshCommitRejected` or `Committed`. A rejected commit can leave the definition added. `RemoveParametricSurfaceMesh` removes a merged mesh while retaining the definition. Use the owning COM thread and inspect model state before retrying a failed mutation. [Bentley parametric model workflow](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/GUID-902A79C2-02AD-15E1-1603-09173F13E4C5.html).
 
 `GuidedSupportCommands.FormatGuidedPin(17, GlobalAxis.X)` returns `17 FIXED BUT FX MX MY MZ` for use below a `SUPPORTS` header. The pin slides on X, restrains Y and Z, and releases all rotations. This managed formatter can run without a STAAD session. Check model stability before analysis.

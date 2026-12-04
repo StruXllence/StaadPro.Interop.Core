@@ -80,6 +80,20 @@ Use `DefineParametricSurface` with existing planar boundary nodes. Supply them i
 
 Both `AddDensityPointToSurface` overloads pass global coordinates in native length units. A node argument supplies coordinates only. Put each point in the surface interior, away from edges. With an applicable mesh mode, larger density values refine the mesh around the point. Each call returns a zero-based index or -1 on native rejection. [Bentley density-point guidance](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/std_dlg_Parametric_Models.html#limitations).
 
+`AddDensityLineToSurface` accepts two node coordinates or two explicit global coordinate triples. It forwards the start and end densities and the line division count in that order. `AddPolygonalRegionToSurface` accepts ordered vertices or parallel X, Y and Z arrays. Use `RegionType.Region` to refine the mesh and `RegionType.Opening` to leave an opening. The default overload supplies one density and one edge division per vertex, each set to 1. The explicit forms require one density and one edge-division value for each vertex in the supplied boundary order.
+
+Use the model's native length units. Supply a simple polygon entirely inside the surface and keep density lines clear of crossings. OpenSTAAD decides whether the geometry is suitable. These operations return a zero-based index, with -1 reporting rejection. [Bentley parametric mesh model reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.1/Help/en/topics/Commands_TechRef/r-stpst_Parametric_Mesh_Models.html).
+
+~~~csharp
+var geometry = wrapper.Geometry;
+var start = new Node(1, 0, 1);
+var end = new Node(2, 0, 2);
+int lineIndex = geometry.AddDensityLineToSurface(0, start, end, 2, 3, 4);
+var boundary = new[] { new Node(3, 0, 3), new Node(4, 0, 3), new Node(3, 0, 4) };
+int openingIndex = geometry.AddPolygonalRegionToSurface(0, boundary, RegionType.Opening);
+Console.WriteLine((lineIndex, openingIndex));
+~~~
+
 Use the ID returned by OpenSTAAD when the surface was defined, including zero for the first definition. Choose `AddParametricSurfaceToModel` to add the definition and `CommitParametricSurfaceMesh` to merge the mesh at a separate time. `AddAndCommitParametricSurfaceToModel` completes both in sequence and returns `AdditionRejected`, `MeshCommitRejected` or `Committed`. A rejected commit can leave the definition added. `RemoveParametricSurfaceMesh` removes a merged mesh while retaining the definition. Use the owning COM thread and inspect model state before retrying a failed mutation. [Bentley parametric model workflow](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/GUID-902A79C2-02AD-15E1-1603-09173F13E4C5.html).
 
 `GuidedSupportCommands.FormatGuidedPin(17, GlobalAxis.X)` returns `17 FIXED BUT FX MX MY MZ` for use below a `SUPPORTS` header. The pin slides on X, restrains Y and Z, and releases all rotations. This managed formatter can run without a STAAD session. Check model stability before analysis.

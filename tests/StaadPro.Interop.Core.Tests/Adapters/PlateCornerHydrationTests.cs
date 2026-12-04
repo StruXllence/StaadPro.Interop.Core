@@ -97,6 +97,11 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public int DefineParametricSurface(string surfaceName, StaadPro.Interop.Core.Enums.SurfaceType type, int idOriginNode, int idLocalXVertex, int idLocalYVertex, int nVertices, int[] idsVertices, int autoGenerate) => throw new NotSupportedException();
             public int AddDensityPointToSurface(int surfaceId, Node densityPoint, int density) => throw new NotSupportedException();
             public int AddDensityPointToSurface(int surfaceId, double xDensityPoint, double yDensityPoint, double zDensityPoint, int density) => throw new NotSupportedException();
+            public int AddDensityLineToSurface(int surfaceId, Node sNodeDensityLine, Node eNodeDensityLine, int sDensity, int eDensity, int nDivisions) => throw new NotSupportedException();
+            public int AddDensityLineToSurface(int surfaceId, double xDensityLineSNode, double yDensityLineSNode, double zDensityLineSNode, int sDensity, double xDensityLineENode, double yDensityLineENode, double zDensityLineENode, int eDensity, int nDivisions) => throw new NotSupportedException();
+            public int AddPolygonalRegionToSurface(int surfaceId, IEnumerable<Node> polygonNodes, RegionType regionType) => throw new NotSupportedException();
+            public int AddPolygonalRegionToSurface(int surfaceId, IEnumerable<Node> polygonNodes, int[] densities, int[] edgeDivs, RegionType regionType) => throw new NotSupportedException();
+            public int AddPolygonalRegionToSurface(int surfaceId, int countVertices, double[] xArrayRegion, double[] yArrayRegion, double[] zArrayRegion, int[] densities, int[] edgeDivs, RegionType regionType) => throw new NotSupportedException();
             public bool RemoveParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();
             public bool AddParametricSurfaceToModel(int surfaceId) => throw new NotSupportedException();
             public bool CommitParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();

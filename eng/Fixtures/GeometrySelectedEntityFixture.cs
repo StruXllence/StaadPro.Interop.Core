@@ -64,6 +64,29 @@ public sealed class GeometrySelectedEntityNative
         return DensityPointReply;
     }
 
+    public object DensityLineReply { get; set; } = 0;
+    public object RegionReply { get; set; } = 0;
+    public object[] DensityLineArguments { get; private set; }
+    public object[] RegionArguments { get; private set; }
+
+    public object AddDensityLineToSurface(int id, double x1, double y1, double z1, int density1,
+        double x2, double y2, double z2, int density2, int divisions)
+    {
+        Note(nameof(AddDensityLineToSurface));
+        DensityLineArguments = [id, x1, y1, z1, density1, x2, y2, z2, density2, divisions];
+        return DensityLineReply;
+    }
+
+    public object AddPolygonalRegionToSurface(int id, int count, double[] x, double[] y, double[] z,
+        int[] densities, int[] edgeDivisions, int isOpening)
+    {
+        Note(nameof(AddPolygonalRegionToSurface));
+        RegionArguments = [id, count, x.Clone(), y.Clone(), z.Clone(), densities.Clone(), edgeDivisions.Clone(), isOpening];
+        x[0] = y[0] = z[0] = double.NaN;
+        densities[0] = edgeDivisions[0] = -1;
+        return RegionReply;
+    }
+
     public object AdditionReply { get; set; } = 1;
     public object CommitReply { get; set; } = 1;
     public object RemovalReply { get; set; } = 1;
@@ -194,6 +217,17 @@ internal static class GeometrySelectedEntityFixture
         if (surfaceId != 0 || !(native.DefinitionArguments[6] is int[] vertexIds) || !vertexIds.SequenceEqual(new[] { 11, 12, 13 }) ||
             geometry.AddDensityPointToSurface(surfaceId, new Node(0.5, 0, 0.5), 2) != 0)
             throw new InvalidOperationException("Installed surface definition or density point contract changed.");
+        var boundary = new[] { new Node(1, 0, 1), new Node(2, 0, 1), new Node(1, 0, 2) };
+        native.DensityLineReply = 0L;
+        native.RegionReply = -1;
+        if (geometry.AddDensityLineToSurface(surfaceId, boundary[0], boundary[1], 2, 3, 4) != 0 ||
+            !native.DensityLineArguments.SequenceEqual(new object[] { 0, 1d, 0d, 1d, 2, 2d, 0d, 1d, 3, 4 }) ||
+            geometry.AddPolygonalRegionToSurface(surfaceId, boundary, StaadPro.Interop.Core.Enums.RegionType.Opening) != -1 ||
+            !((double[])native.RegionArguments[4]).SequenceEqual([1d, 1d, 2d]) ||
+            !((int[])native.RegionArguments[5]).SequenceEqual([1, 1, 1]) ||
+            !((int[])native.RegionArguments[6]).SequenceEqual([1, 1, 1]) ||
+            (int)native.RegionArguments[7] != 1)
+            throw new InvalidOperationException("Installed density line or polygonal region argument and index contract changed.");
         native.Calls.Clear();
         var beamsAtNode = geometry.GetBeamsConnectedAtNode(new Node { Id = 12 }, 2).ToArray();
         if (!beamsAtNode.Select(beam => beam.Id).SequenceEqual(new[] { 43, 42 }) ||

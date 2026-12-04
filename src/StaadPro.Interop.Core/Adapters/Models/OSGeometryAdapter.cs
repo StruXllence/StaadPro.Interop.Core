@@ -1547,6 +1547,228 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 "density point index"));
         }
 
+        /// <summary>Adds a mesh density control line to a parametric surface definition.</summary>
+        /// <param name="surfaceId">Zero-based index of the target parametric surface definition.</param>
+        /// <param name="sNodeDensityLine">Start point with finite global coordinates in native model length units. Its node ID is unused.</param>
+        /// <param name="eNodeDensityLine">End point with finite global coordinates in native model length units. Its node ID is unused.</param>
+        /// <param name="sDensity">Native integer mesh density at the start point. Passed through to OpenSTAAD.</param>
+        /// <param name="eDensity">Native integer mesh density at the end point. Passed through to OpenSTAAD.</param>
+        /// <param name="nDivisions">Native integer number of divisions along the line. OpenSTAAD evaluates its suitability.</param>
+        /// <returns>A zero-based index of the new density line. Native -1 indicates rejection.</returns>
+        /// <remarks>
+        /// <para>Use distinct points on the surface and keep density lines clear of crossings. OpenSTAAD validates the geometry and receives the controls in start-to-end order.</para>
+        /// <para>Call on the wrapper's owning COM thread and reacquire Geometry after refresh. This modifies the surface definition. Merge and save are separate operations.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">Either endpoint is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The surface index is negative or a coordinate is nonfinite.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The Geometry binding or owning thread is invalid, or OpenSTAAD returned an undocumented result.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original HRESULT propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks the required operation.</exception>
+        /// <example><code>
+        /// var start = new StaadPro.Interop.Core.Entities.Node(1, 0, 1);
+        /// var end = new StaadPro.Interop.Core.Entities.Node(2, 0, 2);
+        /// Console.WriteLine(wrapper.Geometry.AddDensityLineToSurface(0, start, end, 2, 3, 4));
+        /// </code></example>
+        public int AddDensityLineToSurface(int surfaceId, Node sNodeDensityLine, Node eNodeDensityLine, int sDensity, int eDensity, int nDivisions)
+        {
+            ArgumentNullException.ThrowIfNull(sNodeDensityLine);
+            ArgumentNullException.ThrowIfNull(eNodeDensityLine);
+            return AddDensityLineToSurface(surfaceId, sNodeDensityLine.X, sNodeDensityLine.Y, sNodeDensityLine.Z, sDensity,
+                eNodeDensityLine.X, eNodeDensityLine.Y, eNodeDensityLine.Z, eDensity, nDivisions);
+        }
+
+        /// <summary>Adds a mesh density control line to a parametric surface definition.</summary>
+        /// <param name="surfaceId">Zero-based index of the target parametric surface definition.</param>
+        /// <param name="xDensityLineSNode">Finite global X coordinate of the start point in native model length units.</param>
+        /// <param name="yDensityLineSNode">Finite global Y coordinate of the start point in native model length units.</param>
+        /// <param name="zDensityLineSNode">Finite global Z coordinate of the start point in native model length units.</param>
+        /// <param name="sDensity">Native integer mesh density at the start point. Passed through to OpenSTAAD.</param>
+        /// <param name="xDensityLineENode">Finite global X coordinate of the end point in native model length units.</param>
+        /// <param name="yDensityLineENode">Finite global Y coordinate of the end point in native model length units.</param>
+        /// <param name="zDensityLineENode">Finite global Z coordinate of the end point in native model length units.</param>
+        /// <param name="eDensity">Native integer mesh density at the end point. Passed through to OpenSTAAD.</param>
+        /// <param name="nDivisions">Native integer number of divisions along the line. OpenSTAAD evaluates its suitability.</param>
+        /// <returns>A zero-based index of the new density line. Native -1 indicates rejection.</returns>
+        /// <remarks>
+        /// <para>Use distinct points on the surface and keep density lines clear of crossings. OpenSTAAD validates the geometry and receives the controls in start-to-end order.</para>
+        /// <para>Call on the wrapper's owning COM thread and reacquire Geometry after refresh. This modifies the surface definition. Merge and save are separate operations.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The surface index is negative or a coordinate is nonfinite.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The Geometry binding or owning thread is invalid, or OpenSTAAD returned an undocumented result.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original HRESULT propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks the required operation.</exception>
+        /// <example><code>
+        /// Console.WriteLine(wrapper.Geometry.AddDensityLineToSurface(0, 1, 0, 1, 2, 2, 0, 2, 3, 4));
+        /// </code></example>
+        public int AddDensityLineToSurface(int surfaceId, double xDensityLineSNode, double yDensityLineSNode, double zDensityLineSNode, int sDensity,
+            double xDensityLineENode, double yDensityLineENode, double zDensityLineENode, int eDensity, int nDivisions)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(surfaceId);
+            if (!double.IsFinite(xDensityLineSNode)) throw new ArgumentOutOfRangeException(nameof(xDensityLineSNode));
+            if (!double.IsFinite(yDensityLineSNode)) throw new ArgumentOutOfRangeException(nameof(yDensityLineSNode));
+            if (!double.IsFinite(zDensityLineSNode)) throw new ArgumentOutOfRangeException(nameof(zDensityLineSNode));
+            if (!double.IsFinite(xDensityLineENode)) throw new ArgumentOutOfRangeException(nameof(xDensityLineENode));
+            if (!double.IsFinite(yDensityLineENode)) throw new ArgumentOutOfRangeException(nameof(yDensityLineENode));
+            if (!double.IsFinite(zDensityLineENode)) throw new ArgumentOutOfRangeException(nameof(zDensityLineENode));
+
+            return Wrapper.UseGeometryBinding(this, wrapper => ReadSurfaceIndex(
+                (object)wrapper.RawGeometry.AddDensityLineToSurface(surfaceId, xDensityLineSNode, yDensityLineSNode, zDensityLineSNode, sDensity,
+                    xDensityLineENode, yDensityLineENode, zDensityLineENode, eDensity, nDivisions), "density line index"));
+        }
+
+        /// <summary>Adds a polygonal refinement region or opening to a parametric surface definition.</summary>
+        /// <param name="surfaceId">Zero-based index of the target parametric surface definition.</param>
+        /// <param name="polygonNodes">Three to 1,000,000 vertices in boundary order. Supply finite global model coordinates within the surface. Node IDs are unused.</param>
+        /// <param name="regionType">Choose <see cref="RegionType.Region"/> for a mesh region or <see cref="RegionType.Opening"/> for an opening.</param>
+        /// <returns>A zero-based index of the new region. Native -1 indicates rejection.</returns>
+        /// <remarks>
+        /// <para>Supply a simple boundary within the surface in traversal order. OpenSTAAD evaluates containment, planarity and shape. This overload sets each vertex density and edge subdivision count to 1.</para>
+        /// <para>Call on the wrapper's owning COM thread and reacquire Geometry after refresh. This modifies the surface definition. Merge and save are separate operations.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">A required sequence or array is null.</exception>
+        /// <exception cref="ArgumentException">The sequence has an invalid vertex count, a null vertex or nonfinite coordinates.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The surface index or region type is invalid.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The Geometry binding or owning thread is invalid, or OpenSTAAD returned an undocumented result.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original HRESULT propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks the required operation.</exception>
+        /// <example><code>
+        /// var boundary = new[] { new StaadPro.Interop.Core.Entities.Node(1, 0, 1), new StaadPro.Interop.Core.Entities.Node(2, 0, 1), new StaadPro.Interop.Core.Entities.Node(1, 0, 2) };
+        /// Console.WriteLine(wrapper.Geometry.AddPolygonalRegionToSurface(0, boundary, StaadPro.Interop.Core.Enums.RegionType.Opening));
+        /// </code></example>
+        public int AddPolygonalRegionToSurface(int surfaceId, IEnumerable<Node> polygonNodes, RegionType regionType)
+        {
+            ValidateRegionTarget(surfaceId, regionType);
+            var vertices = CaptureRegionVertices(polygonNodes);
+            return AddRegionFromVertices(surfaceId, vertices, Enumerable.Repeat(1, vertices.Length).ToArray(),
+                Enumerable.Repeat(1, vertices.Length).ToArray(), regionType);
+        }
+
+        /// <summary>Adds a polygonal refinement region or opening to a parametric surface definition.</summary>
+        /// <param name="surfaceId">Zero-based index of the target parametric surface definition.</param>
+        /// <param name="polygonNodes">Three to 1,000,000 vertices in boundary order. Supply finite global model coordinates within the surface. Node IDs are unused.</param>
+        /// <param name="densities">One native integer mesh density per vertex, in boundary order.</param>
+        /// <param name="edgeDivs">One native integer subdivision count per boundary edge, in boundary order.</param>
+        /// <param name="regionType">Choose <see cref="RegionType.Region"/> for a mesh region or <see cref="RegionType.Opening"/> for an opening.</param>
+        /// <returns>A zero-based index of the new region. Native -1 indicates rejection.</returns>
+        /// <remarks>
+        /// <para>Supply a simple boundary within the surface in traversal order. OpenSTAAD evaluates containment, planarity and shape. The wrapper passes copied coordinate and control arrays.</para>
+        /// <para>Call on the wrapper's owning COM thread and reacquire Geometry after refresh. This modifies the surface definition. Merge and save are separate operations.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">A required sequence or array is null.</exception>
+        /// <exception cref="ArgumentException">The sequence has an invalid vertex count, a null vertex or nonfinite coordinates, or a supplied control array has the wrong length.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The surface index or region type is invalid.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The Geometry binding or owning thread is invalid, or OpenSTAAD returned an undocumented result.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original HRESULT propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks the required operation.</exception>
+        /// <example><code>
+        /// var boundary = new[] { new StaadPro.Interop.Core.Entities.Node(1, 0, 1), new StaadPro.Interop.Core.Entities.Node(2, 0, 1), new StaadPro.Interop.Core.Entities.Node(1, 0, 2) };
+        /// Console.WriteLine(wrapper.Geometry.AddPolygonalRegionToSurface(0, boundary, new[] { 2, 3, 2 }, new[] { 4, 4, 3 }, StaadPro.Interop.Core.Enums.RegionType.Region));
+        /// </code></example>
+        public int AddPolygonalRegionToSurface(int surfaceId, IEnumerable<Node> polygonNodes, int[] densities, int[] edgeDivs, RegionType regionType)
+        {
+            ValidateRegionTarget(surfaceId, regionType);
+            var vertices = CaptureRegionVertices(polygonNodes);
+            return AddRegionFromVertices(surfaceId, vertices, CopyRegionArray(densities, vertices.Length, nameof(densities)),
+                CopyRegionArray(edgeDivs, vertices.Length, nameof(edgeDivs)), regionType);
+        }
+
+        /// <summary>Adds a polygonal refinement region or opening to a parametric surface definition.</summary>
+        /// <param name="surfaceId">Zero-based index of the target parametric surface definition.</param>
+        /// <param name="countVertices">Number of boundary vertices, from 3 through 1,000,000. Each array must have exactly this length.</param>
+        /// <param name="xArrayRegion">Finite global X coordinates in native length units, in boundary order.</param>
+        /// <param name="yArrayRegion">Finite global Y coordinates in native length units, in the same order as X.</param>
+        /// <param name="zArrayRegion">Finite global Z coordinates in native length units, in the same order as X.</param>
+        /// <param name="densities">One native integer mesh density per vertex, in boundary order.</param>
+        /// <param name="edgeDivs">One native integer subdivision count per boundary edge, in boundary order.</param>
+        /// <param name="regionType">Choose <see cref="RegionType.Region"/> for a mesh region or <see cref="RegionType.Opening"/> for an opening.</param>
+        /// <returns>A zero-based index of the new region. Native -1 indicates rejection.</returns>
+        /// <remarks>
+        /// <para>Supply a simple boundary within the surface in traversal order. OpenSTAAD evaluates containment, planarity and shape. The wrapper passes copied coordinate and control arrays.</para>
+        /// <para>Call on the wrapper's owning COM thread and reacquire Geometry after refresh. This modifies the surface definition. Merge and save are separate operations.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">A required sequence or array is null.</exception>
+        /// <exception cref="ArgumentException">An array length differs from the vertex count.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The surface index, vertex count or region type is invalid, or a coordinate is nonfinite.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The Geometry binding or owning thread is invalid, or OpenSTAAD returned an undocumented result.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original HRESULT propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks the required operation.</exception>
+        /// <example><code>
+        /// Console.WriteLine(wrapper.Geometry.AddPolygonalRegionToSurface(0, 3,
+        ///     new[] { 1d, 2d, 1d }, new[] { 0d, 0d, 0d }, new[] { 1d, 1d, 2d },
+        ///     new[] { 1, 1, 1 }, new[] { 3, 3, 3 }, StaadPro.Interop.Core.Enums.RegionType.Opening));
+        /// </code></example>
+        public int AddPolygonalRegionToSurface(int surfaceId, int countVertices, double[] xArrayRegion, double[] yArrayRegion,
+            double[] zArrayRegion, int[] densities, int[] edgeDivs, RegionType regionType)
+        {
+            ValidateRegionTarget(surfaceId, regionType);
+            if (countVertices is < 3 or > MaximumSurfaceVertices)
+                throw new ArgumentOutOfRangeException(nameof(countVertices));
+
+            return AddCapturedRegion(surfaceId, countVertices,
+                CopyRegionCoordinates(xArrayRegion, countVertices, nameof(xArrayRegion)),
+                CopyRegionCoordinates(yArrayRegion, countVertices, nameof(yArrayRegion)),
+                CopyRegionCoordinates(zArrayRegion, countVertices, nameof(zArrayRegion)),
+                CopyRegionArray(densities, countVertices, nameof(densities)),
+                CopyRegionArray(edgeDivs, countVertices, nameof(edgeDivs)), regionType);
+        }
+
+        private static void ValidateRegionTarget(int surfaceId, RegionType regionType)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(surfaceId);
+            if (!Enum.IsDefined(regionType))
+                throw new ArgumentOutOfRangeException(nameof(regionType));
+        }
+
+        private static CartesianVector3[] CaptureRegionVertices(IEnumerable<Node> polygonNodes)
+        {
+            ArgumentNullException.ThrowIfNull(polygonNodes);
+            var vertices = polygonNodes.Take(MaximumSurfaceVertices + 1).Select(node =>
+            {
+                if (node == null)
+                    throw new ArgumentException("A region vertex is null.", nameof(polygonNodes));
+                var point = new CartesianVector3(node.X, node.Y, node.Z);
+                if (!double.IsFinite(point.X) || !double.IsFinite(point.Y) || !double.IsFinite(point.Z))
+                    throw new ArgumentException("Every region coordinate must be finite.", nameof(polygonNodes));
+                return point;
+            }).ToArray();
+            if (vertices.Length is < 3 or > MaximumSurfaceVertices)
+                throw new ArgumentException("Supply between 3 and 1,000,000 vertices.", nameof(polygonNodes));
+            return vertices;
+        }
+
+        private int AddRegionFromVertices(int surfaceId, CartesianVector3[] vertices, int[] densities,
+            int[] edgeDivs, RegionType regionType) =>
+            AddCapturedRegion(surfaceId, vertices.Length, vertices.Select(point => point.X).ToArray(),
+                vertices.Select(point => point.Y).ToArray(), vertices.Select(point => point.Z).ToArray(),
+                densities, edgeDivs, regionType);
+
+        private int AddCapturedRegion(int surfaceId, int countVertices, double[] x, double[] y, double[] z,
+            int[] densities, int[] edgeDivs, RegionType regionType) =>
+            Wrapper.UseGeometryBinding(this, wrapper => ReadSurfaceIndex(
+                (object)wrapper.RawGeometry.AddPolygonalRegionToSurface(surfaceId, countVertices, x, y, z, densities, edgeDivs, (int)regionType),
+                "polygonal region index"));
+
+        private static T[] CopyRegionArray<T>(T[] values, int expectedLength, string parameterName)
+        {
+            ArgumentNullException.ThrowIfNull(values, parameterName);
+            if (values.Length != expectedLength)
+                throw new ArgumentException("The array must have one entry per boundary vertex.", parameterName);
+            return (T[])values.Clone();
+        }
+
+        private static double[] CopyRegionCoordinates(double[] values, int expectedLength, string parameterName)
+        {
+            var snapshot = CopyRegionArray(values, expectedLength, parameterName);
+            if (Array.Exists(snapshot, coordinate => !double.IsFinite(coordinate)))
+                throw new ArgumentOutOfRangeException(parameterName, "Every region coordinate must be finite.");
+            return snapshot;
+        }
+
         private const int MaximumSurfaceVertices = 1_000_000;
 
         private static int[] CaptureSurfaceVertices(IEnumerable<Node> vertices)

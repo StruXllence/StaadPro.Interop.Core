@@ -99,7 +99,8 @@ namespace StaadPro.Interop.Core.Tests.Services
                     "GetBeamsConnectedAtNode", "GetBeamsConnectedAtNode", "SegregateBeamsByConnectivity", "SegregateMembersByConnectivity", "SegregatePlatesByConnectivity",
                     "IdentifyPhysicalMembers", "GroupPhysicalMembersByPlanAngle", "IsZUp", "GetGlobalVerticalAxis", "GetParametricSurfaceCount", "RemoveParametricSurfaceMesh", "AddParametricSurfaceToModel", "CommitParametricSurfaceMesh", "AddAndCommitParametricSurfaceToModel",
                         "DefineParametricSurface", "DefineParametricSurface", "DefineParametricSurface",
-                    "AddDensityPointToSurface", "AddDensityPointToSurface" }));
+                    "AddDensityPointToSurface", "AddDensityPointToSurface", "AddDensityLineToSurface", "AddDensityLineToSurface",
+                    "AddPolygonalRegionToSurface", "AddPolygonalRegionToSurface", "AddPolygonalRegionToSurface" }));
                 else Assert.That(operations, Is.Empty, contract.Name);
             }
         }

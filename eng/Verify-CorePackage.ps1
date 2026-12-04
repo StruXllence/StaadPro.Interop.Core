@@ -64,7 +64,7 @@ try {
     if (@($metadata.dependencies.group.dependency).Where({ $null -ne $_ }).Count -ne 0 -or @($metadata.frameworkReferences.group.frameworkReference).Where({ $null -ne $_ }).Count -ne 0) { throw 'Unexpected runtime dependency.' }
     foreach ($name in @('LICENSE','NOTICE.md','LICENSES/MIT-legacy.txt','TRADEMARKS.md','CITATION.cff','docs/Licensing.md','docs/Wrapper-Foundation.md','docs/Geometry-Inventories.md','docs/Geometry-Node-Selection.md','docs/Geometry-Beam-Plate-Selection.md','docs/Geometry-Incidence.md','docs/Geometry-Selected-Entities.md','docs/Root-Creation-Views-and-Shutdown.md','docs/Root-View-Changes-and-Optional-Operations.md','docs/Static-Check-Batches-and-Plate-Center-Stresses.md','docs/Member-Force-Queries.md','docs/Load-Case-Metadata.md','docs/Load-Definitions.md','docs/Buckling-Results.md','docs/Root-Metadata.md','docs/Root-Observations.md','docs/Root-Path-Helpers.md','docs/Root-Model-Lifecycle.md','docs/Root-Job-Information-and-Windows.md','docs/Root-Model-Coordination.md','docs/Root-Analysis.md','docs/Root-Model-Edits.md','docs/Root-Job-Analysis-and-Projects.md','docs/Installation.md','docs/Publishing.md','docs/Release-Notes.md','images/symbol-only-logo.png','images/symbol-only-logo-core.png','images/logo-with-text-core.png','images/logo-with-text-core-400.png')) { if ($null -eq $archive.GetEntry($name)) { throw "Missing entry: $name" } }
     if ((Read-Entry 'LICENSE') -notmatch 'Apache License' -or (Read-Entry 'LICENSES/MIT-legacy.txt') -notmatch 'MIT License') { throw 'Missing licensing terms.' }
-    if ($readme -notmatch 'Geometry provides 69 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
+    if ($readme -notmatch 'Geometry provides 74 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
     if (!$readme.StartsWith('![StaadPro.Interop.Core](https://raw.githubusercontent.com/StruXllence/StaadPro.Interop.Core/staadpro-interop-core/docs/images/logo-with-text-core-400.png)')) { throw 'Unexpected banner.' }
     foreach ($badge in @(
         'https://github.com/StruXllence/StaadPro.Interop.Core/actions/workflows/build-and-test.yml/badge.svg?branch=staadpro-interop-core',
@@ -113,7 +113,7 @@ try {
     $gatewayContract = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot.Capabilities']")
     $gatewayConcrete = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Models.OSRootAdapter.Capabilities']")
     if ($null -eq $gatewayContract -or $null -eq $gatewayConcrete -or $gatewayContract.InnerXml -cne $gatewayConcrete.InnerXml) { throw 'Mismatched capability gateway IntelliSense.' }
-    $domainCounts = @{ Geometry = 69; Load = 19; Output = 85 }
+    $domainCounts = @{ Geometry = 74; Load = 19; Output = 85 }
     foreach($domain in @('Geometry','Load','Output')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -152,6 +152,11 @@ try {
                 'DefineParametricSurface(System.String,StaadPro.Interop.Core.Enums.SurfaceType,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32[],System.Int32)' = 'surfaceName,type,idOriginNode,idLocalXVertex,idLocalYVertex,nVertices,idsVertices,autoGenerate'
                 'AddDensityPointToSurface(System.Int32,StaadPro.Interop.Core.Entities.Node,System.Int32)' = 'surfaceId,densityPoint,density'
                 'AddDensityPointToSurface(System.Int32,System.Double,System.Double,System.Double,System.Int32)' = 'surfaceId,xDensityPoint,yDensityPoint,zDensityPoint,density'
+                'AddDensityLineToSurface(System.Int32,StaadPro.Interop.Core.Entities.Node,StaadPro.Interop.Core.Entities.Node,System.Int32,System.Int32,System.Int32)' = 'surfaceId,sNodeDensityLine,eNodeDensityLine,sDensity,eDensity,nDivisions'
+                'AddDensityLineToSurface(System.Int32,System.Double,System.Double,System.Double,System.Int32,System.Double,System.Double,System.Double,System.Int32,System.Int32)' = 'surfaceId,xDensityLineSNode,yDensityLineSNode,zDensityLineSNode,sDensity,xDensityLineENode,yDensityLineENode,zDensityLineENode,eDensity,nDivisions'
+                'AddPolygonalRegionToSurface(System.Int32,System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Node},StaadPro.Interop.Core.Enums.RegionType)' = 'surfaceId,polygonNodes,regionType'
+                'AddPolygonalRegionToSurface(System.Int32,System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Node},System.Int32[],System.Int32[],StaadPro.Interop.Core.Enums.RegionType)' = 'surfaceId,polygonNodes,densities,edgeDivs,regionType'
+                'AddPolygonalRegionToSurface(System.Int32,System.Int32,System.Double[],System.Double[],System.Double[],System.Int32[],System.Int32[],StaadPro.Interop.Core.Enums.RegionType)' = 'surfaceId,countVertices,xArrayRegion,yArrayRegion,zArrayRegion,densities,edgeDivs,regionType'
                 'RemoveParametricSurfaceMesh(System.Int32)' = 'surfaceId'
                 'AddParametricSurfaceToModel(System.Int32)' = 'surfaceId'
                 'CommitParametricSurfaceMesh(System.Int32)' = 'surfaceId'
@@ -903,7 +908,9 @@ internal static class PackageSmoke
                     "GetBeamsConnectedAtNode", "GetBeamsConnectedAtNode", "SegregateBeamsByConnectivity", "SegregateMembersByConnectivity", "SegregatePlatesByConnectivity",
                     "IdentifyPhysicalMembers", "GroupPhysicalMembersByPlanAngle", "IsZUp", "GetGlobalVerticalAxis", "GetParametricSurfaceCount", "RemoveParametricSurfaceMesh", "AddParametricSurfaceToModel", "CommitParametricSurfaceMesh", "AddAndCommitParametricSurfaceToModel",
                     "DefineParametricSurface", "DefineParametricSurface", "DefineParametricSurface",
-                    "AddDensityPointToSurface", "AddDensityPointToSurface" };
+                    "AddDensityPointToSurface", "AddDensityPointToSurface",
+                    "AddDensityLineToSurface", "AddDensityLineToSurface",
+                    "AddPolygonalRegionToSurface", "AddPolygonalRegionToSurface", "AddPolygonalRegionToSurface" };
                 if (!methods.Select(m => m.Name).OrderBy(n => n).SequenceEqual(names.OrderBy(n => n)))
                     throw new Exception("Unexpected Geometry operations.");
                 foreach (var method in methods)
@@ -983,6 +990,11 @@ internal static class PackageSmoke
                             Match(typeof(int), new[] { typeof(string), typeof(SurfaceType), typeof(int), typeof(int), typeof(int), typeof(int), typeof(int[]), typeof(int) }, new[] { "surfaceName", "type", "idOriginNode", "idLocalXVertex", "idLocalYVertex", "nVertices", "idsVertices", "autoGenerate" }),
                         "AddDensityPointToSurface" => Match(typeof(int), new[] { typeof(int), typeof(Node), typeof(int) }, new[] { "surfaceId", "densityPoint", "density" }) ||
                             Match(typeof(int), new[] { typeof(int), typeof(double), typeof(double), typeof(double), typeof(int) }, new[] { "surfaceId", "xDensityPoint", "yDensityPoint", "zDensityPoint", "density" }),
+                        "AddDensityLineToSurface" => Match(typeof(int), new[] { typeof(int), typeof(Node), typeof(Node), typeof(int), typeof(int), typeof(int) }, new[] { "surfaceId", "sNodeDensityLine", "eNodeDensityLine", "sDensity", "eDensity", "nDivisions" }) ||
+                            Match(typeof(int), new[] { typeof(int), typeof(double), typeof(double), typeof(double), typeof(int), typeof(double), typeof(double), typeof(double), typeof(int), typeof(int) }, new[] { "surfaceId", "xDensityLineSNode", "yDensityLineSNode", "zDensityLineSNode", "sDensity", "xDensityLineENode", "yDensityLineENode", "zDensityLineENode", "eDensity", "nDivisions" }),
+                        "AddPolygonalRegionToSurface" => Match(typeof(int), new[] { typeof(int), typeof(IEnumerable<Node>), typeof(RegionType) }, new[] { "surfaceId", "polygonNodes", "regionType" }) ||
+                            Match(typeof(int), new[] { typeof(int), typeof(IEnumerable<Node>), typeof(int[]), typeof(int[]), typeof(RegionType) }, new[] { "surfaceId", "polygonNodes", "densities", "edgeDivs", "regionType" }) ||
+                            Match(typeof(int), new[] { typeof(int), typeof(int), typeof(double[]), typeof(double[]), typeof(double[]), typeof(int[]), typeof(int[]), typeof(RegionType) }, new[] { "surfaceId", "countVertices", "xArrayRegion", "yArrayRegion", "zArrayRegion", "densities", "edgeDivs", "regionType" }),
                         "GetParametricSurfaceCount" => Match(typeof(int), Type.EmptyTypes, Array.Empty<string>()),
                         "RemoveParametricSurfaceMesh" => Match(typeof(bool), new[] { typeof(int) }, new[] { "surfaceId" }),
                         "AddParametricSurfaceToModel" => Match(typeof(bool), new[] { typeof(int) }, new[] { "surfaceId" }),
@@ -1159,6 +1171,10 @@ if ([string]::IsNullOrWhiteSpace($beamPlateCode)) { throw 'Missing beam and plat
 $incidenceCode = [regex]::Match($incidenceGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~').Groups[1].Value
 if ([string]::IsNullOrWhiteSpace($incidenceCode)) { throw 'Missing Geometry incidence guide example.' }
 [IO.File]::WriteAllText((Join-Path $consumer 'GeometryIncidenceExample.cs'),'using System; using StaadPro.Interop.Core.Models; internal static class GeometryIncidenceExample{static void Example(){using var wrapper = new OpenStaadWrapper(new GeometryIncidenceRoot(new GeometryIncidenceNative()));'+$incidenceCode+'}}')
+$controlExamples = [regex]::Matches($incidenceGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~')
+if ($controlExamples.Count -ne 3) { throw 'Expected three Geometry incidence and surface guide examples.' }
+$controlCode = $controlExamples[2].Groups[1].Value
+[IO.File]::WriteAllText((Join-Path $consumer 'ParametricSurfaceControlExample.cs'),'using System; using StaadPro.Interop.Core.Entities; using StaadPro.Interop.Core.Enums; using StaadPro.Interop.Core.Models; internal static class ParametricSurfaceControlExample{static void Example(){using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative()));'+$controlCode+'}}')
 $connectivityCode = [regex]::Matches($incidenceGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~')[1].Groups[1].Value
 if ([string]::IsNullOrWhiteSpace($connectivityCode)) { throw 'Missing Geometry connectivity guide example.' }
 [IO.File]::WriteAllText((Join-Path $consumer 'GeometryConnectivityExample.cs'),'using System; using System.Linq; using StaadPro.Interop.Core.Models; internal static class GeometryConnectivityExample{static async System.Threading.Tasks.Task Example(){using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative()));'+$connectivityCode+'}}')
@@ -1191,4 +1207,4 @@ if ($installedDocumentation.OuterXml -cne $documentation.OuterXml) { throw 'Inst
 if ($LASTEXITCODE -ne 0) { throw 'Consumer runtime failed.' }
 $restored = Join-Path $consumer "packages/staadpro.interop.core/$version/staadpro.interop.core.$version.nupkg"
 if ((Get-FileHash -LiteralPath $restored -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash) { throw 'Restored archive differs.' }
-Write-Output ("PASS: " + $examples.Count + ' XML examples, README and all thirty-six Root/domain guide examples compiled without executing native examples.')
+Write-Output ("PASS: " + $examples.Count + ' XML examples, README and all thirty-seven Root/domain guide examples compiled without executing native examples.')

@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261204 - 4 December 2026
+
+Added two `AddDensityLineToSurface` overloads for global endpoints and three `AddPolygonalRegionToSurface` overloads for ordered boundaries, with default or explicit mesh controls. Both return the native zero-based index or -1 on rejection. Geometry now exposes 74 overloads. [Parametric surface controls](Geometry-Incidence.md#parametric-surface-mutations).
+
 ## 1.0.0-preview.20261203.1 - 3 December 2026
 
 Added three `DefineParametricSurface` overloads and two `AddDensityPointToSurface` overloads. The surface definition preserves boundary order and checks that the referenced vertices are in the active model. Density points accept a node or global coordinates. Both APIs return the native zero-based index or -1 on rejection. [Surface definition and density guidance](Geometry-Incidence.md#parametric-surface-mutations).

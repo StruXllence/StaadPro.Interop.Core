@@ -94,6 +94,12 @@ int openingIndex = geometry.AddPolygonalRegionToSurface(0, boundary, RegionType.
 Console.WriteLine((lineIndex, openingIndex));
 ~~~
 
+`AddCircularRegionToSurface` provides three routes. Use the coordinates-and-radius overload for a native circular area. Use ordered coordinates to represent an existing polygonal boundary, or pass a center node and a division count to generate an XZ polygon at the center's Y. That overload returns the region index and last virtual boundary node number. It does not create analytical nodes.
+
+`CreateAnnularParametricSurface` uses existing outer node IDs and the inner boundary's global coordinates. It defines the surface and adds the inner opening before returning the surface index. If the opening fails, the exception reports the index of the created surface. Inspect that definition before retrying.
+
+`SlotDofRestraint.Spring(2500.0)` creates an immutable elastic restraint value for one degree of freedom. Supply a finite positive stiffness in the units for that degree. `SlotDofRestraint.Fixed` and `SlotDofRestraint.Released` provide the ordinary alternatives.
+
 Use the ID returned by OpenSTAAD when the surface was defined, including zero for the first definition. Choose `AddParametricSurfaceToModel` to add the definition and `CommitParametricSurfaceMesh` to merge the mesh at a separate time. `AddAndCommitParametricSurfaceToModel` completes both in sequence and returns `AdditionRejected`, `MeshCommitRejected` or `Committed`. A rejected commit can leave the definition added. `RemoveParametricSurfaceMesh` removes a merged mesh while retaining the definition. Use the owning COM thread and inspect model state before retrying a failed mutation. [Bentley parametric model workflow](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/GUID-902A79C2-02AD-15E1-1603-09173F13E4C5.html).
 
 `GuidedSupportCommands.FormatGuidedPin(17, GlobalAxis.X)` returns `17 FIXED BUT FX MX MY MZ` for use below a `SUPPORTS` header. The pin slides on X, restrains Y and Z, and releases all rotations. This managed formatter can run without a STAAD session. Check model stability before analysis.

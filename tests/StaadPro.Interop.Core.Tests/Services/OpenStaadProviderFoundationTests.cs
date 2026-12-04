@@ -100,7 +100,8 @@ namespace StaadPro.Interop.Core.Tests.Services
                     "IdentifyPhysicalMembers", "GroupPhysicalMembersByPlanAngle", "IsZUp", "GetGlobalVerticalAxis", "GetParametricSurfaceCount", "RemoveParametricSurfaceMesh", "AddParametricSurfaceToModel", "CommitParametricSurfaceMesh", "AddAndCommitParametricSurfaceToModel",
                         "DefineParametricSurface", "DefineParametricSurface", "DefineParametricSurface",
                     "AddDensityPointToSurface", "AddDensityPointToSurface", "AddDensityLineToSurface", "AddDensityLineToSurface",
-                    "AddPolygonalRegionToSurface", "AddPolygonalRegionToSurface", "AddPolygonalRegionToSurface" }));
+                    "AddPolygonalRegionToSurface", "AddPolygonalRegionToSurface", "AddPolygonalRegionToSurface",
+                    "AddCircularRegionToSurface", "AddCircularRegionToSurface", "AddCircularRegionToSurface", "CreateAnnularParametricSurface" }));
                 else Assert.That(operations, Is.Empty, contract.Name);
             }
         }

@@ -87,6 +87,17 @@ public sealed class GeometrySelectedEntityNative
         return RegionReply;
     }
 
+    public object CircularReply { get; set; } = 0;
+    public object[] CircularArguments { get; private set; }
+
+    public object AddCircularRegionToSurface(int id, double x, double y, double z, double radius,
+        int divisions, int density, int isOpening)
+    {
+        Note(nameof(AddCircularRegionToSurface));
+        CircularArguments = [id, x, y, z, radius, divisions, density, isOpening];
+        return CircularReply;
+    }
+
     public object AdditionReply { get; set; } = 1;
     public object CommitReply { get; set; } = 1;
     public object RemovalReply { get; set; } = 1;
@@ -228,6 +239,13 @@ internal static class GeometrySelectedEntityFixture
             !((int[])native.RegionArguments[6]).SequenceEqual([1, 1, 1]) ||
             (int)native.RegionArguments[7] != 1)
             throw new InvalidOperationException("Installed density line or polygonal region argument and index contract changed.");
+        native.CircularReply = 0L;
+        if (geometry.AddCircularRegionToSurface(0, 4, 2, 5, 1, 16, 3, StaadPro.Interop.Core.Enums.RegionType.Region) != 0 ||
+            !native.CircularArguments.SequenceEqual(new object[] { 0, 4d, 2d, 5d, 1d, 16, 3, 0 }))
+            throw new InvalidOperationException("Installed circular region changed native coordinates or status.");
+        var spring = StaadPro.Interop.Core.Models.Support.SlotDofRestraint.Spring(3.25);
+        if (spring.Stiffness != 3.25 || spring.Kind != StaadPro.Interop.Core.Models.Support.SlotDofKind.Spring)
+            throw new InvalidOperationException("Installed elastic restraint changed its kind or stiffness.");
         native.Calls.Clear();
         var beamsAtNode = geometry.GetBeamsConnectedAtNode(new Node { Id = 12 }, 2).ToArray();
         if (!beamsAtNode.Select(beam => beam.Id).SequenceEqual(new[] { 43, 42 }) ||

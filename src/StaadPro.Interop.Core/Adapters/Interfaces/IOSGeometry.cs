@@ -1461,5 +1461,92 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// </code></example>
         int AddPolygonalRegionToSurface(int surfaceId, int countVertices, double[] xArrayRegion, double[] yArrayRegion,
             double[] zArrayRegion, int[] densities, int[] edgeDivs, RegionType regionType);
+
+        /// <summary>Adds a circular opening or mesh region from an XZ polygon generated around a supplied center.</summary>
+        /// <param name="surfaceId">Zero-based index of the target parametric surface.</param>
+        /// <param name="center">Center with finite global coordinates in native length units. Its node ID is unused.</param>
+        /// <param name="radius">Finite positive radius in native length units.</param>
+        /// <param name="divisions">Number of equally spaced polygon vertices from 3 through 1,000,000.</param>
+        /// <param name="regionType">Select a mesh refinement region or an opening.</param>
+        /// <param name="idLastUsedNode">Last virtual boundary node number available before generation. Use zero to start at 1.</param>
+        /// <returns>The native zero-based region index or -1, and the last generated boundary number for subsequent numbering.</returns>
+        /// <remarks><para>Starts at positive global X and steps toward positive Z at the center's Y. The operation sends a polygon with unit density and one division per edge. The generated numbers are virtual and do not reserve or create analytical nodes.</para><para>Use the wrapper's owning COM thread and reacquire Geometry after refresh. Mesh merge and save are separate operations.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required node, name or boundary is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The surface index, center, radius, division count or selector is invalid, or generated numbering or coordinates exceed their representable range.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The current binding is invalid, OpenSTAAD returned a malformed status.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original HRESULT propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Geometry receiver lacks a required native operation.</exception>
+        /// <example><code>
+        /// var center = new StaadPro.Interop.Core.Entities.Node(2, 0, 2);
+        /// var result = wrapper.Geometry.AddCircularRegionToSurface(0, center, 0.5, 24, StaadPro.Interop.Core.Enums.RegionType.Opening);
+        /// Console.WriteLine(result.RegionId);
+        /// </code></example>
+        CircularRegionResult AddCircularRegionToSurface(int surfaceId, Node center, double radius, int divisions, RegionType regionType, int idLastUsedNode = 0);
+
+        /// <summary>Adds a polygonal approximation of a circular region or opening from supplied boundary coordinates.</summary>
+        /// <param name="surfaceId">Zero-based index of the target parametric surface.</param>
+        /// <param name="regionNodes">Ordered boundary points with finite global coordinates in native length units. Their node IDs are unused.</param>
+        /// <param name="regionType">Select a mesh refinement region or an opening.</param>
+        /// <returns>The native zero-based index, or -1 when OpenSTAAD rejects the polygon.</returns>
+        /// <remarks><para>Use boundary order and one coordinate triple per vertex. This overload sends a polygon with unit density and one subdivision per edge. STAAD.Pro evaluates its geometry.</para><para>Use the wrapper's owning COM thread and reacquire Geometry after refresh. Mesh merge and save are separate operations.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required node, name or boundary is null.</exception>
+        /// <exception cref="ArgumentException">The boundary or surface name is invalid.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The surface index or region selector is invalid.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The current binding is invalid, OpenSTAAD returned a malformed status.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original HRESULT propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Geometry receiver lacks a required native operation.</exception>
+        /// <example><code>
+        /// var vertices = new[] { new StaadPro.Interop.Core.Entities.Node(3, 0, 2), new StaadPro.Interop.Core.Entities.Node(2, 0, 3),
+        ///     new StaadPro.Interop.Core.Entities.Node(1, 0, 2), new StaadPro.Interop.Core.Entities.Node(2, 0, 1) };
+        /// Console.WriteLine(wrapper.Geometry.AddCircularRegionToSurface(0, vertices, StaadPro.Interop.Core.Enums.RegionType.Region));
+        /// </code></example>
+        int AddCircularRegionToSurface(int surfaceId, IEnumerable<Node> regionNodes, RegionType regionType);
+
+        /// <summary>Adds a native circular region or opening using a global center and radius.</summary>
+        /// <param name="surfaceId">Zero-based index of the target parametric surface.</param>
+        /// <param name="xCenter">Finite global X coordinate in native length units.</param>
+        /// <param name="yCenter">Finite global Y coordinate in native length units.</param>
+        /// <param name="zCenter">Finite global Z coordinate in native length units.</param>
+        /// <param name="rRegion">Finite positive radius in native length units.</param>
+        /// <param name="nDivisions">Native subdivision count. OpenSTAAD receives it unchanged.</param>
+        /// <param name="density">Native mesh density for the circular boundary. OpenSTAAD receives it unchanged.</param>
+        /// <param name="regionType">Select a mesh refinement region or an opening.</param>
+        /// <returns>The native zero-based region index, or -1 when OpenSTAAD rejects the request.</returns>
+        /// <remarks><para>This overload uses the native circular-region operation. It passes the subdivision count, density and region selector to OpenSTAAD, which evaluates the requested geometry.</para><para>Use the wrapper's owning COM thread and reacquire Geometry after refresh. Mesh merge and save are separate operations.</para></remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The surface index, center coordinates, radius or region selector is invalid.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The current binding is invalid, OpenSTAAD returned a malformed status.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original HRESULT propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Geometry receiver lacks a required native operation.</exception>
+        /// <example><code>
+        /// Console.WriteLine(wrapper.Geometry.AddCircularRegionToSurface(0, 2, 0, 2, 0.5, 24, 2, StaadPro.Interop.Core.Enums.RegionType.Opening));
+        /// </code></example>
+        int AddCircularRegionToSurface(int surfaceId, double xCenter, double yCenter, double zCenter,
+            double rRegion, int nDivisions, int density, RegionType regionType);
+
+        /// <summary>Defines an annular parametric surface with an ordered outer boundary and a polygonal opening.</summary>
+        /// <param name="surfaceName">Nonempty name of the new surface definition.</param>
+        /// <param name="outerVertices">Existing outer boundary node IDs in traversal order. The first three set the local axes.</param>
+        /// <param name="innerVertices">Ordered points on the inner boundary. OpenSTAAD uses the finite global coordinates in native length units.</param>
+        /// <param name="type">Classification of the surface. The default leaves it unspecified.</param>
+        /// <param name="autoGenerate">Native automatic boundary and density setting. The default uses manual configuration.</param>
+        /// <returns>The zero-based surface index after the opening is accepted, or -1 when the definition is rejected.</returns>
+        /// <remarks><para>Captures both boundaries before dispatch. Verifies the outer IDs against the current model, then defines the surface and adds the opening under one guarded operation. Rejection of the opening raises an exception that includes the surface index and can leave the definition in the model.</para><para>Use the wrapper's owning COM thread and reacquire Geometry after refresh. Mesh merge and save are separate operations.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required node, name or boundary is null.</exception>
+        /// <exception cref="ArgumentException">The boundary or surface name is invalid.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The surface classification or automatic-generation selector is invalid.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The current binding is invalid, OpenSTAAD returned a malformed status, a required outer ID is missing, or the opening was rejected.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original HRESULT propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Geometry receiver lacks a required native operation.</exception>
+        /// <example><code>
+        /// var outer = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 }, new StaadPro.Interop.Core.Entities.Node { Id = 12 }, new StaadPro.Interop.Core.Entities.Node { Id = 13 } };
+        /// var inner = new[] { new StaadPro.Interop.Core.Entities.Node(2, 0, 2), new StaadPro.Interop.Core.Entities.Node(3, 0, 2), new StaadPro.Interop.Core.Entities.Node(2, 0, 3) };
+        /// Console.WriteLine(wrapper.Geometry.CreateAnnularParametricSurface("Ring", outer, inner));
+        /// </code></example>
+        int CreateAnnularParametricSurface(string surfaceName, IEnumerable<Node> outerVertices, IEnumerable<Node> innerVertices,
+            SurfaceType type = SurfaceType.None, AutoGenerate autoGenerate = AutoGenerate.No);
     }
 }

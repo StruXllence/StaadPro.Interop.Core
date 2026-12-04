@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261204.1 - 4 December 2026
+
+Added three `AddCircularRegionToSurface` overloads and `CreateAnnularParametricSurface` with supplied boundaries. Added `SlotDofRestraint.Spring` for finite positive elastic stiffness. [Circular and annular surface usage](Geometry-Incidence.md#parametric-surface-mutations).
+
 ## 1.0.0-preview.20261204 - 4 December 2026
 
 Added two `AddDensityLineToSurface` overloads for global endpoints and three `AddPolygonalRegionToSurface` overloads for ordered boundaries, with default or explicit mesh controls. Both return the native zero-based index or -1 on rejection. Geometry now exposes 74 overloads. [Parametric surface controls](Geometry-Incidence.md#parametric-surface-mutations).

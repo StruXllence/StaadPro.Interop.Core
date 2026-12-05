@@ -64,7 +64,7 @@ try {
     if (@($metadata.dependencies.group.dependency).Where({ $null -ne $_ }).Count -ne 0 -or @($metadata.frameworkReferences.group.frameworkReference).Where({ $null -ne $_ }).Count -ne 0) { throw 'Unexpected runtime dependency.' }
     foreach ($name in @('LICENSE','NOTICE.md','LICENSES/MIT-legacy.txt','TRADEMARKS.md','CITATION.cff','docs/Licensing.md','docs/Wrapper-Foundation.md','docs/Geometry-Inventories.md','docs/Geometry-Node-Selection.md','docs/Geometry-Beam-Plate-Selection.md','docs/Geometry-Incidence.md','docs/Geometry-Selected-Entities.md','docs/Root-Creation-Views-and-Shutdown.md','docs/Root-View-Changes-and-Optional-Operations.md','docs/Static-Check-Batches-and-Plate-Center-Stresses.md','docs/Member-Force-Queries.md','docs/Load-Case-Metadata.md','docs/Load-Definitions.md','docs/Buckling-Results.md','docs/Root-Metadata.md','docs/Root-Observations.md','docs/Root-Path-Helpers.md','docs/Root-Model-Lifecycle.md','docs/Root-Job-Information-and-Windows.md','docs/Root-Model-Coordination.md','docs/Root-Analysis.md','docs/Root-Model-Edits.md','docs/Root-Job-Analysis-and-Projects.md','docs/Installation.md','docs/Publishing.md','docs/Release-Notes.md','images/symbol-only-logo.png','images/symbol-only-logo-core.png','images/logo-with-text-core.png','images/logo-with-text-core-400.png')) { if ($null -eq $archive.GetEntry($name)) { throw "Missing entry: $name" } }
     if ((Read-Entry 'LICENSE') -notmatch 'Apache License' -or (Read-Entry 'LICENSES/MIT-legacy.txt') -notmatch 'MIT License') { throw 'Missing licensing terms.' }
-    if ($readme -notmatch 'Geometry provides 78 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
+    if ($readme -notmatch 'Geometry provides 82 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
     if (!$readme.StartsWith('![StaadPro.Interop.Core](https://raw.githubusercontent.com/StruXllence/StaadPro.Interop.Core/staadpro-interop-core/docs/images/logo-with-text-core-400.png)')) { throw 'Unexpected banner.' }
     foreach ($badge in @(
         'https://github.com/StruXllence/StaadPro.Interop.Core/actions/workflows/build-and-test.yml/badge.svg?branch=staadpro-interop-core',
@@ -113,7 +113,7 @@ try {
     $gatewayContract = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot.Capabilities']")
     $gatewayConcrete = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Models.OSRootAdapter.Capabilities']")
     if ($null -eq $gatewayContract -or $null -eq $gatewayConcrete -or $gatewayContract.InnerXml -cne $gatewayConcrete.InnerXml) { throw 'Mismatched capability gateway IntelliSense.' }
-    $domainCounts = @{ Geometry = 78; Load = 19; Output = 85 }
+    $domainCounts = @{ Geometry = 82; Load = 19; Output = 85 }
     foreach($domain in @('Geometry','Load','Output')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -161,6 +161,10 @@ try {
                 'AddCircularRegionToSurface(System.Int32,System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Node},StaadPro.Interop.Core.Enums.RegionType)' = 'surfaceId,regionNodes,regionType'
                 'AddCircularRegionToSurface(System.Int32,System.Double,System.Double,System.Double,System.Double,System.Int32,System.Int32,StaadPro.Interop.Core.Enums.RegionType)' = 'surfaceId,xCenter,yCenter,zCenter,rRegion,nDivisions,density,regionType'
                 'CreateAnnularParametricSurface(System.String,System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Node},System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Node},StaadPro.Interop.Core.Enums.SurfaceType,StaadPro.Interop.Core.Enums.AutoGenerate)' = 'surfaceName,outerVertices,innerVertices,type,autoGenerate'
+                'CreateSolidCircularParametricSurface(System.String,StaadPro.Interop.Core.Entities.Node,System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Node},StaadPro.Interop.Core.Enums.AutoGenerate)' = 'surfaceName,center,vertices,autoGenerate'
+                'CreateSolidCircularParametricSurface(System.String,StaadPro.Interop.Core.Entities.Node,System.Double,System.Int32,System.Int32,StaadPro.Interop.Core.Enums.AutoGenerate)' = 'surfaceName,center,radius,divisions,idLastUsedNode,autoGenerate'
+                'CreateAnnularParametricSurface(System.String,StaadPro.Interop.Core.Entities.Node,System.Double,System.Int32,System.Double,System.Int32,System.Int32,StaadPro.Interop.Core.Enums.AutoGenerate)' = 'surfaceName,center,rOuter,divOuter,rInner,divInner,idLastUsedNode,autoGenerate'
+                'CreateAnnularParametricSurface(System.String,StaadPro.Interop.Core.Entities.Node,System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Node},System.Double,System.Int32,System.Int32,StaadPro.Interop.Core.Enums.AutoGenerate)' = 'surfaceName,center,peripheralNodes,rInner,divInner,idLastUsedNode,autoGenerate'
                 'RemoveParametricSurfaceMesh(System.Int32)' = 'surfaceId'
                 'AddParametricSurfaceToModel(System.Int32)' = 'surfaceId'
                 'CommitParametricSurfaceMesh(System.Int32)' = 'surfaceId'
@@ -915,7 +919,8 @@ internal static class PackageSmoke
                     "AddDensityPointToSurface", "AddDensityPointToSurface",
                     "AddDensityLineToSurface", "AddDensityLineToSurface",
                     "AddPolygonalRegionToSurface", "AddPolygonalRegionToSurface", "AddPolygonalRegionToSurface",
-                    "AddCircularRegionToSurface", "AddCircularRegionToSurface", "AddCircularRegionToSurface", "CreateAnnularParametricSurface" };
+                    "AddCircularRegionToSurface", "AddCircularRegionToSurface", "AddCircularRegionToSurface", "CreateAnnularParametricSurface",
+                    "CreateAnnularParametricSurface", "CreateAnnularParametricSurface", "CreateSolidCircularParametricSurface", "CreateSolidCircularParametricSurface" };
                 if (!methods.Select(m => m.Name).OrderBy(n => n).SequenceEqual(names.OrderBy(n => n)))
                     throw new Exception("Unexpected Geometry operations.");
                 foreach (var method in methods)
@@ -1003,7 +1008,11 @@ internal static class PackageSmoke
                         "AddCircularRegionToSurface" => Match(typeof(CircularRegionResult), new[] { typeof(int), typeof(Node), typeof(double), typeof(int), typeof(RegionType), typeof(int) }, new[] { "surfaceId", "center", "radius", "divisions", "regionType", "idLastUsedNode" }, 0) ||
                             Match(typeof(int), new[] { typeof(int), typeof(IEnumerable<Node>), typeof(RegionType) }, new[] { "surfaceId", "regionNodes", "regionType" }) ||
                             Match(typeof(int), new[] { typeof(int), typeof(double), typeof(double), typeof(double), typeof(double), typeof(int), typeof(int), typeof(RegionType) }, new[] { "surfaceId", "xCenter", "yCenter", "zCenter", "rRegion", "nDivisions", "density", "regionType" }),
-                        "CreateAnnularParametricSurface" => Match(typeof(int), new[] { typeof(string), typeof(IEnumerable<Node>), typeof(IEnumerable<Node>), typeof(SurfaceType), typeof(AutoGenerate) }, new[] { "surfaceName", "outerVertices", "innerVertices", "type", "autoGenerate" }, new object[] { SurfaceType.None, AutoGenerate.No }),
+                        "CreateSolidCircularParametricSurface" => Match(typeof(int), new[] { typeof(string), typeof(Node), typeof(IEnumerable<Node>), typeof(AutoGenerate) }, new[] { "surfaceName", "center", "vertices", "autoGenerate" }, new object[] { AutoGenerate.No }) ||
+                            Match(typeof(SolidCircularSurfaceResult), new[] { typeof(string), typeof(Node), typeof(double), typeof(int), typeof(int), typeof(AutoGenerate) }, new[] { "surfaceName", "center", "radius", "divisions", "idLastUsedNode", "autoGenerate" }, new object[] { 0, AutoGenerate.No }),
+                        "CreateAnnularParametricSurface" => Match(typeof(int), new[] { typeof(string), typeof(IEnumerable<Node>), typeof(IEnumerable<Node>), typeof(SurfaceType), typeof(AutoGenerate) }, new[] { "surfaceName", "outerVertices", "innerVertices", "type", "autoGenerate" }, new object[] { SurfaceType.None, AutoGenerate.No }) ||
+                            Match(typeof(AnnularSurfaceResult), new[] { typeof(string), typeof(Node), typeof(double), typeof(int), typeof(double), typeof(int), typeof(int), typeof(AutoGenerate) }, new[] { "surfaceName", "center", "rOuter", "divOuter", "rInner", "divInner", "idLastUsedNode", "autoGenerate" }, new object[] { 0, AutoGenerate.No }) ||
+                            Match(typeof(AnnularSurfaceResult), new[] { typeof(string), typeof(Node), typeof(IEnumerable<Node>), typeof(double), typeof(int), typeof(int), typeof(AutoGenerate) }, new[] { "surfaceName", "center", "peripheralNodes", "rInner", "divInner", "idLastUsedNode", "autoGenerate" }, new object[] { 0, AutoGenerate.No }),
                         "GetParametricSurfaceCount" => Match(typeof(int), Type.EmptyTypes, Array.Empty<string>()),
                         "RemoveParametricSurfaceMesh" => Match(typeof(bool), new[] { typeof(int) }, new[] { "surfaceId" }),
                         "AddParametricSurfaceToModel" => Match(typeof(bool), new[] { typeof(int) }, new[] { "surfaceId" }),

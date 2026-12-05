@@ -1851,6 +1851,244 @@ namespace StaadPro.Interop.Core.Adapters.Models
             });
         }
 
+        /// <summary>Defines a solid circular surface from ordered existing boundary nodes.</summary>
+        /// <param name="surfaceName">Nonempty name of the new parametric surface.</param>
+        /// <param name="center">Center in finite global coordinates and native model length units. The node ID is unused.</param>
+        /// <param name="vertices">Ordered, distinct positive IDs for existing boundary nodes. The first three establish the local axes.</param>
+        /// <param name="autoGenerate">Native automatic boundary and density control setting. Defaults to manual configuration.</param>
+        /// <returns>Native zero-based surface index, or -1 when definition is rejected.</returns>
+        /// <remarks><para>Adds a density point of 1 at the supplied center and adds the definition to the model. If a later stage fails, the already-created surface can remain.</para><para>Calls run on the wrapper's owning COM thread. Mesh merge and save are separate from this call.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required name, center or boundary is null.</exception>
+        /// <exception cref="ArgumentException">The name or supplied boundary is malformed.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A coordinate or creation option is invalid.</exception>
+        /// <exception cref="InvalidOperationException">The binding or caller thread is invalid, a required analytical node is missing, or OpenSTAAD rejects a later stage or returns an invalid acknowledgement.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. Earlier native changes may remain.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var center = new StaadPro.Interop.Core.Entities.Node(0, 0, 0);
+        /// var boundary = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 },
+        ///     new StaadPro.Interop.Core.Entities.Node { Id = 12 }, new StaadPro.Interop.Core.Entities.Node { Id = 13 } };
+        /// Console.WriteLine(wrapper.Geometry.CreateSolidCircularParametricSurface("Deck", center, boundary));
+        /// </code></example>
+        public int CreateSolidCircularParametricSurface(string surfaceName, Node center, IEnumerable<Node> vertices,
+            AutoGenerate autoGenerate = AutoGenerate.No)
+        {
+            ValidateSurfaceOptions(surfaceName, SurfaceType.None, (int)autoGenerate);
+            var point = CaptureCircleCenter(center);
+            int[] ids = CaptureSurfaceVertices(vertices);
+            ValidateSurfaceBoundaryIds(ids, nameof(vertices));
+            return Wrapper.UseGeometryBinding(this, wrapper => DefineSolidSurface((object)wrapper.RawGeometry,
+                surfaceName, point, ids, autoGenerate));
+        }
+
+        /// <summary>Creates a solid circular surface and its analytical boundary nodes.</summary>
+        /// <param name="surfaceName">Nonempty name of the new parametric surface.</param>
+        /// <param name="center">Center in finite global coordinates and native model length units. The node ID is unused.</param>
+        /// <param name="radius">Finite positive outer radius in native length units.</param>
+        /// <param name="divisions">Number of equally spaced outer boundary vertices, at least three.</param>
+        /// <param name="idLastUsedNode">Last analytical node number before the reserved sequential IDs. Supply zero to start at 1 when those IDs are free.</param>
+        /// <param name="autoGenerate">Native automatic boundary and density control setting. Defaults to manual configuration.</param>
+        /// <returns>The native surface index, or -1 on definition rejection, with the generated boundary nodes.</returns>
+        /// <remarks><para>Creates a global XZ ring at the center's Y coordinate, defines the surface, adds its center density point, and adds the definition to the model. Native failures after node creation may leave nodes or a surface in the model.</para><para>Calls run on the wrapper's owning COM thread. Generated IDs must be free and are read back after bulk node creation. Mesh merge and save are separate from this call.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required name, center or boundary is null.</exception>
+        /// <exception cref="ArgumentException">The name or supplied boundary is malformed.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A coordinate or creation option is invalid, or generated coordinates, count or numbering are out of range.</exception>
+        /// <exception cref="InvalidOperationException">The binding or caller thread is invalid, a required analytical node is missing or already in use, or OpenSTAAD rejects a later stage or returns an invalid acknowledgement.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. Earlier native changes may remain.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var center = new StaadPro.Interop.Core.Entities.Node(0, 0, 0);
+        /// Console.WriteLine(wrapper.Geometry.CreateSolidCircularParametricSurface("Deck", center, 3, 24, 100).SurfaceId);
+        /// </code></example>
+        public SolidCircularSurfaceResult CreateSolidCircularParametricSurface(string surfaceName, Node center,
+            double radius, int divisions, int idLastUsedNode = 0, AutoGenerate autoGenerate = AutoGenerate.No)
+        {
+            ValidateSurfaceOptions(surfaceName, SurfaceType.None, (int)autoGenerate);
+            var point = CaptureCircleCenter(center);
+            Node[] nodes = GenerateCircle(point, radius, divisions, idLastUsedNode, nameof(radius), nameof(divisions));
+            return Wrapper.UseGeometryBinding(this, wrapper =>
+            {
+                object geometry = wrapper.RawGeometry;
+                CreateGeneratedNodes(geometry, nodes, []);
+                int surfaceId = DefineSolidSurface(geometry, surfaceName, point, NodeIds(nodes), autoGenerate);
+                return new SolidCircularSurfaceResult(surfaceId, nodes);
+            });
+        }
+
+        /// <summary>Defines an annular surface with generated outer and inner boundaries.</summary>
+        /// <param name="surfaceName">Nonempty name of the new parametric surface.</param>
+        /// <param name="center">Center in finite global coordinates and native model length units. The node ID is unused.</param>
+        /// <param name="rOuter">Finite positive outer radius in native length units.</param>
+        /// <param name="divOuter">Number of equally spaced outer boundary vertices, at least three.</param>
+        /// <param name="rInner">Finite positive opening radius in native length units.</param>
+        /// <param name="divInner">Number of equally spaced opening vertices, at least three.</param>
+        /// <param name="idLastUsedNode">Last analytical node number before the reserved sequential IDs. Supply zero to start at 1 when those IDs are free.</param>
+        /// <param name="autoGenerate">Native automatic boundary and density control setting. Defaults to manual configuration.</param>
+        /// <returns>The native surface index, or -1 on definition rejection, with both generated boundaries.</returns>
+        /// <remarks><para>Creates two concentric global XZ rings as analytical nodes before defining the surface and its polygonal opening. The inner radius must be smaller. Native failures can leave created nodes or a surface definition in the model.</para><para>Calls run on the wrapper's owning COM thread. Generated IDs must be free and are read back after bulk node creation. Mesh merge and save are separate from this call.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required name, center or boundary is null.</exception>
+        /// <exception cref="ArgumentException">The name or supplied boundary is malformed.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A coordinate or creation option is invalid, or generated coordinates, count or numbering are out of range.</exception>
+        /// <exception cref="InvalidOperationException">The binding or caller thread is invalid, a required analytical node is missing or already in use, or OpenSTAAD rejects a later stage or returns an invalid acknowledgement.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. Earlier native changes may remain.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var center = new StaadPro.Interop.Core.Entities.Node(0, 0, 0);
+        /// Console.WriteLine(wrapper.Geometry.CreateAnnularParametricSurface("Ring", center, 4, 24, 2, 16, 100).SurfaceId);
+        /// </code></example>
+        public AnnularSurfaceResult CreateAnnularParametricSurface(string surfaceName, Node center, double rOuter, int divOuter,
+            double rInner, int divInner, int idLastUsedNode = 0, AutoGenerate autoGenerate = AutoGenerate.No)
+        {
+            ValidateSurfaceOptions(surfaceName, SurfaceType.None, (int)autoGenerate);
+            var point = CaptureCircleCenter(center);
+            if (rInner >= rOuter)
+                throw new ArgumentOutOfRangeException(nameof(rInner), "The opening radius must be smaller than the outer radius.");
+            Node[] outer = GenerateCircle(point, rOuter, divOuter, idLastUsedNode, nameof(rOuter), nameof(divOuter));
+            Node[] inner = GenerateCircle(point, rInner, divInner, idLastUsedNode + outer.Length, nameof(rInner), nameof(divInner));
+            Node[] generated = outer.Concat(inner).ToArray();
+            return Wrapper.UseGeometryBinding(this, wrapper =>
+            {
+                object geometry = wrapper.RawGeometry;
+                CreateGeneratedNodes(geometry, generated, []);
+                int surfaceId = DefineGeneratedAnnulus(geometry, surfaceName, NodeIds(outer), inner, autoGenerate);
+                return new AnnularSurfaceResult(surfaceId, outer, inner);
+            });
+        }
+
+        /// <summary>Defines an annular surface with an existing outer boundary and a generated inner opening.</summary>
+        /// <param name="surfaceName">Nonempty name of the new parametric surface.</param>
+        /// <param name="center">Center in finite global coordinates and native model length units. The node ID is unused.</param>
+        /// <param name="peripheralNodes">Ordered, distinct positive IDs for the existing outer ring. The first three establish the local axes.</param>
+        /// <param name="rInner">Finite positive opening radius in native length units.</param>
+        /// <param name="divInner">Number of equally spaced opening vertices, at least three.</param>
+        /// <param name="idLastUsedNode">Last analytical node number before the reserved sequential IDs. Supply zero to start at 1 when those IDs are free.</param>
+        /// <param name="autoGenerate">Native automatic boundary and density control setting. Defaults to manual configuration.</param>
+        /// <returns>The native surface index, or -1 on definition rejection, with generated opening nodes and an empty generated-periphery list.</returns>
+        /// <remarks><para>Checks the existing outer node IDs before creating a global XZ ring at the center's Y coordinate. The inner ring must lie within the existing boundary. Native failures can leave created nodes or a surface definition in the model.</para><para>Calls run on the wrapper's owning COM thread. Generated IDs must be free and are read back after bulk node creation. Mesh merge and save are separate from this call.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required name, center or boundary is null.</exception>
+        /// <exception cref="ArgumentException">The name or supplied boundary is malformed.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A coordinate or creation option is invalid, or generated coordinates, count or numbering are out of range.</exception>
+        /// <exception cref="InvalidOperationException">The binding or caller thread is invalid, a required analytical node is missing or already in use, or OpenSTAAD rejects a later stage or returns an invalid acknowledgement.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. Earlier native changes may remain.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var center = new StaadPro.Interop.Core.Entities.Node(0, 0, 0);
+        /// var boundary = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 },
+        ///     new StaadPro.Interop.Core.Entities.Node { Id = 12 }, new StaadPro.Interop.Core.Entities.Node { Id = 13 } };
+        /// Console.WriteLine(wrapper.Geometry.CreateAnnularParametricSurface("Ring", center, boundary, 1, 16, 100).SurfaceId);
+        /// </code></example>
+        public AnnularSurfaceResult CreateAnnularParametricSurface(string surfaceName, Node center, IEnumerable<Node> peripheralNodes,
+            double rInner, int divInner, int idLastUsedNode = 0, AutoGenerate autoGenerate = AutoGenerate.No)
+        {
+            ValidateSurfaceOptions(surfaceName, SurfaceType.None, (int)autoGenerate);
+            var point = CaptureCircleCenter(center);
+            int[] ids = CaptureSurfaceVertices(peripheralNodes, nameof(peripheralNodes));
+            ValidateSurfaceBoundaryIds(ids, nameof(peripheralNodes));
+            Node[] inner = GenerateCircle(point, rInner, divInner, idLastUsedNode, nameof(rInner), nameof(divInner));
+            return Wrapper.UseGeometryBinding(this, wrapper =>
+            {
+                object geometry = wrapper.RawGeometry;
+                CreateGeneratedNodes(geometry, inner, ids);
+                int surfaceId = DefineGeneratedAnnulus(geometry, surfaceName, ids, inner, autoGenerate);
+                return new AnnularSurfaceResult(surfaceId, [], inner);
+            });
+        }
+
+        private static CartesianVector3 CaptureCircleCenter(Node center)
+        {
+            ArgumentNullException.ThrowIfNull(center);
+            var point = new CartesianVector3(center.X, center.Y, center.Z);
+            if (!double.IsFinite(point.X) || !double.IsFinite(point.Y) || !double.IsFinite(point.Z))
+                throw new ArgumentOutOfRangeException(nameof(center), "Center coordinates must be finite.");
+            return point;
+        }
+
+        private static Node[] GenerateCircle(CartesianVector3 center, double radius, int count, int idLastUsedNode,
+            string radiusParameter, string countParameter)
+        {
+            if (!double.IsFinite(radius) || radius <= 0)
+                throw new ArgumentOutOfRangeException(radiusParameter);
+            if (count is < 3 or > MaximumSurfaceVertices)
+                throw new ArgumentOutOfRangeException(countParameter);
+            if (idLastUsedNode < 0 || idLastUsedNode > int.MaxValue - count)
+                throw new ArgumentOutOfRangeException(nameof(idLastUsedNode));
+
+            var nodes = new Node[count];
+            var distinct = new HashSet<(double, double)>();
+            double step = Math.Tau / count;
+            for (int i = 0; i < count; i++)
+            {
+                double x = center.X + radius * Math.Cos(step * i);
+                double z = center.Z + radius * Math.Sin(step * i);
+                if (!double.IsFinite(x) || !double.IsFinite(z) || !distinct.Add((x, z)))
+                    throw new ArgumentOutOfRangeException(radiusParameter, "Boundary coordinates must be finite and distinct.");
+                nodes[i] = new Node(idLastUsedNode + i + 1, x, center.Y, z);
+            }
+            return nodes;
+        }
+
+        private static int[] NodeIds(Node[] nodes) => nodes.Select(node => node.Id).ToArray();
+
+        private static void CreateGeneratedNodes(object geometry, Node[] nodes, int[] requiredExisting)
+        {
+            int[] ids = NodeIds(nodes);
+            var current = GeometryReader.ReadIds(geometry, GeometryReader.Entity.Nodes).ToHashSet();
+            if (requiredExisting.Any(id => !current.Contains(id)))
+                throw new InvalidOperationException("The supplied boundary contains a node ID missing from the active model.");
+            if (ids.Any(current.Contains))
+                throw new InvalidOperationException("A generated boundary node ID is already in use.");
+            if (current.Count + ids.Length > MaximumSurfaceVertices)
+                throw new InvalidOperationException("The resulting node inventory would exceed the supported read-back limit.");
+
+            var coordinates = new double[nodes.Length, 3];
+            for (int i = 0; i < nodes.Length; i++)
+            {
+                coordinates[i, 0] = nodes[i].X;
+                coordinates[i, 1] = nodes[i].Y;
+                coordinates[i, 2] = nodes[i].Z;
+            }
+            ((dynamic)geometry).CreateMultipleNodes((int[])ids.Clone(), coordinates);
+            var observed = GeometryReader.ReadIds(geometry, GeometryReader.Entity.Nodes).ToHashSet();
+            if (ids.Any(id => !observed.Contains(id)))
+                throw new InvalidOperationException("OpenSTAAD did not report every generated boundary node. Inspect the model before retrying.");
+        }
+
+        private static int DefineSolidSurface(object geometry, string surfaceName, CartesianVector3 center, int[] ids, AutoGenerate autoGenerate)
+        {
+            int surfaceId = DefineCapturedSurface(geometry, surfaceName, SurfaceType.None, ids[0], ids[1], ids[2], ids, (int)autoGenerate);
+            if (surfaceId == -1)
+                return -1;
+
+            object density = ((dynamic)geometry).AddDensityPointToSurface(surfaceId, center.X, center.Y, center.Z, 1);
+            if (ReadSurfaceIndex(density, "density point index") == -1)
+                throw new InvalidOperationException($"OpenSTAAD defined surface {surfaceId} but rejected its center density point.");
+
+            object added = ((dynamic)geometry).AddParametricSurfaceToModel(surfaceId);
+            if (!NativeValues.ReadBoolean(added, "surface addition status"))
+                throw new InvalidOperationException($"OpenSTAAD defined surface {surfaceId} but rejected adding it to the model.");
+            return surfaceId;
+        }
+
+        private static int DefineGeneratedAnnulus(object geometry, string surfaceName, int[] outerIds, Node[] inner, AutoGenerate autoGenerate)
+        {
+            int surfaceId = DefineCapturedSurface(geometry, surfaceName, SurfaceType.None,
+                outerIds[0], outerIds[1], outerIds[2], outerIds, (int)autoGenerate);
+            if (surfaceId == -1)
+                return -1;
+
+            var controls = Enumerable.Repeat(1, inner.Length).ToArray();
+            int regionId = CallPolygonalRegion(geometry, surfaceId, inner.Length,
+                inner.Select(node => node.X).ToArray(), inner.Select(node => node.Y).ToArray(),
+                inner.Select(node => node.Z).ToArray(), controls, (int[])controls.Clone(), RegionType.Opening);
+            if (regionId == -1)
+                throw new InvalidOperationException($"OpenSTAAD defined surface {surfaceId} but rejected its annular opening.");
+            return surfaceId;
+        }
+
         private static void ValidateRegionTarget(int surfaceId, RegionType regionType)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(surfaceId);

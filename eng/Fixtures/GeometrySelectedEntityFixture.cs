@@ -44,6 +44,19 @@ public sealed class GeometrySelectedEntityNative
         return SurfaceCountReply;
     }
 
+    public bool RejectGeneratedNodes { get; set; }
+    public int[] CreatedIds { get; private set; }
+    public double[,] CreatedCoordinates { get; private set; }
+
+    public void CreateMultipleNodes(int[] ids, double[,] coordinates)
+    {
+        Note(nameof(CreateMultipleNodes));
+        CreatedIds = (int[])ids.Clone();
+        CreatedCoordinates = (double[,])coordinates.Clone();
+        if (!RejectGeneratedNodes)
+            ModelNodeIds = ModelNodeIds.Concat(ids).ToArray();
+    }
+
     public object DefinitionReply { get; set; } = 0;
     public object DensityPointReply { get; set; } = 0;
     public object[] DefinitionArguments { get; private set; }
@@ -246,6 +259,13 @@ internal static class GeometrySelectedEntityFixture
         var spring = StaadPro.Interop.Core.Models.Support.SlotDofRestraint.Spring(3.25);
         if (spring.Stiffness != 3.25 || spring.Kind != StaadPro.Interop.Core.Models.Support.SlotDofKind.Spring)
             throw new InvalidOperationException("Installed elastic restraint changed its kind or stiffness.");
+        var guided = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(11, StaadPro.Interop.Core.Enums.GlobalAxis.Y);
+        if (guided.Degrees[0].Kind != StaadPro.Interop.Core.Models.Support.SlotDofKind.Fixed ||
+            guided.Degrees[1].Kind != StaadPro.Interop.Core.Models.Support.SlotDofKind.Released)
+            throw new InvalidOperationException("Installed guided pin changed restraint order.");
+        var solid = geometry.CreateSolidCircularParametricSurface("Circle", new Node(0, 0, 0), 2, 4, 50);
+        if (solid.SurfaceId != 0 || !solid.GeneratedNodes.Select(node => node.Id).SequenceEqual(new[] { 51, 52, 53, 54 }))
+            throw new InvalidOperationException("Installed generated circular surface changed contract.");
         native.Calls.Clear();
         var beamsAtNode = geometry.GetBeamsConnectedAtNode(new Node { Id = 12 }, 2).ToArray();
         if (!beamsAtNode.Select(beam => beam.Id).SequenceEqual(new[] { 43, 42 }) ||

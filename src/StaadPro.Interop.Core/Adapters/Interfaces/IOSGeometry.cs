@@ -1548,5 +1548,102 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// </code></example>
         int CreateAnnularParametricSurface(string surfaceName, IEnumerable<Node> outerVertices, IEnumerable<Node> innerVertices,
             SurfaceType type = SurfaceType.None, AutoGenerate autoGenerate = AutoGenerate.No);
+
+        /// <summary>Defines a solid circular surface from ordered existing boundary nodes.</summary>
+        /// <param name="surfaceName">Nonempty name of the new parametric surface.</param>
+        /// <param name="center">Center in finite global coordinates and native model length units. The node ID is unused.</param>
+        /// <param name="vertices">Ordered, distinct positive IDs for existing boundary nodes. The first three establish the local axes.</param>
+        /// <param name="autoGenerate">Native automatic boundary and density control setting. Defaults to manual configuration.</param>
+        /// <returns>Native zero-based surface index, or -1 when definition is rejected.</returns>
+        /// <remarks><para>Adds a density point of 1 at the supplied center and adds the definition to the model. If a later stage fails, the already-created surface can remain.</para><para>Calls run on the wrapper's owning COM thread. Mesh merge and save are separate from this call.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required name, center or boundary is null.</exception>
+        /// <exception cref="ArgumentException">The name or supplied boundary is malformed.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A coordinate or creation option is invalid.</exception>
+        /// <exception cref="InvalidOperationException">The binding or caller thread is invalid, a required analytical node is missing, or OpenSTAAD rejects a later stage or returns an invalid acknowledgement.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. Earlier native changes may remain.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var center = new StaadPro.Interop.Core.Entities.Node(0, 0, 0);
+        /// var boundary = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 },
+        ///     new StaadPro.Interop.Core.Entities.Node { Id = 12 }, new StaadPro.Interop.Core.Entities.Node { Id = 13 } };
+        /// Console.WriteLine(wrapper.Geometry.CreateSolidCircularParametricSurface("Deck", center, boundary));
+        /// </code></example>
+        int CreateSolidCircularParametricSurface(string surfaceName, Node center, IEnumerable<Node> vertices,
+            AutoGenerate autoGenerate = AutoGenerate.No);
+
+        /// <summary>Creates a solid circular surface and its analytical boundary nodes.</summary>
+        /// <param name="surfaceName">Nonempty name of the new parametric surface.</param>
+        /// <param name="center">Center in finite global coordinates and native model length units. The node ID is unused.</param>
+        /// <param name="radius">Finite positive outer radius in native length units.</param>
+        /// <param name="divisions">Number of equally spaced outer boundary vertices, at least three.</param>
+        /// <param name="idLastUsedNode">Last analytical node number before the reserved sequential IDs. Supply zero to start at 1 when those IDs are free.</param>
+        /// <param name="autoGenerate">Native automatic boundary and density control setting. Defaults to manual configuration.</param>
+        /// <returns>The native surface index, or -1 on definition rejection, with the generated boundary nodes.</returns>
+        /// <remarks><para>Creates a global XZ ring at the center's Y coordinate, defines the surface, adds its center density point, and adds the definition to the model. Native failures after node creation may leave nodes or a surface in the model.</para><para>Calls run on the wrapper's owning COM thread. Generated IDs must be free and are read back after bulk node creation. Mesh merge and save are separate from this call.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required name, center or boundary is null.</exception>
+        /// <exception cref="ArgumentException">The name or supplied boundary is malformed.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A coordinate or creation option is invalid, or generated coordinates, count or numbering are out of range.</exception>
+        /// <exception cref="InvalidOperationException">The binding or caller thread is invalid, a required analytical node is missing or already in use, or OpenSTAAD rejects a later stage or returns an invalid acknowledgement.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. Earlier native changes may remain.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var center = new StaadPro.Interop.Core.Entities.Node(0, 0, 0);
+        /// Console.WriteLine(wrapper.Geometry.CreateSolidCircularParametricSurface("Deck", center, 3, 24, 100).SurfaceId);
+        /// </code></example>
+        SolidCircularSurfaceResult CreateSolidCircularParametricSurface(string surfaceName, Node center,
+            double radius, int divisions, int idLastUsedNode = 0, AutoGenerate autoGenerate = AutoGenerate.No);
+
+        /// <summary>Defines an annular surface with generated outer and inner boundaries.</summary>
+        /// <param name="surfaceName">Nonempty name of the new parametric surface.</param>
+        /// <param name="center">Center in finite global coordinates and native model length units. The node ID is unused.</param>
+        /// <param name="rOuter">Finite positive outer radius in native length units.</param>
+        /// <param name="divOuter">Number of equally spaced outer boundary vertices, at least three.</param>
+        /// <param name="rInner">Finite positive opening radius in native length units.</param>
+        /// <param name="divInner">Number of equally spaced opening vertices, at least three.</param>
+        /// <param name="idLastUsedNode">Last analytical node number before the reserved sequential IDs. Supply zero to start at 1 when those IDs are free.</param>
+        /// <param name="autoGenerate">Native automatic boundary and density control setting. Defaults to manual configuration.</param>
+        /// <returns>The native surface index, or -1 on definition rejection, with both generated boundaries.</returns>
+        /// <remarks><para>Creates two concentric global XZ rings as analytical nodes before defining the surface and its polygonal opening. The inner radius must be smaller. Native failures can leave created nodes or a surface definition in the model.</para><para>Calls run on the wrapper's owning COM thread. Generated IDs must be free and are read back after bulk node creation. Mesh merge and save are separate from this call.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required name, center or boundary is null.</exception>
+        /// <exception cref="ArgumentException">The name or supplied boundary is malformed.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A coordinate or creation option is invalid, or generated coordinates, count or numbering are out of range.</exception>
+        /// <exception cref="InvalidOperationException">The binding or caller thread is invalid, a required analytical node is missing or already in use, or OpenSTAAD rejects a later stage or returns an invalid acknowledgement.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. Earlier native changes may remain.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var center = new StaadPro.Interop.Core.Entities.Node(0, 0, 0);
+        /// Console.WriteLine(wrapper.Geometry.CreateAnnularParametricSurface("Ring", center, 4, 24, 2, 16, 100).SurfaceId);
+        /// </code></example>
+        AnnularSurfaceResult CreateAnnularParametricSurface(string surfaceName, Node center, double rOuter, int divOuter,
+            double rInner, int divInner, int idLastUsedNode = 0, AutoGenerate autoGenerate = AutoGenerate.No);
+
+        /// <summary>Defines an annular surface with an existing outer boundary and a generated inner opening.</summary>
+        /// <param name="surfaceName">Nonempty name of the new parametric surface.</param>
+        /// <param name="center">Center in finite global coordinates and native model length units. The node ID is unused.</param>
+        /// <param name="peripheralNodes">Ordered, distinct positive IDs for the existing outer ring. The first three establish the local axes.</param>
+        /// <param name="rInner">Finite positive opening radius in native length units.</param>
+        /// <param name="divInner">Number of equally spaced opening vertices, at least three.</param>
+        /// <param name="idLastUsedNode">Last analytical node number before the reserved sequential IDs. Supply zero to start at 1 when those IDs are free.</param>
+        /// <param name="autoGenerate">Native automatic boundary and density control setting. Defaults to manual configuration.</param>
+        /// <returns>The native surface index, or -1 on definition rejection, with generated opening nodes and an empty generated-periphery list.</returns>
+        /// <remarks><para>Checks the existing outer node IDs before creating a global XZ ring at the center's Y coordinate. The inner ring must lie within the existing boundary. Native failures can leave created nodes or a surface definition in the model.</para><para>Calls run on the wrapper's owning COM thread. Generated IDs must be free and are read back after bulk node creation. Mesh merge and save are separate from this call.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required name, center or boundary is null.</exception>
+        /// <exception cref="ArgumentException">The name or supplied boundary is malformed.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A coordinate or creation option is invalid, or generated coordinates, count or numbering are out of range.</exception>
+        /// <exception cref="InvalidOperationException">The binding or caller thread is invalid, a required analytical node is missing or already in use, or OpenSTAAD rejects a later stage or returns an invalid acknowledgement.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. Earlier native changes may remain.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var center = new StaadPro.Interop.Core.Entities.Node(0, 0, 0);
+        /// var boundary = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 },
+        ///     new StaadPro.Interop.Core.Entities.Node { Id = 12 }, new StaadPro.Interop.Core.Entities.Node { Id = 13 } };
+        /// Console.WriteLine(wrapper.Geometry.CreateAnnularParametricSurface("Ring", center, boundary, 1, 16, 100).SurfaceId);
+        /// </code></example>
+        AnnularSurfaceResult CreateAnnularParametricSurface(string surfaceName, Node center, IEnumerable<Node> peripheralNodes,
+            double rInner, int divInner, int idLastUsedNode = 0, AutoGenerate autoGenerate = AutoGenerate.No);
     }
 }

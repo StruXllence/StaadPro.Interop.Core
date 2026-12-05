@@ -101,7 +101,8 @@ namespace StaadPro.Interop.Core.Tests.Services
                         "DefineParametricSurface", "DefineParametricSurface", "DefineParametricSurface",
                     "AddDensityPointToSurface", "AddDensityPointToSurface", "AddDensityLineToSurface", "AddDensityLineToSurface",
                     "AddPolygonalRegionToSurface", "AddPolygonalRegionToSurface", "AddPolygonalRegionToSurface",
-                    "AddCircularRegionToSurface", "AddCircularRegionToSurface", "AddCircularRegionToSurface", "CreateAnnularParametricSurface" }));
+                    "AddCircularRegionToSurface", "AddCircularRegionToSurface", "AddCircularRegionToSurface", "CreateAnnularParametricSurface",
+                    "CreateAnnularParametricSurface", "CreateAnnularParametricSurface", "CreateSolidCircularParametricSurface", "CreateSolidCircularParametricSurface" }));
                 else Assert.That(operations, Is.Empty, contract.Name);
             }
         }

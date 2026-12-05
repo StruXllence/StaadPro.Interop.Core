@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261205 - 5 December 2026
+
+Added two `CreateSolidCircularParametricSurface` overloads and two generated-boundary `CreateAnnularParametricSurface` overloads. The workflows verify node IDs before surface definition and report rejected stages. Added `SlotBaseRestraints.GuidedPin` to create ordinary global restraints without a STAAD session. [Circular and annular surface usage](Geometry-Incidence.md#parametric-surface-mutations).
+
 ## 1.0.0-preview.20261204.1 - 4 December 2026
 
 Added three `AddCircularRegionToSurface` overloads and `CreateAnnularParametricSurface` with supplied boundaries. Added `SlotDofRestraint.Spring` for finite positive elastic stiffness. [Circular and annular surface usage](Geometry-Incidence.md#parametric-surface-mutations).

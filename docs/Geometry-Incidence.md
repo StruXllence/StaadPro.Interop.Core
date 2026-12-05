@@ -100,6 +100,10 @@ Console.WriteLine((lineIndex, openingIndex));
 
 `SlotDofRestraint.Spring(2500.0)` creates an immutable elastic restraint value for one degree of freedom. Supply a finite positive stiffness in the units for that degree. `SlotDofRestraint.Fixed` and `SlotDofRestraint.Released` provide the ordinary alternatives.
 
+The generated `CreateSolidCircularParametricSurface` and `CreateAnnularParametricSurface` overloads create analytical nodes in the global XZ plane at the center's Y. They check that the requested sequential IDs are free, submit one bulk node creation, and verify all IDs are present before defining a surface. The solid workflows add a center density point and register the definition. The annular workflows add a polygonal opening. Merge and save remain separate. Earlier native changes can remain if a later stage is rejected.
+
+`SlotBaseRestraints.GuidedPin` returns a detached six-degree restraint. The selected global translation and all rotations are released. The other two translations remain fixed.
+
 Use the ID returned by OpenSTAAD when the surface was defined, including zero for the first definition. Choose `AddParametricSurfaceToModel` to add the definition and `CommitParametricSurfaceMesh` to merge the mesh at a separate time. `AddAndCommitParametricSurfaceToModel` completes both in sequence and returns `AdditionRejected`, `MeshCommitRejected` or `Committed`. A rejected commit can leave the definition added. `RemoveParametricSurfaceMesh` removes a merged mesh while retaining the definition. Use the owning COM thread and inspect model state before retrying a failed mutation. [Bentley parametric model workflow](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/GUID-902A79C2-02AD-15E1-1603-09173F13E4C5.html).
 
 `GuidedSupportCommands.FormatGuidedPin(17, GlobalAxis.X)` returns `17 FIXED BUT FX MX MY MZ` for use below a `SUPPORTS` header. The pin slides on X, restrains Y and Z, and releases all rotations. This managed formatter can run without a STAAD session. Check model stability before analysis.

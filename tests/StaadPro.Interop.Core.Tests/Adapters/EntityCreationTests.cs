@@ -64,6 +64,88 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.That(native.Calls, Has.Member("GetPlateIncidence:51"));
         }
 
+        [TestCase(61)]
+        [TestCase(0)]
+        [TestCase(-2004)]
+        public void AddNodePreservesQualifiedNativeOutcomes(int nativeReply)
+        {
+            var native = new GeometrySelectedEntityNative { AddedNodeReply = nativeReply };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var supplied = new Node(500, 2.0, 3.0, 4.0);
+            Assert.That(wrapper.Geometry.AddNode(supplied), Is.EqualTo(nativeReply));
+            Assert.That(supplied.Id, Is.EqualTo(500));
+            Assert.That(native.CreatedEntityArguments, Is.EqualTo(new object[] { 2.0, 3.0, 4.0 }));
+            Assert.That(native.Calls.Contains("GetNodeCount"), Is.EqualTo(nativeReply > 0));
+        }
+
+        [Test]
+        public void AddNodeRejectsMalformedOrMissingReadBack()
+        {
+            var native = new GeometrySelectedEntityNative { AddedNodeReply = true, RejectSingleCreation = true };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Geometry.AddNode(new Node(double.PositiveInfinity, 0, 0)));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.AddNode(new Node()));
+            native.AddedNodeReply = 61;
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.AddNode(new Node()));
+        }
+
+        [Test]
+        public void BulkNodesUseOneCoordinateMatrixAndRejectInvalidInputsBeforeWriting()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Geometry.CreateMultipleNodes([], 0));
+            Assert.Throws<ArgumentException>(() => wrapper.Geometry.CreateMultipleNodes([new Node(50, 1, 2, 3), new Node(50, 4, 5, 6)], 4));
+            Assert.That(wrapper.Geometry.CreateMultipleNodes([], 512), Is.SameAs(wrapper.Geometry));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.CreateMultipleNodes([new Node(11, 1, 2, 3)], 1));
+            Assert.That(native.Calls, Has.No.Member("CreateMultipleNodes"));
+
+            Assert.That(wrapper.Geometry.CreateMultipleNodes([new Node(50, 1, 2, 3), new Node(51, 4, 5, 6)], 4), Is.SameAs(wrapper.Geometry));
+            Assert.That(native.CreatedIds, Is.EqualTo(new[] { 50, 51 }));
+            Assert.That(native.CreatedCoordinates, Is.EqualTo(new double[,] { { 1, 2, 3 }, { 4, 5, 6 } }));
+            Assert.That(native.Calls.Count(x => x == "CreateMultipleNodes"), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void BulkBeamsQualifyTheCompleteInputAndOrderedNativeIncidence()
+        {
+            var native = new GeometrySelectedEntityNative { ModelSolidIds = [51] };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var beam = new Beam(50, NodeId(12), NodeId(11));
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.CreateMultipleBeams([beam, new(51, NodeId(13), NodeId(14))], 1));
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.CreateMultipleBeams([beam, new(52, NodeId(13), NodeId(99))], 1));
+            Assert.That(native.Calls, Has.No.Member("CreateMultipleBeams"));
+
+            Assert.That(wrapper.Geometry.CreateMultipleBeams([beam, new(52, NodeId(13), NodeId(14))], 1), Is.SameAs(wrapper.Geometry));
+            Assert.That(native.CreatedIds, Is.EqualTo(new[] { 50, 52 }));
+            Assert.That(native.CreatedIncidences, Is.EqualTo(new int[,] { { 12, 11 }, { 13, 14 } }));
+            native.ReverseNewBeamIncidence = true;
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.CreateMultipleBeams([new(53, NodeId(12), NodeId(14))], 3));
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        public void BulkPlatesPreserveTriangleAndQuadrilateralIncidenceAndDetectPartialCreation(int createdCount)
+        {
+            var native = new GeometrySelectedEntityNative { ElementBatchLimit = createdCount };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            HashSet<Plate> plates =
+            [
+                new(NodeId(11), NodeId(13), NodeId(12)) { Id = 50 },
+                new(NodeId(11), NodeId(12), NodeId(14), NodeId(15)) { Id = 51 }
+            ];
+
+            if (createdCount == 1)
+                Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.CreateMultiplePlates(plates, 2));
+            else
+                Assert.That(wrapper.Geometry.CreateMultiplePlates(plates, 2), Is.SameAs(wrapper.Geometry));
+            Assert.That(native.CreatedIncidences, Is.EqualTo(new int[,] { { 11, 13, 12, 11 }, { 11, 12, 14, 15 } }));
+            Assert.That(native.PlateIncidence[50][3], Is.Zero);
+            Assert.That(native.Calls.Count(x => x == "CreateMultiplePlates"), Is.EqualTo(1));
+        }
+
         [Test]
         public void AnnulusCapturesSuppliedOpeningBeforeGeneratingOnlyTheOuterRing()
         {

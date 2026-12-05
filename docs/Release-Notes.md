@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261206 - 6 December 2026
+
+Added `AddNode` with automatic native node numbering and `CreateMultipleNodes`, `CreateMultipleBeams`, and `CreateMultiplePlates` with batch preflight and ID or incidence read-back. [Analytical entity creation](Geometry-Incidence.md#create-analytical-entities-in-batches).
+
 ## 1.0.0-preview.20261205.1 - 5 December 2026
 
 Added `CreateNode`, `CreateBeam`, and `CreatePlate` with native ID and incidence read-back. The annular overload with a generated outer ring accepts existing opening coordinates and reports the generated outer nodes. [Geometry creation and surface usage](Geometry-Incidence.md#create-individual-analytical-entities).

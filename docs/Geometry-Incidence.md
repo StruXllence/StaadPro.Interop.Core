@@ -113,3 +113,9 @@ Use the ID returned by OpenSTAAD when the surface was defined, including zero fo
 ## Create individual analytical entities
 
 `CreateNode` takes a detached node with a free positive number and finite global coordinates in native model units. `CreateBeam` and `CreatePlate` take IDs of existing nodes in incidence order. Use three distinct corners with an omitted fourth for triangles or four distinct corners for quadrilaterals. Member and element numbers must be free across beams, plates and solids. The creation calls return the current adapter after native read-back confirms the ID and, for beams and plates, the requested incidence. [Bentley plate and shell incidence reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v2024/en/topics/Commands_TechRef/r-stpst_Plate_and_Shell_Element_Incidence_Specification.html).
+
+## Create analytical entities in batches
+
+Use `AddNode` to let OpenSTAAD choose the node number from finite global coordinates. A positive ID is confirmed against the native inventory. Zero reports native success without a number, and -2004 reports rejection.
+
+`CreateMultipleNodes`, `CreateMultipleBeams` and `CreateMultiplePlates` each take a set with caller-assigned IDs. Validate coordinates or incidence for the complete batch, then submit it on the owning COM thread. The `nThreads` argument accepts 1 through 512 for source compatibility. Each nonempty batch dispatches once and verifies IDs afterward. The beam and plate methods also verify ordered incidence. A failed native operation or read-back can leave a partial change. Inspect the model before retrying, and save explicitly.

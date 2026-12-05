@@ -1723,5 +1723,80 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// wrapper.Geometry.CreatePlate(new StaadPro.Interop.Core.Entities.Plate(a, b, c) { Id = 51 });
         /// </code></example>
         IOSGeometry CreatePlate(Plate plate);
+
+        /// <summary>Adds a node at finite global coordinates and lets OpenSTAAD assign its number.</summary>
+        /// <param name="node">Supplied coordinates in native model length units. The ID on the supplied object is ignored.</param>
+        /// <returns>The positive native node number, zero when native success reports no number, or -2004 when native creation is rejected. A positive number is confirmed in the current node inventory.</returns>
+        /// <remarks>Captures coordinates before dispatch and leaves the supplied object unchanged. Native geometry update settings can affect whether an existing node is updated. Call on the wrapper's owning COM thread. Reacquire Geometry after refresh. Saving is a separate operation.</remarks>
+        /// <exception cref="ArgumentNullException">The node is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A global coordinate is not finite.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, the reply is malformed or unsupported, or a returned number is absent from the native inventory.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var newId = wrapper.Geometry.AddNode(new StaadPro.Interop.Core.Entities.Node(1.0, 2.0, 3.0));
+        /// System.Console.WriteLine(newId);
+        /// </code></example>
+        int AddNode(Node node);
+
+        /// <summary>Creates analytical nodes with caller-assigned numbers using one native batch.</summary>
+        /// <param name="nodes">Set of nodes with distinct positive IDs and finite global coordinates in native model length units.</param>
+        /// <param name="nThreads">Source-compatible value from 1 through 512. Native dispatch uses one call on the wrapper's owning COM thread.</param>
+        /// <returns>The current Geometry adapter after read-back confirms the requested node IDs. An empty set returns the current adapter without a native call.</returns>
+        /// <remarks>Captures every supplied entry and validates the complete batch before the first native write. Sends a Double coordinate matrix with X, Y and Z columns. Supplies caller-assigned IDs and confirms all requested IDs in the final node inventory. Reacquire Geometry after refresh. A native error or a failed read-back can leave partial changes in the active model. Inspect changes before retrying. Saving is a separate operation.</remarks>
+        /// <exception cref="ArgumentNullException">The set or an entity in it is null.</exception>
+        /// <exception cref="ArgumentException">The set exceeds the supported size, repeats an ID.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside 1 through 512. A coordinate is nonfinite or a number is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, a number is in use, required nodes are missing, the resulting inventory exceeds the read-back limit, or native read-back fails.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var nodes = new System.Collections.Generic.HashSet&lt;StaadPro.Interop.Core.Entities.Node&gt; { new(100, 1, 2, 3), new(101, 2, 2, 3) };
+        /// wrapper.Geometry.CreateMultipleNodes(nodes, nThreads: 1);
+        /// </code></example>
+        IOSGeometry CreateMultipleNodes(HashSet<Node> nodes, int nThreads);
+
+        /// <summary>Creates a batch of analytical beams between existing nodes.</summary>
+        /// <param name="beams">Set of beams with distinct positive IDs. Each beam requires two distinct positive endpoint IDs, in start and end order. Other metadata is ignored.</param>
+        /// <param name="nThreads">Source-compatible value from 1 through 512. Native dispatch uses one call on the wrapper's owning COM thread.</param>
+        /// <returns>The current Geometry adapter after read-back confirms the requested beam IDs and ordered incidence. An empty set returns the current adapter without a native call.</returns>
+        /// <remarks>Captures every supplied entry and validates the complete batch before the first native write. Verifies endpoint IDs and checks target numbers across beams, plates and solids. Sends two ordered integer incidence columns and checks the resulting IDs and endpoints. Reacquire Geometry after refresh. A native error or a failed read-back can leave partial changes in the active model. Inspect changes before retrying. Saving is a separate operation.</remarks>
+        /// <exception cref="ArgumentNullException">The set or an entity in it is null.</exception>
+        /// <exception cref="ArgumentException">The set exceeds the supported size, repeats an ID or contains invalid incidence.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside 1 through 512. A member number is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, a number is in use, required nodes are missing, the resulting inventory exceeds the read-back limit, or native read-back fails.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var start = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+        /// var end = new StaadPro.Interop.Core.Entities.Node { Id = 12 };
+        /// var beams = new System.Collections.Generic.HashSet&lt;StaadPro.Interop.Core.Entities.Beam&gt; { new(102, start, end) };
+        /// wrapper.Geometry.CreateMultipleBeams(beams, nThreads: 1);
+        /// </code></example>
+        IOSGeometry CreateMultipleBeams(HashSet<Beam> beams, int nThreads);
+
+        /// <summary>Creates a batch of triangular or quadrilateral analytical plates between existing nodes.</summary>
+        /// <param name="plates">Set of plates with distinct positive IDs. Each requires three distinct positive corner IDs and can supply a fourth. A missing or repeated fourth corner means a triangle.</param>
+        /// <param name="nThreads">Source-compatible value from 1 through 512. Native dispatch uses one call on the wrapper's owning COM thread.</param>
+        /// <returns>The current Geometry adapter after read-back confirms the requested plate IDs and ordered incidence. An empty set returns the current adapter without a native call.</returns>
+        /// <remarks>Captures every supplied entry and validates the complete batch before the first native write. Verifies corner IDs and checks target numbers across beams, plates and solids. Sends A again as the fourth corner for a triangle. The final incidence check accepts zero or a repeated corner for the fourth slot of a triangle. Reacquire Geometry after refresh. A native error or a failed read-back can leave partial changes in the active model. Inspect changes before retrying. Saving is a separate operation.</remarks>
+        /// <exception cref="ArgumentNullException">The set or an entity in it is null.</exception>
+        /// <exception cref="ArgumentException">The set exceeds the supported size, repeats an ID or contains invalid incidence.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside 1 through 512. A plate number is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, a number is in use, required nodes are missing, the resulting inventory exceeds the read-back limit, or native read-back fails.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var a = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+        /// var b = new StaadPro.Interop.Core.Entities.Node { Id = 12 };
+        /// var c = new StaadPro.Interop.Core.Entities.Node { Id = 13 };
+        /// var plates = new System.Collections.Generic.HashSet&lt;StaadPro.Interop.Core.Entities.Plate&gt; { new(a, b, c) { Id = 103 } };
+        /// wrapper.Geometry.CreateMultiplePlates(plates, nThreads: 1);
+        /// </code></example>
+        IOSGeometry CreateMultiplePlates(HashSet<Plate> plates, int nThreads);
     }
 }

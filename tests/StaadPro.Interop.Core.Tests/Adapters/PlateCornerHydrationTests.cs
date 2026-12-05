@@ -114,6 +114,10 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public IOSGeometry CreateNode(Node node) => throw new NotSupportedException();
             public IOSGeometry CreateBeam(Beam beam) => throw new NotSupportedException();
             public IOSGeometry CreatePlate(Plate plate) => throw new NotSupportedException();
+            public int AddNode(Node node) => throw new NotSupportedException();
+            public IOSGeometry CreateMultipleNodes(HashSet<Node> nodes, int nThreads) => throw new NotSupportedException();
+            public IOSGeometry CreateMultipleBeams(HashSet<Beam> beams, int nThreads) => throw new NotSupportedException();
+            public IOSGeometry CreateMultiplePlates(HashSet<Plate> plates, int nThreads) => throw new NotSupportedException();
             public bool RemoveParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();
             public bool AddParametricSurfaceToModel(int surfaceId) => throw new NotSupportedException();
             public bool CommitParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();

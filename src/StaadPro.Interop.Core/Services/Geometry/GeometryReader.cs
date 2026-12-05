@@ -9,7 +9,7 @@ namespace StaadPro.Interop.Core.Services.Geometry
 {
     internal static class GeometryReader
     {
-        private const int MaximumInventorySize = 1_000_000;
+        internal const int MaximumInventorySize = 1_000_000;
 
         internal enum Entity { Beams, Nodes, Plates, Solids, SelectedNodes, SelectedBeams, SelectedPlates }
 

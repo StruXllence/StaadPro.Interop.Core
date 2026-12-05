@@ -103,7 +103,8 @@ namespace StaadPro.Interop.Core.Tests.Services
                     "AddPolygonalRegionToSurface", "AddPolygonalRegionToSurface", "AddPolygonalRegionToSurface",
                     "AddCircularRegionToSurface", "AddCircularRegionToSurface", "AddCircularRegionToSurface", "CreateAnnularParametricSurface",
                     "CreateAnnularParametricSurface", "CreateAnnularParametricSurface", "CreateSolidCircularParametricSurface", "CreateSolidCircularParametricSurface",
-                    "CreateAnnularParametricSurface", "CreateNode", "CreateBeam", "CreatePlate" }));
+                    "CreateAnnularParametricSurface", "CreateNode", "CreateBeam", "CreatePlate",
+                    "AddNode", "CreateMultipleNodes", "CreateMultipleBeams", "CreateMultiplePlates" }));
                 else Assert.That(operations, Is.Empty, contract.Name);
             }
         }

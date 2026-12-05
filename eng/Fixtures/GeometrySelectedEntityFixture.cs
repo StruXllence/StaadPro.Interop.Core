@@ -168,6 +168,49 @@ public sealed class GeometrySelectedEntityNative
         PlateIncidence[plateId] = [a, b, c, d == a ? 0 : d];
     }
 
+    public object AddedNodeReply { get; set; } = 61;
+    public int ElementBatchLimit { get; set; } = int.MaxValue;
+    public int[,] CreatedIncidences { get; private set; }
+
+    public object AddNode(double x, double y, double z)
+    {
+        Note(nameof(AddNode));
+        CreatedEntityArguments = [x, y, z];
+        if (!RejectSingleCreation && AddedNodeReply is int id && id > 0)
+            ModelNodeIds = ModelNodeIds.Append(id).ToArray();
+        return AddedNodeReply;
+    }
+
+    public void CreateMultipleBeams(int[] ids, int[,] incidence)
+    {
+        Note(nameof(CreateMultipleBeams));
+        CreatedIds = (int[])ids.Clone();
+        CreatedIncidences = (int[,])incidence.Clone();
+        for (int i = 0; i < ids.Length && i < ElementBatchLimit; i++)
+        {
+            int id = ids[i], start = incidence[i, 0], end = incidence[i, 1];
+            ModelBeamIds = ModelBeamIds.Append(id).ToArray();
+            BeamIncidence[id] = ReverseNewBeamIncidence ? [end, start] : [start, end];
+        }
+        ids[0] = 0;
+        incidence[0, 0] = 0;
+    }
+
+    public void CreateMultiplePlates(int[] ids, int[,] incidence)
+    {
+        Note(nameof(CreateMultiplePlates));
+        CreatedIds = (int[])ids.Clone();
+        CreatedIncidences = (int[,])incidence.Clone();
+        for (int i = 0; i < ids.Length && i < ElementBatchLimit; i++)
+        {
+            int id = ids[i], a = incidence[i, 0], d = incidence[i, 3];
+            ModelPlateIds = ModelPlateIds.Append(id).ToArray();
+            PlateIncidence[id] = [a, incidence[i, 1], incidence[i, 2], d == a ? 0 : d];
+        }
+        ids[0] = 0;
+        incidence[0, 0] = 0;
+    }
+
     public object GetNodeCount() => ReadCount(nameof(GetNodeCount), ModelNodeIds);
     public object GetMemberCount() => ReadCount(nameof(GetMemberCount), ModelBeamIds);
     public object GetPlateCount() => ReadCount(nameof(GetPlateCount), ModelPlateIds);

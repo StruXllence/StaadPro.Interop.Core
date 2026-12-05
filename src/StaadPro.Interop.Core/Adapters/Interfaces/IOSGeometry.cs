@@ -1645,5 +1645,83 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// </code></example>
         AnnularSurfaceResult CreateAnnularParametricSurface(string surfaceName, Node center, IEnumerable<Node> peripheralNodes,
             double rInner, int divInner, int idLastUsedNode = 0, AutoGenerate autoGenerate = AutoGenerate.No);
+
+        /// <summary>Defines an annular surface with a generated outer ring and a supplied polygonal opening.</summary>
+        /// <param name="surfaceName">Nonempty name of the surface definition.</param>
+        /// <param name="center">Center of the outer ring in finite global coordinates and native model length units. Its node ID is unused.</param>
+        /// <param name="rOuter">Finite positive outer radius in native model length units.</param>
+        /// <param name="divOuter">Number of circumferential vertices, from 3 through 1,000,000.</param>
+        /// <param name="openingNodes">At least three ordered inner boundary points inside the outer ring. OpenSTAAD uses their finite coordinates and ignores their IDs.</param>
+        /// <param name="idLastUsedNode">ID immediately before the generated outer node range. Supply zero to start at 1 if those IDs are free.</param>
+        /// <param name="autoGenerate">Native automatic boundary and density setting. The default uses manual configuration.</param>
+        /// <returns>A result with the zero-based native surface index and the generated outer nodes. A rejected definition returns index -1 with the generated nodes. The generated opening-node list is empty.</returns>
+        /// <remarks><para>Generates the outer ring in global XZ at the center's Y. Captures the opening before any write, checks free IDs, verifies the newly created analytical nodes, and adds the supplied polygonal opening after the definition succeeds. If opening creation fails, the surfaced exception gives the retained surface index. Earlier native changes can remain.</para><para>Call on the wrapper's owning COM thread. Reacquire Geometry after refresh. An error during or after native dispatch can leave a change in the model. Save is a separate operation.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required input is null.</exception>
+        /// <exception cref="ArgumentException">The name or opening boundary is malformed.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">An input coordinate, selector, radius, division count or generated ID range is invalid.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, node creation or read-back is incomplete, or OpenSTAAD rejects the opening or returns an unexpected result.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var center = new StaadPro.Interop.Core.Entities.Node(0, 0, 0);
+        /// var opening = new[] { new StaadPro.Interop.Core.Entities.Node(1, 0, 0), new StaadPro.Interop.Core.Entities.Node(0, 0, 1), new StaadPro.Interop.Core.Entities.Node(-1, 0, 0) };
+        /// var ring = wrapper.Geometry.CreateAnnularParametricSurface("Deck", center, 4, 24, opening, 100);
+        /// System.Console.WriteLine(ring.SurfaceId);
+        /// </code></example>
+        AnnularSurfaceResult CreateAnnularParametricSurface(string surfaceName, Node center, double rOuter, int divOuter,
+            IEnumerable<Node> openingNodes, int idLastUsedNode = 0, AutoGenerate autoGenerate = AutoGenerate.No);
+
+        /// <summary>Creates one analytical node with a supplied number and coordinates.</summary>
+        /// <param name="node">Node whose positive free ID and finite global X, Y and Z coordinates are used in native model length units.</param>
+        /// <returns>The current Geometry adapter after native read-back reports the requested node ID.</returns>
+        /// <remarks><para>Captures the supplied values and checks that the node number is free before the void native call. Confirms that the ID appears in the node inventory after creation. Later edits to the supplied object do not edit the model.</para><para>Call on the wrapper's owning COM thread. Reacquire Geometry after refresh. An error during or after native dispatch can leave a change in the model. Save is a separate operation.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required input is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The node number is nonpositive or a coordinate is nonfinite.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, the node number is already in use, or native read-back did not confirm creation.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// wrapper.Geometry.CreateNode(new StaadPro.Interop.Core.Entities.Node(50, 1, 2, 3));
+        /// </code></example>
+        IOSGeometry CreateNode(Node node);
+
+        /// <summary>Creates one analytical beam between existing nodes.</summary>
+        /// <param name="beam">Member with a positive free ID and two distinct positive endpoint IDs. The order is start then end. Endpoint coordinates and beam property metadata are unused.</param>
+        /// <returns>The current Geometry adapter after read-back confirms the requested member and ordered incidence.</returns>
+        /// <remarks><para>Checks the existing node IDs and reserves no numbers. The member number must be free among beams, plates and solids. The method calls the void native creator and verifies the member ID and ordered endpoints afterward.</para><para>Call on the wrapper's owning COM thread. Reacquire Geometry after refresh. An error during or after native dispatch can leave a change in the model. Save is a separate operation.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required input is null.</exception>
+        /// <exception cref="ArgumentException">Required corner or end nodes are absent or their IDs are invalid.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The member number is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, the number is in use, a node is missing, or native read-back did not confirm the requested incidence.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var start = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+        /// var end = new StaadPro.Interop.Core.Entities.Node { Id = 12 };
+        /// wrapper.Geometry.CreateBeam(new StaadPro.Interop.Core.Entities.Beam(50, start, end));
+        /// </code></example>
+        IOSGeometry CreateBeam(Beam beam);
+
+        /// <summary>Creates a triangular or quadrilateral analytical plate between existing nodes.</summary>
+        /// <param name="plate">Plate with a positive free ID and ordered positive corner node IDs. A, B and C must be distinct. Null D or a D that repeats an earlier corner represents a triangle.</param>
+        /// <returns>The current Geometry adapter after read-back confirms the requested plate and ordered incidence.</returns>
+        /// <remarks><para>Preserves the corner sequence and sends A as the fourth native corner for a triangle. The requested number must be free among beams, plates and solids. The native creator returns void, so the wrapper verifies the plate ID and incidence afterward.</para><para>Call on the wrapper's owning COM thread. Reacquire Geometry after refresh. An error during or after native dispatch can leave a change in the model. Save is a separate operation.</para></remarks>
+        /// <exception cref="ArgumentNullException">A required input is null.</exception>
+        /// <exception cref="ArgumentException">Required corner or end nodes are absent or their IDs are invalid.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The plate number is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, the number is in use, a node is missing, or native read-back did not confirm the requested incidence.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Geometry binding lacks a required operation.</exception>
+        /// <example><code>
+        /// var a = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+        /// var b = new StaadPro.Interop.Core.Entities.Node { Id = 12 };
+        /// var c = new StaadPro.Interop.Core.Entities.Node { Id = 13 };
+        /// wrapper.Geometry.CreatePlate(new StaadPro.Interop.Core.Entities.Plate(a, b, c) { Id = 51 });
+        /// </code></example>
+        IOSGeometry CreatePlate(Plate plate);
     }
 }

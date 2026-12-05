@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261205.1 - 5 December 2026
+
+Added `CreateNode`, `CreateBeam`, and `CreatePlate` with native ID and incidence read-back. The annular overload with a generated outer ring accepts existing opening coordinates and reports the generated outer nodes. [Geometry creation and surface usage](Geometry-Incidence.md#create-individual-analytical-entities).
+
 ## 1.0.0-preview.20261205 - 5 December 2026
 
 Added two `CreateSolidCircularParametricSurface` overloads and two generated-boundary `CreateAnnularParametricSurface` overloads. The workflows verify node IDs before surface definition and report rejected stages. Added `SlotBaseRestraints.GuidedPin` to create ordinary global restraints without a STAAD session. [Circular and annular surface usage](Geometry-Incidence.md#parametric-surface-mutations).

@@ -133,6 +133,41 @@ public sealed class GeometrySelectedEntityNative
         return RemovalReply;
     }
 
+    public int[] ModelSolidIds { get; set; } = [];
+    public bool RejectSingleCreation { get; set; }
+    public bool ReverseNewBeamIncidence { get; set; }
+    public object[] CreatedEntityArguments { get; private set; }
+
+    public object GetSolidCount() => ReadCount(nameof(GetSolidCount), ModelSolidIds);
+    public void GetSolidList(ref object ids) => WriteIds(nameof(GetSolidList), ref ids, ModelSolidIds);
+
+    public void CreateNode(int nodeId, double x, double y, double z)
+    {
+        Note(nameof(CreateNode));
+        CreatedEntityArguments = [nodeId, x, y, z];
+        if (!RejectSingleCreation) ModelNodeIds = ModelNodeIds.Append(nodeId).ToArray();
+    }
+
+    public void CreateBeam(int beamId, int start, int end)
+    {
+        Note(nameof(CreateBeam));
+        CreatedEntityArguments = [beamId, start, end];
+        if (RejectSingleCreation) return;
+
+        ModelBeamIds = ModelBeamIds.Append(beamId).ToArray();
+        BeamIncidence[beamId] = ReverseNewBeamIncidence ? [end, start] : [start, end];
+    }
+
+    public void CreatePlate(int plateId, int a, int b, int c, int d)
+    {
+        Note(nameof(CreatePlate));
+        CreatedEntityArguments = [plateId, a, b, c, d];
+        if (RejectSingleCreation) return;
+
+        ModelPlateIds = ModelPlateIds.Append(plateId).ToArray();
+        PlateIncidence[plateId] = [a, b, c, d == a ? 0 : d];
+    }
+
     public object GetNodeCount() => ReadCount(nameof(GetNodeCount), ModelNodeIds);
     public object GetMemberCount() => ReadCount(nameof(GetMemberCount), ModelBeamIds);
     public object GetPlateCount() => ReadCount(nameof(GetPlateCount), ModelPlateIds);
@@ -381,5 +416,13 @@ internal static class GeometrySelectedEntityFixture
             native.Calls.Any(call => call.StartsWith("GetNodeCoordinates:", StringComparison.Ordinal)) ||
             native.Threads.Any(thread => thread != Environment.CurrentManagedThreadId))
             throw new InvalidOperationException("Installed supplied-node Geometry or inventory tasks changed.");
+        if (!ReferenceEquals(geometry.CreateNode(new Node(80, 1, 2, 3)), geometry) ||
+            !native.CreatedEntityArguments.SequenceEqual(new object[] { 80, 1d, 2d, 3d }))
+            throw new InvalidOperationException("Installed node creation did not confirm the requested ID and input.");
+        var pin = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(17, StaadPro.Interop.Core.Enums.GlobalAxis.X);
+        var released = pin.WithReleasedAxis(StaadPro.Interop.Core.Enums.GlobalAxis.Y);
+        if (released.Degrees[1].Kind != StaadPro.Interop.Core.Models.Support.SlotDofKind.Released ||
+            pin.Degrees[1].Kind != StaadPro.Interop.Core.Models.Support.SlotDofKind.Fixed)
+            throw new InvalidOperationException("Installed restraint copy changed the source or selected axis.");
     }
 }

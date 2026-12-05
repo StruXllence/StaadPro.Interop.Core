@@ -339,7 +339,7 @@ namespace StaadPro.Interop.Core.Services.Geometry
         private static Plate MakePlate(int pId, Node[] nodes) =>
             new Plate(nodes[0], nodes[1], nodes[2], nodes[3]) { Id = pId };
 
-        private static int[] ReadPlateIds(object geometry, int pId)
+        internal static int[] ReadPlateIds(object geometry, int pId)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pId);
             object a = int.MinValue, b = int.MinValue, c = int.MinValue, d = int.MinValue;

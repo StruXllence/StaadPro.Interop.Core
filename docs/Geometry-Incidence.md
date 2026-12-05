@@ -104,6 +104,12 @@ The generated `CreateSolidCircularParametricSurface` and `CreateAnnularParametri
 
 `SlotBaseRestraints.GuidedPin` returns a detached six-degree restraint. The selected global translation and all rotations are released. The other two translations remain fixed.
 
+Use the annular overload that takes a generated outer ring and supplied `openingNodes` when the opening is already described by coordinates. Only the outer ring creates analytical nodes. The result returns the generated outer boundary and reports an empty generated-opening list.
+
 Use the ID returned by OpenSTAAD when the surface was defined, including zero for the first definition. Choose `AddParametricSurfaceToModel` to add the definition and `CommitParametricSurfaceMesh` to merge the mesh at a separate time. `AddAndCommitParametricSurfaceToModel` completes both in sequence and returns `AdditionRejected`, `MeshCommitRejected` or `Committed`. A rejected commit can leave the definition added. `RemoveParametricSurfaceMesh` removes a merged mesh while retaining the definition. Use the owning COM thread and inspect model state before retrying a failed mutation. [Bentley parametric model workflow](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/GUID-902A79C2-02AD-15E1-1603-09173F13E4C5.html).
 
 `GuidedSupportCommands.FormatGuidedPin(17, GlobalAxis.X)` returns `17 FIXED BUT FX MX MY MZ` for use below a `SUPPORTS` header. The pin slides on X, restrains Y and Z, and releases all rotations. This managed formatter can run without a STAAD session. Check model stability before analysis.
+
+## Create individual analytical entities
+
+`CreateNode` takes a detached node with a free positive number and finite global coordinates in native model units. `CreateBeam` and `CreatePlate` take IDs of existing nodes in incidence order. Use three distinct corners with an omitted fourth for triangles or four distinct corners for quadrilaterals. Member and element numbers must be free across beams, plates and solids. The creation calls return the current adapter after native read-back confirms the ID and, for beams and plates, the requested incidence. [Bentley plate and shell incidence reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v2024/en/topics/Commands_TechRef/r-stpst_Plate_and_Shell_Element_Incidence_Specification.html).

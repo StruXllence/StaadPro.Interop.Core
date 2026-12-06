@@ -1,11 +1,29 @@
 # Installing StaadPro.Interop.Core
 
-This preview contains wrapper/acquisition infrastructure and 53 common Root contracts and three optional Root operations: metadata/model/path observations, model/application operations, job-information snapshots, window-state requests, input-unit changes, model coordination, analysis requests/status and explicit job/structure updates. Load provides 19 metadata and definition queries. Output provides 85 contracts, including [point stress and member-offset results](Point-Stress-and-Member-Offsets.md). Geometry provides 60 operations, including [physical-member and model queries](Geometry-Incidence.md#physical-member-and-model-queries), [live and supplied-plate connectivity tasks](Geometry-Incidence.md#beam-and-plate-connectivity), [supplied-node hydration and inventory tasks](Geometry-Inventories.md#supplied-node-hydration-and-inventory-tasks), [generic model and ID queries](Geometry-Inventories.md#generic-model-and-id-queries), [generic selected-entity retrieval](Geometry-Selected-Entities.md#generic-selection), [member and plate incidence](Geometry-Incidence.md), [beam and plate selection IDs](Geometry-Beam-Plate-Selection.md), [selected nodes](Geometry-Node-Selection.md) and [model inventories](Geometry-Inventories.md). Other domain adapters expose bindings. It requires Windows and the .NET 9 runtime, without WPF or a Framework-package dependency. STAAD.Pro must be installed and licensed for live use. See [Root metadata](Root-Metadata.md), [live observations](Root-Observations.md), [path helpers](Root-Path-Helpers.md), [model lifecycle](Root-Model-Lifecycle.md), [job information/windows](Root-Job-Information-and-Windows.md), [model coordination](Root-Model-Coordination.md), [analysis](Root-Analysis.md) and [model edits](Root-Model-Edits.md) and [named-view changes/optional operations](Root-View-Changes-and-Optional-Operations.md) for contracts, exact-build capability profiles and lifetime rules.
+Use `StaadPro.Interop.Core` for modern .NET applications on Windows. The package ships a `net9.0-windows` library. Its package verification builds and runs on Windows .NET 9 and .NET 10. For .NET Framework 4.8.1 applications, use [StaadPro.Interop](https://github.com/StruXllence/StaadPro.Interop).
 
-~~~xml
-<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net9.0-windows</TargetFramework></PropertyGroup>
-<ItemGroup><PackageReference Include="StaadPro.Interop.Core" Version="1.0.0-preview.20261206.1" /></ItemGroup>
+## Install a published preview
+
+Target `net10.0-windows` for a new .NET 10 project, or `net9.0-windows` for an existing .NET 9 project. Substitute your project file in the command below.
+
+.NET 10 SDK
+
+~~~powershell
+dotnet package add StaadPro.Interop.Core --project ./YourApp.csproj --prerelease --source https://api.nuget.org/v3/index.json
 ~~~
-Use the .NET 9.0.3xx SDK with Visual Studio 2022 17.14. The repository global.json selects that feature band. A modern console application needs a conventional entry point with STAThread; an asynchronous entry point does not itself establish a pumping STA context.
 
-The archive is built locally; public package availability requires manual upload and indexing. For a local archive, place it in a local feed and restore with dotnet add package StaadPro.Interop.Core --version 1.0.0-preview.20261206.1 --source C:/Path/To/Feed. After publication use https://api.nuget.org/v3/index.json.
+.NET 9 SDK
+
+~~~powershell
+dotnet add ./YourApp.csproj package StaadPro.Interop.Core --prerelease --source https://api.nuget.org/v3/index.json
+~~~
+
+In Visual Studio, choose the application project and enable **Include prerelease** in the NuGet Package Manager. To pin an exact version, copy it from the [published package list](https://www.nuget.org/packages/StaadPro.Interop.Core#versions-body-tab) and use `--version` in place of `--prerelease`.
+
+## Read a running model
+
+Install and license Bentley STAAD.Pro separately for live automation. Open a model and use a synchronous STA entry point in a console application. [Runnable C# example](https://github.com/StruXllence/StaadPro.Interop.Core#connect-to-staadpro-from-c). The wrapper's [acquisition guide](Wrapper-Foundation.md) explains selecting a specific model and resolving session errors.
+
+## Build or verify locally
+
+The repository uses the .NET 9.0.3xx SDK through `global.json`. To run the additional package verifier on .NET 10, install a .NET 10 SDK. Use a local NuGet feed and an exact version when installing a locally built archive. [Build and verification commands](Publishing.md).

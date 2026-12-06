@@ -1,4 +1,7 @@
-param([Parameter(Mandatory = $true)][string] $PackagePath)
+param(
+    [Parameter(Mandatory = $true)][string] $PackagePath,
+    [ValidateSet('net9.0-windows', 'net10.0-windows')][string] $ConsumerFramework = 'net9.0-windows'
+)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $package = (Resolve-Path -LiteralPath $PackagePath).Path
@@ -53,7 +56,7 @@ try {
     $metadata = $nuspec.package.metadata
     if ($metadata.id -ne 'StaadPro.Interop.Core' -or $metadata.authors -ne 'Srinivasa Rao Masanam' -or $metadata.copyright -ne 'Copyright (c) 2026 StruXllence') { throw 'Unexpected package identity.' }
     if ([string]$metadata.title -ne 'StaadPro.Interop.Core - OpenSTAAD C# API for STAAD.Pro (.NET 9)') { throw 'Unexpected package title.' }
-    foreach ($term in @('C#','OpenSTAAD','STAAD.Pro','Windows .NET 9','53 common Root contracts')) {
+    foreach ($term in @('C#','OpenSTAAD','STAAD.Pro','Windows','net9.0-windows','.NET 10','analysis results')) {
         if (([string]$metadata.description).IndexOf($term,[StringComparison]::OrdinalIgnoreCase) -lt 0) { throw "Incomplete package description: $term" }
     }
     $packageTags = @(([string]$metadata.tags) -split '\s+' | Where-Object { $_ })
@@ -70,7 +73,8 @@ try {
         'https://github.com/StruXllence/StaadPro.Interop.Core/actions/workflows/build-and-test.yml/badge.svg?branch=staadpro-interop-core',
         'https://img.shields.io/nuget/vpre/StaadPro.Interop.Core?style=flat-square&label=nuget&color=F78C1E',
         'https://img.shields.io/badge/License-Apache%202.0-007EC6?style=flat-square',
-        'https://img.shields.io/badge/.NET-9.0%20Windows-512BD4?style=flat-square&logo=dotnet&logoColor=white'
+        'https://img.shields.io/badge/.NET-9.0%20Windows-512BD4?style=flat-square&logo=dotnet&logoColor=white',
+        'https://img.shields.io/nuget/dt/StaadPro.Interop.Core?style=flat-square&label=downloads&color=007EC6'
     )) { if (!$readme.Contains($badge)) { throw "Missing or incorrect Core badge: $badge" } }
     if ($readme.Contains('img.shields.io/badge/.NET_Framework') -or $readme.Contains('img.shields.io/nuget/vpre/StaadPro.Interop?')) { throw 'Badges must describe the Core package.' }
     if ($metadata.icon -ne 'images/symbol-only-logo-core.png' -or $archive.GetEntry([string]$metadata.icon).Length -gt 1MB) { throw 'Invalid icon.' }
@@ -233,7 +237,15 @@ $consumer = Join-Path (Split-Path -Parent $package) ('consumer-' + [guid]::NewGu
 [void][IO.Directory]::CreateDirectory($consumer)
 $feed = [Security.SecurityElement]::Escape((Split-Path -Parent $package))
 [IO.File]::WriteAllText((Join-Path $consumer 'NuGet.Config'), "<configuration><packageSources><clear/><add key='local' value='$feed'/></packageSources></configuration>")
-$project = "<Project Sdk='Microsoft.NET.Sdk'><PropertyGroup><TargetFramework>net9.0-windows</TargetFramework><OutputType>Exe</OutputType><StartupObject>PackageSmoke</StartupObject><LangVersion>13.0</LangVersion><TreatWarningsAsErrors>true</TreatWarningsAsErrors><RestorePackagesPath>packages</RestorePackagesPath></PropertyGroup><ItemGroup><PackageReference Include='StaadPro.Interop.Core' Version='$version'/></ItemGroup></Project>"
+$project = "<Project Sdk='Microsoft.NET.Sdk'><PropertyGroup><TargetFramework>$ConsumerFramework</TargetFramework><OutputType>Exe</OutputType><StartupObject>PackageSmoke</StartupObject><LangVersion>13.0</LangVersion><TreatWarningsAsErrors>true</TreatWarningsAsErrors><RestorePackagesPath>packages</RestorePackagesPath></PropertyGroup><ItemGroup><PackageReference Include='StaadPro.Interop.Core' Version='$version'/></ItemGroup></Project>"
+if ($ConsumerFramework -eq 'net10.0-windows') {
+    $sdk = dotnet --list-sdks | ForEach-Object {
+        if ($_ -match '^(10\.0\.\d+) \[') { [version]$Matches[1] }
+    } | Sort-Object -Descending | Select-Object -First 1
+    if ($null -eq $sdk) { throw 'Install a stable .NET 10 SDK to verify the net10.0-windows consumer.' }
+    $sdkSelection = @{sdk = @{version = $sdk.ToString(); rollForward = 'disable'; allowPrerelease = $false}}
+    [IO.File]::WriteAllText((Join-Path $consumer 'global.json'), (ConvertTo-Json $sdkSelection -Depth 3))
+}
 [IO.File]::WriteAllText((Join-Path $consumer 'Consumer.csproj'), $project)
 $smoke = @'
 using System;
@@ -1240,16 +1252,23 @@ for ($index = 0; $index -lt $examples.Count; $index++) {
     $exampleCode += "static void Example$index() {" + $context + [Environment]::NewLine + $snippet + [Environment]::NewLine + '}'
 }
 [IO.File]::WriteAllText((Join-Path $consumer 'XmlExamples.cs'), $exampleCode + '}')
-& dotnet restore (Join-Path $consumer 'Consumer.csproj') --configfile (Join-Path $consumer 'NuGet.Config') --verbosity minimal
-if ($LASTEXITCODE -ne 0) { throw 'Consumer restore failed.' }
-& dotnet build (Join-Path $consumer 'Consumer.csproj') -c Release --no-restore --verbosity minimal
-if ($LASTEXITCODE -ne 0) { throw 'Consumer compilation failed.' }
+$consumerUsesOwnSdk = $ConsumerFramework -eq 'net10.0-windows'
+if ($consumerUsesOwnSdk) { Push-Location -LiteralPath $consumer }
+try {
+    & dotnet restore (Join-Path $consumer 'Consumer.csproj') --configfile (Join-Path $consumer 'NuGet.Config') --verbosity minimal
+    if ($LASTEXITCODE -ne 0) { throw "Consumer restore failed for $ConsumerFramework." }
+    & dotnet build (Join-Path $consumer 'Consumer.csproj') -c Release --no-restore --verbosity minimal
+    if ($LASTEXITCODE -ne 0) { throw "Consumer compilation failed for $ConsumerFramework." }
+} finally {
+    if ($consumerUsesOwnSdk) { Pop-Location }
+}
 $installedXml = Join-Path $consumer "packages/staadpro.interop.core/$version/lib/net9.0-windows7.0/StaadPro.Interop.Core.xml"
 if (!(Test-Path -LiteralPath $installedXml)) { throw 'Missing installed IntelliSense XML.' }
 [xml] $installedDocumentation = [IO.File]::ReadAllText($installedXml)
 if ($installedDocumentation.OuterXml -cne $documentation.OuterXml) { throw 'Installed IntelliSense differs from archive.' }
-& (Join-Path $consumer 'bin/Release/net9.0-windows/Consumer.exe') $installedXml
-if ($LASTEXITCODE -ne 0) { throw 'Consumer runtime failed.' }
+& (Join-Path $consumer "bin/Release/$ConsumerFramework/Consumer.exe") $installedXml
+if ($LASTEXITCODE -ne 0) { throw "Consumer runtime failed for $ConsumerFramework." }
+Write-Output "PASS: Installed Core package restored, compiled and ran fixture checks on $ConsumerFramework."
 $restored = Join-Path $consumer "packages/staadpro.interop.core/$version/staadpro.interop.core.$version.nupkg"
 if ((Get-FileHash -LiteralPath $restored -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash) { throw 'Restored archive differs.' }
 Write-Output ("PASS: " + $examples.Count + ' XML examples, README and all thirty-seven Root/domain guide examples compiled without executing native examples.')

@@ -11,7 +11,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '9.0.3xx'
+          dotnet-version: |
+            9.0.3xx
+            10.0.x
       - name: Build Core
         run: dotnet build StaadPro.Interop.Core.sln -c Release
       - name: Test Core
@@ -21,3 +23,6 @@ jobs:
       - name: Verify Installed Package
         shell: pwsh
         run: ./eng/Verify-CorePackage.ps1 -PackagePath artifacts/package/StaadPro.Interop.Core.1.0.0-preview.ci.${{ github.run_number }}.nupkg
+      - name: Verify .NET 10 Windows Consumer
+        shell: pwsh
+        run: ./eng/Verify-CorePackage.ps1 -PackagePath artifacts/package/StaadPro.Interop.Core.1.0.0-preview.ci.${{ github.run_number }}.nupkg -ConsumerFramework net10.0-windows

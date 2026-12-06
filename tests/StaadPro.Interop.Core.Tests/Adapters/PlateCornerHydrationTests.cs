@@ -118,6 +118,10 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public IOSGeometry CreateMultipleNodes(HashSet<Node> nodes, int nThreads) => throw new NotSupportedException();
             public IOSGeometry CreateMultipleBeams(HashSet<Beam> beams, int nThreads) => throw new NotSupportedException();
             public IOSGeometry CreateMultiplePlates(HashSet<Plate> plates, int nThreads) => throw new NotSupportedException();
+            public IOSGeometry SetNodeCoordinate(int id, double x, double y, double z) => throw new NotSupportedException();
+            public IOSGeometry CreateGroupFrom(EntityGroup entityGroup) => throw new NotSupportedException();
+            public IOSGeometry CreateGroupFrom(IEnumerable<EntityGroup> entityGroups) => throw new NotSupportedException();
+            public IEnumerable<string> GetGroupNames(StaadPro.Interop.Core.Enums.GroupType groupType) => throw new NotSupportedException();
             public bool RemoveParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();
             public bool AddParametricSurfaceToModel(int surfaceId) => throw new NotSupportedException();
             public bool CommitParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();

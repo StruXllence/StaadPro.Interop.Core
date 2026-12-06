@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261206.1 - 6 December 2026
+
+Added `SetNodeCoordinate` with coordinate read-back, both `CreateGroupFrom` overloads with validation of group members, and `GetGroupNames` for all six native families. [Node and group editing](Geometry-Incidence.md#edit-node-coordinates-and-groups).
+
 ## 1.0.0-preview.20261206 - 6 December 2026
 
 Added `AddNode` with automatic native node numbering and `CreateMultipleNodes`, `CreateMultipleBeams`, and `CreateMultiplePlates` with batch preflight and ID or incidence read-back. [Analytical entity creation](Geometry-Incidence.md#create-analytical-entities-in-batches).

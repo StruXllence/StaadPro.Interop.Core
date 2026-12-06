@@ -119,3 +119,11 @@ Use the ID returned by OpenSTAAD when the surface was defined, including zero fo
 Use `AddNode` to let OpenSTAAD choose the node number from finite global coordinates. A positive ID is confirmed against the native inventory. Zero reports native success without a number, and -2004 reports rejection.
 
 `CreateMultipleNodes`, `CreateMultipleBeams` and `CreateMultiplePlates` each take a set with caller-assigned IDs. Validate coordinates or incidence for the complete batch, then submit it on the owning COM thread. The `nThreads` argument accepts 1 through 512 for source compatibility. Each nonempty batch dispatches once and verifies IDs afterward. The beam and plate methods also verify ordered incidence. A failed native operation or read-back can leave a partial change. Inspect the model before retrying, and save explicitly.
+
+## Edit node coordinates and groups
+
+`SetNodeCoordinate` takes a positive existing node ID and three finite global coordinates in the model's input length units. It verifies the coordinates after the edit. Save explicitly when you want to keep the change.
+
+Use `CreateGroupFrom` with one `EntityGroup` or a sequence. Set each `GroupName` and `EntityType` and supply the existing node, beam or plate IDs in `Entities`. The adapter checks all definitions before creating a batch and verifies each group's actual members. Check the active model after a failed write or read-back before retrying. [Bentley group creation example](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0115587).
+
+`GetGroupNames` returns a snapshot in native order for the requested `GroupType`, including solid, geometry and floor groups. [Bentley group discovery example](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0111344).

@@ -1798,5 +1798,73 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// wrapper.Geometry.CreateMultiplePlates(plates, nThreads: 1);
         /// </code></example>
         IOSGeometry CreateMultiplePlates(HashSet<Plate> plates, int nThreads);
+
+        /// <summary>Moves an existing analytical node to the supplied global coordinates.</summary>
+        /// <param name="id">Positive node number in the active model.</param>
+        /// <param name="x">Finite global X coordinate in native model length units.</param>
+        /// <param name="y">Finite global Y coordinate in native model length units.</param>
+        /// <param name="z">Finite global Z coordinate in native model length units.</param>
+        /// <returns>The current Geometry adapter after the requested coordinates are confirmed.</returns>
+        /// <remarks>Checks the node inventory before calling the native setter. Reads the coordinates back, allowing floating-point rounding from native unit conversions. Connected geometry follows the native edit. Call on the wrapper's owning COM thread. A failed read-back can follow an applied edit. Save is a separate operation.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The node number is nonpositive or a coordinate is nonfinite.</exception>
+        /// <exception cref="InvalidOperationException">The binding is stale, the node is absent, or native read-back could not confirm the coordinates.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Geometry binding is missing a required function.</exception>
+        /// <example><code>
+        /// wrapper.Geometry.SetNodeCoordinate(11, 2.0, 3.0, 4.0);
+        /// </code></example>
+        IOSGeometry SetNodeCoordinate(int id, double x, double y, double z);
+
+        /// <summary>Creates one named analytical node, beam or plate group.</summary>
+        /// <param name="entityGroup">Group name, entity family and the positive IDs of existing members in that family.</param>
+        /// <returns>The current Geometry adapter after native verification.</returns>
+        /// <remarks>The group must have a unique name. Dispatches one native CreateGroupEx call and verifies the group's name and complete membership. Name checks are case-insensitive and account for STAAD's optional leading underscore. Runs on the owning COM thread. A failed native write or read-back can leave earlier groups in the active model. Save is a separate operation.</remarks>
+        /// <exception cref="ArgumentNullException">A group definition or its containing sequence is null.</exception>
+        /// <exception cref="ArgumentException">A name or set of members is invalid, or the batch contains repeated names or exceeds the supported size.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The entity family is unsupported or a member ID is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, a name is already in use, a member is absent, or a native operation or its read-back fails.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Geometry binding is missing a required function.</exception>
+        /// <example><code>
+        /// var group = new StaadPro.Interop.Core.Entities.EntityGroup { GroupName = "_FloorNodes", EntityType = StaadPro.Interop.Core.Enums.EntityType.Nodes };
+        /// group.Entities.Add(11);
+        /// wrapper.Geometry.CreateGroupFrom(group);
+        /// </code></example>
+        IOSGeometry CreateGroupFrom(EntityGroup entityGroup);
+
+        /// <summary>Creates a sequence of named analytical node, beam or plate groups.</summary>
+        /// <param name="entityGroups">Sequence of at most 1,000,000 group definitions. Each definition supplies a unique name and a nonempty set of existing positive IDs in one entity family.</param>
+        /// <returns>The current Geometry adapter after native verification. An empty sequence returns the adapter without native dispatch.</returns>
+        /// <remarks>Captures all definitions once and checks every name and ID before the first write. Creates each group in sequence and verifies all memberships after dispatch. Name checks are case-insensitive and account for STAAD's optional leading underscore. Runs on the owning COM thread. A failed native write or read-back can leave earlier groups in the active model. Save is a separate operation.</remarks>
+        /// <exception cref="ArgumentNullException">A group definition or its containing sequence is null.</exception>
+        /// <exception cref="ArgumentException">A name or set of members is invalid, or the batch contains repeated names or exceeds the supported size.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The entity family is unsupported or a member ID is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, a name is already in use, a member is absent, or a native operation or its read-back fails.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Geometry binding is missing a required function.</exception>
+        /// <example><code>
+        /// var group = new StaadPro.Interop.Core.Entities.EntityGroup { GroupName = "_FloorNodes", EntityType = StaadPro.Interop.Core.Enums.EntityType.Nodes };
+        /// group.Entities.Add(11);
+        /// wrapper.Geometry.CreateGroupFrom(new[] { group });
+        /// </code></example>
+        IOSGeometry CreateGroupFrom(IEnumerable<EntityGroup> entityGroups);
+
+        /// <summary>Returns the names of groups in one native group family.</summary>
+        /// <param name="groupType">A defined group family, including nodes, beams, plates, solids, mixed geometry or floor beams.</param>
+        /// <returns>An owned read-only sequence of names in native order. A zero group count returns an empty sequence.</returns>
+        /// <remarks>Uses the native family count to size the array, checks the list status and count, and preserves the returned spelling. Enumerating the result makes no native calls. Acquire and call the Geometry adapter on its owning COM thread.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The group family is undefined.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, native retrieval fails, or the count, list or name data is malformed or inconsistent.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Geometry binding is missing a required function.</exception>
+        /// <example><code>
+        /// foreach (string name in wrapper.Geometry.GetGroupNames(StaadPro.Interop.Core.Enums.GroupType.Beams))
+        ///     System.Console.WriteLine(name);
+        /// </code></example>
+        IEnumerable<string> GetGroupNames(GroupType groupType);
     }
 }

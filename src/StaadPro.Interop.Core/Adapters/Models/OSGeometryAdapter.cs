@@ -2261,6 +2261,127 @@ namespace StaadPro.Interop.Core.Adapters.Models
             return CreateElementBatch(ids, incidence, GeometryReader.Entity.Plates);
         }
 
+        /// <summary>Moves an existing analytical node to the supplied global coordinates.</summary>
+        /// <param name="id">Positive node number in the active model.</param>
+        /// <param name="x">Finite global X coordinate in native model length units.</param>
+        /// <param name="y">Finite global Y coordinate in native model length units.</param>
+        /// <param name="z">Finite global Z coordinate in native model length units.</param>
+        /// <returns>The current Geometry adapter after the requested coordinates are confirmed.</returns>
+        /// <remarks>Checks the node inventory before calling the native setter. Reads the coordinates back, allowing floating-point rounding from native unit conversions. Connected geometry follows the native edit. Call on the wrapper's owning COM thread. A failed read-back can follow an applied edit. Save is a separate operation.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The node number is nonpositive or a coordinate is nonfinite.</exception>
+        /// <exception cref="InvalidOperationException">The binding is stale, the node is absent, or native read-back could not confirm the coordinates.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Geometry binding is missing a required function.</exception>
+        /// <example><code>
+        /// wrapper.Geometry.SetNodeCoordinate(11, 2.0, 3.0, 4.0);
+        /// </code></example>
+        public IOSGeometry SetNodeCoordinate(int id, double x, double y, double z)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id);
+            if (!double.IsFinite(x)) throw new ArgumentOutOfRangeException(nameof(x));
+            if (!double.IsFinite(y)) throw new ArgumentOutOfRangeException(nameof(y));
+            if (!double.IsFinite(z)) throw new ArgumentOutOfRangeException(nameof(z));
+
+            return Wrapper.UseGeometryBinding<IOSGeometry>(this, wrapper =>
+            {
+                object geometry = wrapper.RawGeometry;
+                if (!GeometryReader.ReadIds(geometry, GeometryReader.Entity.Nodes).Contains(id))
+                    throw new InvalidOperationException($"Node {id} is absent from the active model.");
+
+                ((dynamic)geometry).SetNodeCoordinate(id, x, y, z);
+                Node actual = GeometryReader.ReadNode(geometry, id);
+                if (!SameCoordinate(x, actual.X) || !SameCoordinate(y, actual.Y) || !SameCoordinate(z, actual.Z))
+                    throw new InvalidOperationException($"OpenSTAAD reported different coordinates after setting node {id}.");
+                return this;
+            });
+        }
+
+        /// <summary>Creates one named analytical node, beam or plate group.</summary>
+        /// <param name="entityGroup">Group name, entity family and the positive IDs of existing members in that family.</param>
+        /// <returns>The current Geometry adapter after native verification.</returns>
+        /// <remarks>The group must have a unique name. Dispatches one native CreateGroupEx call and verifies the group's name and complete membership. Name checks are case-insensitive and account for STAAD's optional leading underscore. Runs on the owning COM thread. A failed native write or read-back can leave earlier groups in the active model. Save is a separate operation.</remarks>
+        /// <exception cref="ArgumentNullException">A group definition or its containing sequence is null.</exception>
+        /// <exception cref="ArgumentException">A name or set of members is invalid, or the batch contains repeated names or exceeds the supported size.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The entity family is unsupported or a member ID is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, a name is already in use, a member is absent, or a native operation or its read-back fails.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Geometry binding is missing a required function.</exception>
+        /// <example><code>
+        /// var group = new StaadPro.Interop.Core.Entities.EntityGroup { GroupName = "_FloorNodes", EntityType = StaadPro.Interop.Core.Enums.EntityType.Nodes };
+        /// group.Entities.Add(11);
+        /// wrapper.Geometry.CreateGroupFrom(group);
+        /// </code></example>
+        public IOSGeometry CreateGroupFrom(EntityGroup entityGroup)
+        {
+            var group = GeometryGroups.Capture(entityGroup, nameof(entityGroup));
+            return CreateGroups([group], nameof(entityGroup));
+        }
+
+        /// <summary>Creates a sequence of named analytical node, beam or plate groups.</summary>
+        /// <param name="entityGroups">Sequence of at most 1,000,000 group definitions. Each definition supplies a unique name and a nonempty set of existing positive IDs in one entity family.</param>
+        /// <returns>The current Geometry adapter after native verification. An empty sequence returns the adapter without native dispatch.</returns>
+        /// <remarks>Captures all definitions once and checks every name and ID before the first write. Creates each group in sequence and verifies all memberships after dispatch. Name checks are case-insensitive and account for STAAD's optional leading underscore. Runs on the owning COM thread. A failed native write or read-back can leave earlier groups in the active model. Save is a separate operation.</remarks>
+        /// <exception cref="ArgumentNullException">A group definition or its containing sequence is null.</exception>
+        /// <exception cref="ArgumentException">A name or set of members is invalid, or the batch contains repeated names or exceeds the supported size.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The entity family is unsupported or a member ID is nonpositive.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, a name is already in use, a member is absent, or a native operation or its read-back fails.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Geometry binding is missing a required function.</exception>
+        /// <example><code>
+        /// var group = new StaadPro.Interop.Core.Entities.EntityGroup { GroupName = "_FloorNodes", EntityType = StaadPro.Interop.Core.Enums.EntityType.Nodes };
+        /// group.Entities.Add(11);
+        /// wrapper.Geometry.CreateGroupFrom(new[] { group });
+        /// </code></example>
+        public IOSGeometry CreateGroupFrom(IEnumerable<EntityGroup> entityGroups)
+        {
+            ArgumentNullException.ThrowIfNull(entityGroups);
+            var groups = entityGroups.Take(GeometryReader.MaximumInventorySize + 1)
+                .Select(group => GeometryGroups.Capture(group, nameof(entityGroups))).ToArray();
+            if (groups.Length > GeometryReader.MaximumInventorySize)
+                throw new ArgumentException("The batch exceeds the supported group count.", nameof(entityGroups));
+            return CreateGroups(groups, nameof(entityGroups));
+        }
+
+        /// <summary>Returns the names of groups in one native group family.</summary>
+        /// <param name="groupType">A defined group family, including nodes, beams, plates, solids, mixed geometry or floor beams.</param>
+        /// <returns>An owned read-only sequence of names in native order. A zero group count returns an empty sequence.</returns>
+        /// <remarks>Uses the native family count to size the array, checks the list status and count, and preserves the returned spelling. Enumerating the result makes no native calls. Acquire and call the Geometry adapter on its owning COM thread.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The group family is undefined.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, native retrieval fails, or the count, list or name data is malformed or inconsistent.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Geometry binding is missing a required function.</exception>
+        /// <example><code>
+        /// foreach (string name in wrapper.Geometry.GetGroupNames(StaadPro.Interop.Core.Enums.GroupType.Beams))
+        ///     System.Console.WriteLine(name);
+        /// </code></example>
+        public IEnumerable<string> GetGroupNames(GroupType groupType)
+        {
+            if (!Enum.IsDefined(groupType))
+                throw new ArgumentOutOfRangeException(nameof(groupType));
+            return Wrapper.UseGeometryBinding(this, wrapper =>
+                Array.AsReadOnly(GeometryGroups.ReadNames((object)wrapper.RawGeometry, groupType)));
+        }
+
+        private IOSGeometry CreateGroups(GeometryGroups.Request[] groups, string parameter) =>
+            Wrapper.UseGeometryBinding<IOSGeometry>(this, wrapper =>
+            {
+                if (groups.Length != 0)
+                    GeometryGroups.Create((object)wrapper.RawGeometry, groups, parameter);
+                return this;
+            });
+
+        private static bool SameCoordinate(double expected, double actual)
+        {
+            // Allow rounding at the scale of the coordinates and keep zero exact.
+            const double relativeTolerance = 8 * 2.2204460492503131e-16;
+            return expected == actual || (expected != 0 && actual != 0 &&
+                Math.Abs(expected - actual) <= relativeTolerance * Math.Max(Math.Abs(expected), Math.Abs(actual)));
+        }
+
         private static void ValidateBatchInput<T>(HashSet<T> items, int nThreads, string parameterName)
         {
             ArgumentNullException.ThrowIfNull(items, parameterName);

@@ -243,12 +243,71 @@ public sealed class GeometrySelectedEntityNative
         return IncidenceStatus.TryGetValue(plateId, out object status) ? status : 0;
     }
 
+    public readonly Dictionary<string, (int Type, int[] Ids)> Groups = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<int, (double X, double Y, double Z)> movedNodes = new();
+    public bool RejectNodeMove { get; set; }
+    public int CreateGroupStatus { get; set; }
+    public bool OmitGroupNames { get; set; }
+    public bool CorruptGroupMembership { get; set; }
+
+    public void SetNodeCoordinate(int id, double x, double y, double z)
+    {
+        Note(nameof(SetNodeCoordinate));
+        if (!RejectNodeMove)
+            movedNodes[id] = (x, y, z);
+    }
+
+    public object GetGroupCount(int type)
+    {
+        Note(nameof(GetGroupCount));
+        return Groups.Values.Count(g => g.Type == type);
+    }
+
+    public object GetGroupNames(int type, ref object names)
+    {
+        Note(nameof(GetGroupNames));
+        if (!OmitGroupNames)
+        {
+            string[] found = Groups.Where(item => item.Value.Type == type).Select(item => item.Key).ToArray();
+            var array = Array.CreateInstance(typeof(string), new[] { found.Length }, new[] { 1 });
+            for (int i = 0; i < found.Length; i++)
+                array.SetValue(found[i], i + 1);
+            names = array;
+        }
+        return 0;
+    }
+
+    public object CreateGroupEx(int type, string name, int count, int[] ids)
+    {
+        Note(nameof(CreateGroupEx));
+        if (CreateGroupStatus != 0)
+            return CreateGroupStatus;
+        if (count != ids.Length)
+            return -100;
+        string key = (name.StartsWith('_') ? name : "_" + name).ToUpperInvariant();
+        Groups.Add(key, (type, ids.Reverse().ToArray()));
+        ids[0] = 0;
+        return 0;
+    }
+
+    public object GetGroupEntityCount(string name) => Groups[name].Ids.Length;
+
+    public object GetGroupEntities(string name, ref object ids)
+    {
+        var values = Groups[name].Ids.ToArray();
+        if (CorruptGroupMembership)
+            values[0] = int.MaxValue;
+        ids = values;
+        return values.Length;
+    }
+
     public void GetNodeCoordinates(int nodeId, ref object x, ref object y, ref object z)
     {
         Note("GetNodeCoordinates:" + nodeId);
-        x = (double)nodeId;
-        y = -0.5d;
-        if (nodeId != IncompleteNodeId) z = 3d;
+        var point = movedNodes.TryGetValue(nodeId, out var updated) ? updated : ((double)nodeId, -0.5d, 3d);
+        x = point.Item1;
+        y = point.Item2;
+        if (nodeId != IncompleteNodeId) z = point.Item3;
     }
 
     private object ReadCount(string operation, int[] ids)

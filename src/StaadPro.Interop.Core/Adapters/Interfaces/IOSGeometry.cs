@@ -1866,5 +1866,57 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         ///     System.Console.WriteLine(name);
         /// </code></example>
         IEnumerable<string> GetGroupNames(GroupType groupType);
+
+        /// <summary>Reads the highest node number reported by OpenSTAAD.</summary>
+        /// <returns>The positive maximum node ID, zero when native returns zero, or -1 for the documented native general-error result.</returns>
+        /// <remarks>This value is independent of node count, selection order and creation order. Numbering can contain gaps. Check for a positive value before using it as an ID. Calls the native function once on the wrapper's owning COM thread.</remarks>
+        /// <exception cref="InvalidOperationException">The binding is stale, or OpenSTAAD returns a non-integral value, a number outside Int32, or a negative code other than -1.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native Geometry operation is unavailable.</exception>
+        /// <example><code>
+        /// int last = wrapper.Geometry.GetLastNodeNo();
+        /// if (last &gt; 0) System.Console.WriteLine(last);
+        /// </code></example>
+        int GetLastNodeNo();
+
+        /// <summary>Reads the highest analytical beam member number reported by OpenSTAAD.</summary>
+        /// <returns>The positive maximum beam ID, zero when native returns zero, or -1 for the documented native general-error result.</returns>
+        /// <remarks>This value is independent of beam count, selection order and creation order. Numbering can contain gaps. Check for a positive value before using it as an ID. Calls the native function once on the wrapper's owning COM thread.</remarks>
+        /// <exception cref="InvalidOperationException">The binding is stale, or OpenSTAAD returns a non-integral value, a number outside Int32, or a negative code other than -1.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native Geometry operation is unavailable.</exception>
+        /// <example><code>
+        /// int last = wrapper.Geometry.GetLastBeamNo();
+        /// if (last &gt; 0) System.Console.WriteLine(last);
+        /// </code></example>
+        int GetLastBeamNo();
+
+        /// <summary>Reads the highest analytical plate number reported by OpenSTAAD.</summary>
+        /// <returns>The positive maximum plate ID, zero when native returns zero, or -1 for the documented native general-error result.</returns>
+        /// <remarks>This value is independent of plate count, selection order and creation order. Numbering can contain gaps. Check for a positive value before using it as an ID. Calls the native function once on the wrapper's owning COM thread.</remarks>
+        /// <exception cref="InvalidOperationException">The binding is stale, or OpenSTAAD returns a non-integral value, a number outside Int32, or a negative code other than -1.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native Geometry operation is unavailable.</exception>
+        /// <example><code>
+        /// int last = wrapper.Geometry.GetLastPlateNo();
+        /// if (last &gt; 0) System.Console.WriteLine(last);
+        /// </code></example>
+        int GetLastPlateNo();
+
+        /// <summary>Returns the node, beam and plate group names in the active model.</summary>
+        /// <returns>An owned read-only sequence. Node groups come first, followed by beam groups and then plate groups. Names retain native order within each family.</returns>
+        /// <remarks>Use GetGroupNames with a specific GroupType to read a solid, mixed geometry or floor family. Each included list uses qualified native count and name outputs. The combined snapshot is completed on the owning COM thread before the sequence is returned. External edits can occur between family reads.</remarks>
+        /// <exception cref="InvalidOperationException">The binding is stale or a native group count, status or name list is invalid or inconsistent.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native transport failed. The original exception propagates.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native Geometry operation is unavailable.</exception>
+        /// <example><code>
+        /// foreach (string name in wrapper.Geometry.GetAllGroupNames())
+        ///     System.Console.WriteLine(name);
+        /// </code></example>
+        IEnumerable<string> GetAllGroupNames();
     }
 }

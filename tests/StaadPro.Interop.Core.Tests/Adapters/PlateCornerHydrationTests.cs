@@ -122,6 +122,10 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public IOSGeometry CreateGroupFrom(EntityGroup entityGroup) => throw new NotSupportedException();
             public IOSGeometry CreateGroupFrom(IEnumerable<EntityGroup> entityGroups) => throw new NotSupportedException();
             public IEnumerable<string> GetGroupNames(StaadPro.Interop.Core.Enums.GroupType groupType) => throw new NotSupportedException();
+            public int GetLastNodeNo() => throw new NotSupportedException();
+            public int GetLastBeamNo() => throw new NotSupportedException();
+            public int GetLastPlateNo() => throw new NotSupportedException();
+            public IEnumerable<string> GetAllGroupNames() => throw new NotSupportedException();
             public bool RemoveParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();
             public bool AddParametricSurfaceToModel(int surfaceId) => throw new NotSupportedException();
             public bool CommitParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();

@@ -257,6 +257,29 @@ public sealed class GeometrySelectedEntityNative
             movedNodes[id] = (x, y, z);
     }
 
+    public object LastNodeId { get; set; } = 15;
+    public object LastBeamId { get; set; } = 44;
+    public object LastPlateId { get; set; } = 9;
+    public int? FailedGroupFamily { get; set; }
+
+    public object GetLastNodeNo()
+    {
+        Note(nameof(GetLastNodeNo));
+        return LastNodeId;
+    }
+
+    public object GetLastBeamNo()
+    {
+        Note(nameof(GetLastBeamNo));
+        return LastBeamId;
+    }
+
+    public object GetLastPlateNo()
+    {
+        Note(nameof(GetLastPlateNo));
+        return LastPlateId;
+    }
+
     public object GetGroupCount(int type)
     {
         Note(nameof(GetGroupCount));
@@ -266,6 +289,8 @@ public sealed class GeometrySelectedEntityNative
     public object GetGroupNames(int type, ref object names)
     {
         Note(nameof(GetGroupNames));
+        if (type == FailedGroupFamily)
+            return -107;
         if (!OmitGroupNames)
         {
             string[] found = Groups.Where(item => item.Value.Type == type).Select(item => item.Key).ToArray();

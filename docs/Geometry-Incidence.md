@@ -127,3 +127,9 @@ Use `AddNode` to let OpenSTAAD choose the node number from finite global coordin
 Use `CreateGroupFrom` with one `EntityGroup` or a sequence. Set each `GroupName` and `EntityType` and supply the existing node, beam or plate IDs in `Entities`. The adapter checks all definitions before creating a batch and verifies each group's actual members. Check the active model after a failed write or read-back before retrying. [Bentley group creation example](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0115587).
 
 `GetGroupNames` returns a snapshot in native order for the requested `GroupType`, including solid, geometry and floor groups. [Bentley group discovery example](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0111344).
+
+## Read the highest analytical IDs and group names
+
+`GetLastNodeNo`, `GetLastBeamNo` and `GetLastPlateNo` return the respective highest native IDs. A sparse model can have a highest ID greater than its entity count. Check for a positive ID before using it. The methods preserve zero and the native general-error code -1.
+
+`GetAllGroupNames` returns an owned snapshot of node, beam and plate group names in that order. Specify a `GroupType` with `GetGroupNames` for a solid, mixed geometry or floor group.

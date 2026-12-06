@@ -105,7 +105,8 @@ namespace StaadPro.Interop.Core.Tests.Services
                     "CreateAnnularParametricSurface", "CreateAnnularParametricSurface", "CreateSolidCircularParametricSurface", "CreateSolidCircularParametricSurface",
                     "CreateAnnularParametricSurface", "CreateNode", "CreateBeam", "CreatePlate",
                     "AddNode", "CreateMultipleNodes", "CreateMultipleBeams", "CreateMultiplePlates",
-                    "SetNodeCoordinate", "CreateGroupFrom", "CreateGroupFrom", "GetGroupNames" }));
+                    "SetNodeCoordinate", "CreateGroupFrom", "CreateGroupFrom", "GetGroupNames",
+                    "GetLastNodeNo", "GetLastBeamNo", "GetLastPlateNo", "GetAllGroupNames" }));
                 else Assert.That(operations, Is.Empty, contract.Name);
             }
         }

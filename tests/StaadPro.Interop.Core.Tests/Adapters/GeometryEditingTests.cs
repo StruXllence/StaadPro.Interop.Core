@@ -87,6 +87,59 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.GetGroupNames(GroupType.Floor));
         }
 
+        [Test]
+        public void LastNumbersKeepNativeIdentityAndDocumentedSentinels()
+        {
+            var native = new GeometrySelectedEntityNative { LastNodeId = 97, LastBeamId = (long)202, LastPlateId = (short)14 };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            Assert.That(wrapper.Geometry.GetLastNodeNo(), Is.EqualTo(97));
+            Assert.That(wrapper.Geometry.GetLastBeamNo(), Is.EqualTo(202));
+            Assert.That(wrapper.Geometry.GetLastPlateNo(), Is.EqualTo(14));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetLastNodeNo", "GetLastBeamNo", "GetLastPlateNo" }));
+
+            native.LastNodeId = 0;
+            native.LastPlateId = -1;
+            Assert.That(wrapper.Geometry.GetLastNodeNo(), Is.Zero);
+            Assert.That(wrapper.Geometry.GetLastPlateNo(), Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void LastNumberRejectsNonIntegerAndUndocumentedStatus()
+        {
+            var native = new GeometrySelectedEntityNative { LastNodeId = true, LastBeamId = -2, LastPlateId = (long)int.MaxValue + 1 };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.GetLastNodeNo());
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.GetLastBeamNo());
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.GetLastPlateNo());
+        }
+
+        [Test]
+        public void AllGroupNamesUseTheThreeAnalyticalFamiliesInOrder()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups.Add("_BEAM", (2, new[] { 42 }));
+            native.Groups.Add("_FLOOR", (6, new[] { 42 }));
+            native.Groups.Add("_PLATE", (3, new[] { 7 }));
+            native.Groups.Add("_NODES_B", (1, new[] { 11 }));
+            native.Groups.Add("_NODES_A", (1, new[] { 12 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            var names = wrapper.Geometry.GetAllGroupNames();
+            native.Groups.Clear();
+            Assert.That(names, Is.EqualTo(new[] { "_NODES_B", "_NODES_A", "_BEAM", "_PLATE" }));
+        }
+
+        [Test]
+        public void AllGroupNamesRejectFailureInAnyIncludedFamily()
+        {
+            var native = new GeometrySelectedEntityNative { FailedGroupFamily = 3 };
+            native.Groups.Add("_NODES", (1, new[] { 11 }));
+            native.Groups.Add("_PLATE", (3, new[] { 7 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.GetAllGroupNames());
+        }
+
         private static EntityGroup Group(string name, EntityType type, params int[] ids)
         {
             var group = new EntityGroup { GroupName = name, EntityType = type };

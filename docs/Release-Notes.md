@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261206.2 - 6 December 2026
+
+Added `GetLastNodeNo`, `GetLastBeamNo`, and `GetLastPlateNo` for the highest native analytical IDs. Added `GetAllGroupNames` for node, beam, and plate group inventories. [Geometry reads](Geometry-Incidence.md#read-the-highest-analytical-ids-and-group-names).
+
 ## 1.0.0-preview.20261206.1 - 6 December 2026
 
 Added `SetNodeCoordinate` with coordinate read-back, both `CreateGroupFrom` overloads with validation of group members, and `GetGroupNames` for all six native families. [Node and group editing](Geometry-Incidence.md#edit-node-coordinates-and-groups).

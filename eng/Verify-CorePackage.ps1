@@ -67,7 +67,7 @@ try {
     if (@($metadata.dependencies.group.dependency).Where({ $null -ne $_ }).Count -ne 0 -or @($metadata.frameworkReferences.group.frameworkReference).Where({ $null -ne $_ }).Count -ne 0) { throw 'Unexpected runtime dependency.' }
     foreach ($name in @('LICENSE','NOTICE.md','LICENSES/MIT-legacy.txt','TRADEMARKS.md','CITATION.cff','docs/Licensing.md','docs/Wrapper-Foundation.md','docs/Geometry-Inventories.md','docs/Geometry-Node-Selection.md','docs/Geometry-Beam-Plate-Selection.md','docs/Geometry-Incidence.md','docs/Geometry-Selected-Entities.md','docs/Root-Creation-Views-and-Shutdown.md','docs/Root-View-Changes-and-Optional-Operations.md','docs/Static-Check-Batches-and-Plate-Center-Stresses.md','docs/Member-Force-Queries.md','docs/Load-Case-Metadata.md','docs/Load-Definitions.md','docs/Buckling-Results.md','docs/Root-Metadata.md','docs/Root-Observations.md','docs/Root-Path-Helpers.md','docs/Root-Model-Lifecycle.md','docs/Root-Job-Information-and-Windows.md','docs/Root-Model-Coordination.md','docs/Root-Analysis.md','docs/Root-Model-Edits.md','docs/Root-Job-Analysis-and-Projects.md','docs/Installation.md','docs/Publishing.md','docs/Release-Notes.md','images/symbol-only-logo.png','images/symbol-only-logo-core.png','images/logo-with-text-core.png','images/logo-with-text-core-400.png')) { if ($null -eq $archive.GetEntry($name)) { throw "Missing entry: $name" } }
     if ((Read-Entry 'LICENSE') -notmatch 'Apache License' -or (Read-Entry 'LICENSES/MIT-legacy.txt') -notmatch 'MIT License') { throw 'Missing licensing terms.' }
-    if ($readme -notmatch 'Geometry provides 98 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
+    if ($readme -notmatch 'Geometry provides 102 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
     if (!$readme.StartsWith('![StaadPro.Interop.Core](https://raw.githubusercontent.com/StruXllence/StaadPro.Interop.Core/staadpro-interop-core/docs/images/logo-with-text-core-400.png)')) { throw 'Unexpected banner.' }
     foreach ($badge in @(
         'https://github.com/StruXllence/StaadPro.Interop.Core/actions/workflows/build-and-test.yml/badge.svg?branch=staadpro-interop-core',
@@ -117,7 +117,7 @@ try {
     $gatewayContract = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot.Capabilities']")
     $gatewayConcrete = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Models.OSRootAdapter.Capabilities']")
     if ($null -eq $gatewayContract -or $null -eq $gatewayConcrete -or $gatewayContract.InnerXml -cne $gatewayConcrete.InnerXml) { throw 'Mismatched capability gateway IntelliSense.' }
-    $domainCounts = @{ Geometry = 98; Load = 19; Output = 85 }
+    $domainCounts = @{ Geometry = 102; Load = 19; Output = 85 }
     foreach($domain in @('Geometry','Load','Output')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -185,6 +185,8 @@ try {
                 'GetLastBeamNo' = ''
                 'GetLastPlateNo' = ''
                 'GetAllGroupNames' = ''
+                'GetIdsOfEntitiesInGroup(System.String)' = 'groupName'
+                'GetIdsOfEntitiesInGroups(System.Collections.Generic.IEnumerable{System.String},System.Int32)' = 'groupNames,nThreads'
                 'RemoveParametricSurfaceMesh(System.Int32)' = 'surfaceId'
                 'AddParametricSurfaceToModel(System.Int32)' = 'surfaceId'
                 'CommitParametricSurfaceMesh(System.Int32)' = 'surfaceId'
@@ -217,6 +219,8 @@ try {
                 'GetAllEntitiesAsync``1(System.Int32)' = 'nThreads'
                 'GetEntities``1(System.Collections.Generic.IEnumerable{System.Int32},System.Int32)' = 'entitiesIds,nThreads'
                 'GetEntitiesAsync``1(System.Collections.Generic.IEnumerable{System.Int32},System.Int32)' = 'entitiesIds,nThreads'
+                'GetEntitiesInGroup``1(System.String,System.Int32)' = 'groupName,nThreads'
+                'GetEntitiesInGroup``1(System.String,System.Collections.Generic.HashSet{``0},System.Int32)' = 'groupName,allEntities,nThreads'
             }
             foreach ($signature in $genericGeometryParameters.Keys) {
                 $member = $documentation.SelectSingleNode("//member[@name='$prefix$signature']")
@@ -952,7 +956,8 @@ internal static class PackageSmoke
                     "CreateAnnularParametricSurface", "CreateNode", "CreateBeam", "CreatePlate",
                     "AddNode", "CreateMultipleNodes", "CreateMultipleBeams", "CreateMultiplePlates",
                     "SetNodeCoordinate", "CreateGroupFrom", "CreateGroupFrom", "GetGroupNames",
-                    "GetLastNodeNo", "GetLastBeamNo", "GetLastPlateNo", "GetAllGroupNames" };
+                    "GetLastNodeNo", "GetLastBeamNo", "GetLastPlateNo", "GetAllGroupNames",
+                    "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "GetEntitiesInGroup", "GetEntitiesInGroup" };
                 if (!methods.Select(m => m.Name).OrderBy(n => n).SequenceEqual(names.OrderBy(n => n)))
                     throw new Exception("Unexpected Geometry operations.");
                 foreach (var method in methods)
@@ -968,8 +973,11 @@ internal static class PackageSmoke
                     if (method.IsGenericMethod)
                     {
                         var generic = method.GetGenericArguments().Single();
+                        var constraint = method.Name == "GetEntitiesInGroup" && parameters.Length == 3
+                            ? System.Reflection.GenericParameterAttributes.None
+                            : System.Reflection.GenericParameterAttributes.ReferenceTypeConstraint;
                         if (generic.Name != "T" ||
-                            generic.GenericParameterAttributes != System.Reflection.GenericParameterAttributes.ReferenceTypeConstraint ||
+                            generic.GenericParameterAttributes != constraint ||
                             !generic.GetGenericParameterConstraints().SequenceEqual(new[] { typeof(StaadPro.Interop.Core.Common.IEntity) }))
                             throw new Exception("Unexpected Geometry generic constraint for " + method.Name);
 
@@ -993,6 +1001,9 @@ internal static class PackageSmoke
                                     new[] { "entitiesIds", "allNodes", "nThreads" }),
                             "GetEntitiesAsync" => Match(entityTask,
                                 new[] { typeof(IEnumerable<int>), typeof(int) }, new[] { "entitiesIds", "nThreads" }),
+                            "GetEntitiesInGroup" => Match(entitySet,
+                                new[] { typeof(string), typeof(int) }, new[] { "groupName", "nThreads" }) ||
+                                Match(entitySet, new[] { typeof(string), entitySet, typeof(int) }, new[] { "groupName", "allEntities", "nThreads" }),
                             _ => false
                         };
                         if (!genericMatch) throw new Exception("Unexpected Geometry generic signature for " + method.Name);
@@ -1059,6 +1070,8 @@ internal static class PackageSmoke
                         "GetGroupNames" => Match(typeof(IEnumerable<string>), new[] { typeof(GroupType) }, new[] { "groupType" }),
                         "GetLastNodeNo" or "GetLastBeamNo" or "GetLastPlateNo" => Match(typeof(int), Type.EmptyTypes, Array.Empty<string>()),
                         "GetAllGroupNames" => Match(typeof(IEnumerable<string>), Type.EmptyTypes, Array.Empty<string>()),
+                        "GetIdsOfEntitiesInGroup" => Match(typeof(IEnumerable<int>), new[] { typeof(string) }, new[] { "groupName" }),
+                        "GetIdsOfEntitiesInGroups" => Match(typeof(IEnumerable<int>), new[] { typeof(IEnumerable<string>), typeof(int) }, new[] { "groupNames", "nThreads" }),
                         "GetParametricSurfaceCount" => Match(typeof(int), Type.EmptyTypes, Array.Empty<string>()),
                         "RemoveParametricSurfaceMesh" => Match(typeof(bool), new[] { typeof(int) }, new[] { "surfaceId" }),
                         "AddParametricSurfaceToModel" => Match(typeof(bool), new[] { typeof(int) }, new[] { "surfaceId" }),

@@ -122,21 +122,47 @@ namespace StaadPro.Interop.Core.Services.Geometry
 
         private static string GroupKey(string name) => name.StartsWith('_') ? name : "_" + name;
 
+        internal static void ValidateName(string name, string parameter)
+        {
+            ArgumentNullException.ThrowIfNull(name, parameter);
+            if (name.Length == 0 || name.Any(ch => char.IsWhiteSpace(ch) || char.IsControl(ch)))
+                throw new ArgumentException("Supply a group name without whitespace or control characters.", parameter);
+        }
+
+        internal static string ReadFamilyName(object geometry, GroupType type, string name)
+        {
+            string key = GroupKey(name);
+            foreach (string candidate in ReadNames(geometry, type))
+                if (StringComparer.OrdinalIgnoreCase.Equals(GroupKey(candidate), key))
+                    return candidate;
+
+            throw new InvalidOperationException($"OpenSTAAD did not report group '{name}' in the {type} family.");
+        }
+
         private static void VerifyMembers(object geometry, string name, int[] requested)
+        {
+            if (!requested.ToHashSet().SetEquals(ReadMembers(geometry, name, requested.Length)))
+                throw new InvalidOperationException($"OpenSTAAD reported different members for group '{name}'.");
+        }
+
+        internal static int[] ReadMembers(object geometry, string name,
+            int maximumCount = GeometryReader.MaximumInventorySize)
         {
             dynamic native = geometry;
             int count = NativeValues.ReadInt32((object)native.GetGroupEntityCount(name), "group membership count");
-            if (count != requested.Length)
-                throw new InvalidOperationException($"OpenSTAAD reported a different membership count for group '{name}'.");
+            if (count < 0 || count > maximumCount)
+                throw new InvalidOperationException($"OpenSTAAD returned an unsupported membership count {count} for group '{name}'.");
+            if (count == 0)
+                return [];
 
             object values = new int[count];
             int written = NativeValues.ReadInt32((object)native.GetGroupEntities(name, ref values), "GetGroupEntities count");
-            if (written != count || NativeValues.ReadInt32((object)native.GetGroupEntityCount(name), "group membership count") != count)
-                throw new InvalidOperationException($"Group '{name}' membership could not be verified.");
+            if (written != count)
+                throw new InvalidOperationException($"OpenSTAAD returned {written} for {count} expected members in group '{name}'.");
+            if (NativeValues.ReadInt32((object)native.GetGroupEntityCount(name), "group membership count") != count)
+                throw new InvalidOperationException($"Group '{name}' membership count changed during the read.");
 
-            int[] ids = NativeValues.ReadPositiveInt32Ids(values, count, "Group member IDs");
-            if (!requested.ToHashSet().SetEquals(ids))
-                throw new InvalidOperationException($"OpenSTAAD reported different members for group '{name}'.");
+            return NativeValues.ReadPositiveInt32Ids(values, count, "Group member IDs");
         }
     }
 }

@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261207 - 7 December 2026
+
+Added `GetIdsOfEntitiesInGroup`, `GetIdsOfEntitiesInGroups`, and both `GetEntitiesInGroup<T>` overloads. Read ordered group member IDs, hydrate a typed group from the active model, or match its IDs against supplied entities. Geometry provides 102 operations with XML IntelliSense. [Group membership](Geometry-Incidence.md#read-group-members).
+
 ## 1.0.0-preview.20261206.2 - 6 December 2026
 
 Added `GetLastNodeNo`, `GetLastBeamNo`, and `GetLastPlateNo` for the highest native analytical IDs. Added `GetAllGroupNames` for node, beam, and plate group inventories. [Geometry reads](Geometry-Incidence.md#read-the-highest-analytical-ids-and-group-names).

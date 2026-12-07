@@ -315,14 +315,26 @@ public sealed class GeometrySelectedEntityNative
         return 0;
     }
 
-    public object GetGroupEntityCount(string name) => Groups[name].Ids.Length;
+    public int? GroupMemberStatus { get; set; }
+
+    public object GetGroupEntityCount(string name)
+    {
+        Note(nameof(GetGroupEntityCount));
+        return Groups.TryGetValue(name, out var group) ? group.Ids.Length : -1;
+    }
 
     public object GetGroupEntities(string name, ref object ids)
     {
+        Note(nameof(GetGroupEntities));
+        if (GroupMemberStatus.HasValue)
+            return GroupMemberStatus.Value;
         var values = Groups[name].Ids.ToArray();
         if (CorruptGroupMembership)
             values[0] = int.MaxValue;
-        ids = values;
+        var array = Array.CreateInstance(typeof(int), new[] { values.Length }, new[] { 1 });
+        for (int index = 0; index < values.Length; index++)
+            array.SetValue(values[index], index + 1);
+        ids = array;
         return values.Length;
     }
 

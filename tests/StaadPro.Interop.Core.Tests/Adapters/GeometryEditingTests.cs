@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using NUnit.Framework;
 using StaadPro.Interop.Core.Entities;
@@ -138,6 +139,66 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             native.Groups.Add("_PLATE", (3, new[] { 7 }));
             using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
             Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.GetAllGroupNames());
+        }
+
+        [Test]
+        public void ReadsGroupSnapshotsInNativeAndRequestedOrder()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups.Add("_A", (1, new[] { 13, 11 }));
+            native.Groups.Add("_B", (1, new[] { 11, 12 }));
+            native.Groups.Add("_EMPTY", (1, Array.Empty<int>()));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+
+            var single = geometry.GetIdsOfEntitiesInGroup("_A");
+            var combined = geometry.GetIdsOfEntitiesInGroups(new[] { "_B", "_EMPTY", "_A", "_B" }, 2);
+            native.Groups.Clear();
+            Assert.That(single, Is.EqualTo(new[] { 13, 11 }));
+            Assert.That(combined, Is.EqualTo(new[] { 11, 12, 13, 11, 11, 12 }));
+        }
+
+        [Test]
+        public void ValidatesGroupRequestsBeforeReadingAndRejectsMalformedOutputs()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups.Add("_A", (1, new[] { 11, 12 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+
+            Assert.Throws<ArgumentException>(() => geometry.GetIdsOfEntitiesInGroups(new[] { "_A", "" }, 1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => geometry.GetIdsOfEntitiesInGroups(new[] { "_A" }, 513));
+            Assert.That(geometry.GetIdsOfEntitiesInGroups(Array.Empty<string>(), 1), Is.Empty);
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => geometry.GetIdsOfEntitiesInGroup("_MISSING"));
+            native.GroupMemberStatus = -107;
+            Assert.Throws<InvalidOperationException>(() => geometry.GetIdsOfEntitiesInGroup("_A"));
+            native.GroupMemberStatus = null;
+            native.Groups["_A"] = (1, new[] { 11, 11 });
+            Assert.Throws<InvalidOperationException>(() => geometry.GetIdsOfEntitiesInGroup("_A"));
+        }
+
+        [Test]
+        public void HydratesOnlyTypedMembersAndKeepsSuppliedReferences()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups.Add("_GROUP", (1, new[] { 13, 11 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            var node = new Node { Id = 13 };
+            var supplied = new HashSet<Node> { node, new Node { Id = 12 } };
+            var fromSupplied = geometry.GetEntitiesInGroup("_GROUP", supplied, 1);
+            Assert.That(fromSupplied, Has.Count.EqualTo(1));
+            Assert.That(fromSupplied, Has.Member(node));
+            Assert.That(fromSupplied.Comparer, Is.SameAs(supplied.Comparer));
+            Assert.That(fromSupplied.TryGetValue(node, out var resolved) && ReferenceEquals(resolved, node), Is.True);
+            Assert.That(native.Calls, Has.No.Member("GetNodeCount"));
+
+            var loaded = geometry.GetEntitiesInGroup<Node>("group", 1);
+            Assert.That(loaded, Has.Count.EqualTo(2));
+            Assert.That(loaded, Has.Some.Matches<Node>(item => item.Id == 13 && item.X == 13));
+            Assert.That(native.Calls, Has.No.Member("GetNodeCoordinates:12"));
+            Assert.Throws<InvalidOperationException>(() => geometry.GetEntitiesInGroup<Beam>("_GROUP", 1));
         }
 
         private static EntityGroup Group(string name, EntityType type, params int[] ids)

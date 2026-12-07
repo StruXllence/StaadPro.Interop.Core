@@ -2437,6 +2437,155 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return value;
             });
 
+        /// <summary>Reads the native entity IDs assigned to one named group.</summary>
+        /// <param name="groupName">The exact group name supplied by OpenSTAAD, such as <c>_COLUMNS</c>.</param>
+        /// <returns>A detached, read-only sequence in native member order. An observed count of zero produces an empty sequence.</returns>
+        /// <remarks>
+        /// <para>OpenSTAAD reports numbers without their entity types. For a mixed group, interpret the IDs using the model's group definition. The method compares the count before and after filling the array.</para>
+        /// <para>Use the current Geometry adapter on its owning COM thread. Calls complete before the result is returned. Reacquire Geometry after refreshing the wrapper. External edits can occur during the read.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The name is null.</exception>
+        /// <exception cref="ArgumentException">The name is blank or contains whitespace or control characters.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, the native output is malformed, or the model changed during a checked read.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation fails. Its exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native signature is unavailable.</exception>
+        /// <example><code>
+        /// foreach (int id in wrapper.Geometry.GetIdsOfEntitiesInGroup("_COLUMNS"))
+        ///     Console.WriteLine(id);
+        /// </code></example>
+        public IEnumerable<int> GetIdsOfEntitiesInGroup(string groupName)
+        {
+            GeometryGroups.ValidateName(groupName, nameof(groupName));
+            return Wrapper.UseGeometryBinding(this, wrapper =>
+                Array.AsReadOnly(GeometryGroups.ReadMembers((object)wrapper.RawGeometry, groupName)));
+        }
+
+        /// <summary>Reads and concatenates the native entity IDs of the named groups.</summary>
+        /// <param name="groupNames">An ordered sequence of up to 1,000,000 exact native group names.</param>
+        /// <param name="nThreads">A compatibility value from 1 through 512. Native calls execute sequentially.</param>
+        /// <returns>A detached, read-only sequence in requested group order and native member order within each group. Repeated names and overlapping IDs retain their occurrences.</returns>
+        /// <remarks>
+        /// <para>Enumerates and validates the input once before reading any group. The combined result can contain up to 1,000,000 IDs. An empty name sequence requires no native reads.</para>
+        /// <para>Use the current Geometry adapter on its owning COM thread. Calls complete before the result is returned. Reacquire Geometry after refreshing the wrapper. External edits can occur during the read.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The sequence or an entry is null.</exception>
+        /// <exception cref="ArgumentException">A name is blank, contains whitespace or control characters, or the sequence exceeds the supported length.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, the native output is malformed, or the model changed during a checked read.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation fails. Its exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native signature is unavailable.</exception>
+        /// <example><code>
+        /// foreach (int id in wrapper.Geometry.GetIdsOfEntitiesInGroups(new[] { "_COLUMNS", "_GIRDERS" }, nThreads: 1))
+        ///     Console.WriteLine(id);
+        /// </code></example>
+        public IEnumerable<int> GetIdsOfEntitiesInGroups(IEnumerable<string> groupNames, int nThreads)
+        {
+            ValidateThreadCount(nThreads);
+            ArgumentNullException.ThrowIfNull(groupNames);
+            return Wrapper.UseGeometryBinding(this, wrapper =>
+            {
+                string[] names = groupNames.Take(GeometryReader.MaximumInventorySize + 1).ToArray();
+                if (names.Length > GeometryReader.MaximumInventorySize)
+                    throw new ArgumentException("Supply at most 1,000,000 group names.", nameof(groupNames));
+                foreach (string name in names)
+                    GeometryGroups.ValidateName(name, nameof(groupNames));
+
+                var ids = new List<int>();
+                foreach (string name in names)
+                    ids.AddRange(GeometryGroups.ReadMembers((object)wrapper.RawGeometry, name,
+                        GeometryReader.MaximumInventorySize - ids.Count));
+                return ids.AsReadOnly();
+            });
+        }
+
+        /// <summary>Hydrates entities from one node, beam or plate group in the active model.</summary>
+        /// <typeparam name="T">The exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
+        /// <param name="groupName">The name of a group in the requested analytical entity family.</param>
+        /// <param name="nThreads">A compatibility value from 1 through 512. Native calls execute sequentially.</param>
+        /// <returns>A fresh set of detached entities with coordinates in the native length unit. An empty group produces an empty set.</returns>
+        /// <remarks>
+        /// <para>Checks the group's family before interpreting its IDs. Group names are compared case-insensitively with an optional leading underscore. Hydrates only members present in the current analytical inventory. Beams and plates share incident node objects within the result. Keep IDs unchanged while objects belong to the set.</para>
+        /// <para>Use the current Geometry adapter on its owning COM thread. Calls complete before the result is returned. Reacquire Geometry after refreshing the wrapper. External edits can occur during the read.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The name is null.</exception>
+        /// <exception cref="ArgumentException">The name is blank or contains whitespace or control characters.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range.</exception>
+        /// <exception cref="NotSupportedException">The requested type is unsupported.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, the native output is malformed, or the model changed during a checked read.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation fails. Its exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native signature is unavailable.</exception>
+        /// <example><code>
+        /// foreach (var beam in wrapper.Geometry.GetEntitiesInGroup&lt;StaadPro.Interop.Core.Entities.Beam&gt;("_COLUMNS", nThreads: 1))
+        ///     Console.WriteLine(beam.StartNode.Id);
+        /// </code></example>
+        public HashSet<T> GetEntitiesInGroup<T>(string groupName, int nThreads) where T : class, IEntity
+        {
+            GeometryGroups.ValidateName(groupName, nameof(groupName));
+            ValidateThreadCount(nThreads);
+            var entity = GeometryReader.InventoryFor<T>();
+            var type = entity switch
+            {
+                GeometryReader.Entity.Nodes => GroupType.Nodes,
+                GeometryReader.Entity.Beams => GroupType.Beams,
+                GeometryReader.Entity.Plates => GroupType.Plates,
+                _ => throw new NotSupportedException()
+            };
+
+            return Wrapper.UseGeometryBinding(this, wrapper =>
+            {
+                object geometry = wrapper.RawGeometry;
+                string nativeName = GeometryGroups.ReadFamilyName(geometry, type, groupName);
+                int[] ids = GeometryGroups.ReadMembers(geometry, nativeName);
+                if (ids.Length == 0)
+                    return new HashSet<T>();
+
+                var available = GeometryReader.ReadIds(geometry, entity).ToHashSet();
+                return GeometryReader.ReadEntities<T>(geometry, entity, ids.Where(available.Contains).ToArray());
+            });
+        }
+
+        /// <summary>Matches one group's native IDs against caller-supplied entities.</summary>
+        /// <typeparam name="T">An entity type implementing <see cref="IEntity"/>.</typeparam>
+        /// <param name="groupName">The exact group name supplied by OpenSTAAD.</param>
+        /// <param name="allEntities">A non-null set of up to 1,000,000 entities from the group's model and entity family, with positive IDs.</param>
+        /// <param name="nThreads">A compatibility value from 1 through 512. Native calls execute sequentially.</param>
+        /// <returns>A new set with the supplied comparer and matching entity instances. IDs absent from the supplied set are omitted.</returns>
+        /// <remarks>
+        /// <para>Uses the supplied objects and reads only group membership from OpenSTAAD. Group membership supplies IDs without entity types. Ensure that the supplied objects belong to the intended family before matching, especially when different families reuse IDs.</para>
+        /// <para>Use the current Geometry adapter on its owning COM thread. Calls complete before the result is returned. Reacquire Geometry after refreshing the wrapper. External edits can occur during the read.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The name or set is null.</exception>
+        /// <exception cref="ArgumentException">The name is invalid, the set is too large, or an entity is null or has a nonpositive ID.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling context is invalid, the native output is malformed, or the model changed during a checked read.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation fails. Its exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native signature is unavailable.</exception>
+        /// <example><code>
+        /// var available = wrapper.Geometry.GetAllEntities&lt;StaadPro.Interop.Core.Entities.Beam&gt;(nThreads: 1);
+        /// foreach (var beam in wrapper.Geometry.GetEntitiesInGroup("_COLUMNS", available, nThreads: 1))
+        ///     Console.WriteLine(beam.Id);
+        /// </code></example>
+        public HashSet<T> GetEntitiesInGroup<T>(string groupName, HashSet<T> allEntities, int nThreads)
+            where T : IEntity
+        {
+            GeometryGroups.ValidateName(groupName, nameof(groupName));
+            ArgumentNullException.ThrowIfNull(allEntities);
+            ValidateThreadCount(nThreads);
+            return Wrapper.UseGeometryBinding(this, wrapper =>
+            {
+                if (allEntities.Count > GeometryReader.MaximumInventorySize ||
+                    allEntities.Any(entity => entity is null || entity.Id <= 0))
+                    throw new ArgumentException("Supply up to 1,000,000 non-null entities with positive IDs.", nameof(allEntities));
+
+                var ids = GeometryGroups.ReadMembers((object)wrapper.RawGeometry, groupName).ToHashSet();
+                return new HashSet<T>(allEntities.Where(entity => ids.Contains(entity.Id)), allEntities.Comparer);
+            });
+        }
+
         private IOSGeometry CreateGroups(GeometryGroups.Request[] groups, string parameter) =>
             Wrapper.UseGeometryBinding<IOSGeometry>(this, wrapper =>
             {

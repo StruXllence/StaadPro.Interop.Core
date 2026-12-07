@@ -126,6 +126,11 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public int GetLastBeamNo() => throw new NotSupportedException();
             public int GetLastPlateNo() => throw new NotSupportedException();
             public IEnumerable<string> GetAllGroupNames() => throw new NotSupportedException();
+
+            public IEnumerable<int> GetIdsOfEntitiesInGroup(string groupName) => throw new NotSupportedException();
+            public IEnumerable<int> GetIdsOfEntitiesInGroups(IEnumerable<string> groupNames, int nThreads) => throw new NotSupportedException();
+            public HashSet<T> GetEntitiesInGroup<T>(string groupName, int nThreads) where T : class, IEntity => throw new NotSupportedException();
+            public HashSet<T> GetEntitiesInGroup<T>(string groupName, HashSet<T> allEntities, int nThreads) where T : IEntity => throw new NotSupportedException();
             public bool RemoveParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();
             public bool AddParametricSurfaceToModel(int surfaceId) => throw new NotSupportedException();
             public bool CommitParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();

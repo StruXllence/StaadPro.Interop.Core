@@ -133,3 +133,9 @@ Use `CreateGroupFrom` with one `EntityGroup` or a sequence. Set each `GroupName`
 `GetLastNodeNo`, `GetLastBeamNo` and `GetLastPlateNo` return the respective highest native IDs. A sparse model can have a highest ID greater than its entity count. Check for a positive ID before using it. The methods preserve zero and the native general-error code -1.
 
 `GetAllGroupNames` returns an owned snapshot of node, beam and plate group names in that order. Specify a `GroupType` with `GetGroupNames` for a solid, mixed geometry or floor group.
+
+## Read group members
+
+`GetIdsOfEntitiesInGroup` qualifies the native count and membership array and returns the IDs in native order. `GetIdsOfEntitiesInGroups` concatenates snapshots in the requested group order and retains IDs shared by multiple groups. Pass names as OpenSTAAD reports them. A group of mixed entity types supplies only IDs. [Bentley group membership example](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0112052).
+
+Call `GetEntitiesInGroup<Beam>("_COLUMNS", nThreads: 1)` to confirm the group belongs to the member family and hydrate its beams from the model. The typed query also supports `Node` and `Plate`. Use `GetEntitiesInGroup("_COLUMNS", allEntities, nThreads: 1)` to match by ID against an existing set with the correct family and keep its entity references. Both overloads finish their native work on the wrapper's owning thread. The thread-count parameter accepts 1 through 512 for compatibility.

@@ -67,7 +67,7 @@ try {
     if (@($metadata.dependencies.group.dependency).Where({ $null -ne $_ }).Count -ne 0 -or @($metadata.frameworkReferences.group.frameworkReference).Where({ $null -ne $_ }).Count -ne 0) { throw 'Unexpected runtime dependency.' }
     foreach ($name in @('LICENSE','NOTICE.md','LICENSES/MIT-legacy.txt','TRADEMARKS.md','CITATION.cff','docs/Licensing.md','docs/Wrapper-Foundation.md','docs/Geometry-Inventories.md','docs/Geometry-Node-Selection.md','docs/Geometry-Beam-Plate-Selection.md','docs/Geometry-Incidence.md','docs/Geometry-Selected-Entities.md','docs/Root-Creation-Views-and-Shutdown.md','docs/Root-View-Changes-and-Optional-Operations.md','docs/Static-Check-Batches-and-Plate-Center-Stresses.md','docs/Member-Force-Queries.md','docs/Load-Case-Metadata.md','docs/Load-Definitions.md','docs/Buckling-Results.md','docs/Root-Metadata.md','docs/Root-Observations.md','docs/Root-Path-Helpers.md','docs/Root-Model-Lifecycle.md','docs/Root-Job-Information-and-Windows.md','docs/Root-Model-Coordination.md','docs/Root-Analysis.md','docs/Root-Model-Edits.md','docs/Root-Job-Analysis-and-Projects.md','docs/Installation.md','docs/Publishing.md','docs/Release-Notes.md','images/symbol-only-logo.png','images/symbol-only-logo-core.png','images/logo-with-text-core.png','images/logo-with-text-core-400.png')) { if ($null -eq $archive.GetEntry($name)) { throw "Missing entry: $name" } }
     if ((Read-Entry 'LICENSE') -notmatch 'Apache License' -or (Read-Entry 'LICENSES/MIT-legacy.txt') -notmatch 'MIT License') { throw 'Missing licensing terms.' }
-    if ($readme -notmatch 'Geometry provides 102 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
+    if ($readme -notmatch 'Geometry provides 106 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
     if (!$readme.StartsWith('![StaadPro.Interop.Core](https://raw.githubusercontent.com/StruXllence/StaadPro.Interop.Core/staadpro-interop-core/docs/images/logo-with-text-core-400.png)')) { throw 'Unexpected banner.' }
     foreach ($badge in @(
         'https://github.com/StruXllence/StaadPro.Interop.Core/actions/workflows/build-and-test.yml/badge.svg?branch=staadpro-interop-core',
@@ -117,7 +117,7 @@ try {
     $gatewayContract = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot.Capabilities']")
     $gatewayConcrete = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Models.OSRootAdapter.Capabilities']")
     if ($null -eq $gatewayContract -or $null -eq $gatewayConcrete -or $gatewayContract.InnerXml -cne $gatewayConcrete.InnerXml) { throw 'Mismatched capability gateway IntelliSense.' }
-    $domainCounts = @{ Geometry = 102; Load = 19; Output = 85 }
+    $domainCounts = @{ Geometry = 106; Load = 19; Output = 85 }
     foreach($domain in @('Geometry','Load','Output')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -221,6 +221,10 @@ try {
                 'GetEntitiesAsync``1(System.Collections.Generic.IEnumerable{System.Int32},System.Int32)' = 'entitiesIds,nThreads'
                 'GetEntitiesInGroup``1(System.String,System.Int32)' = 'groupName,nThreads'
                 'GetEntitiesInGroup``1(System.String,System.Collections.Generic.HashSet{``0},System.Int32)' = 'groupName,allEntities,nThreads'
+                'GetEntitiesInGroups``1(System.Collections.Generic.IEnumerable{System.String},System.Int32)' = 'groupNames,nThreads'
+                'GetEntityGroups``1(System.Int32)' = 'nThreads'
+                'GetEntityGroups``1(System.Collections.Generic.HashSet{``0},System.Int32)' = 'allEntities,nThreads'
+                'GetEntityGroups``1(System.String,System.Int32)' = 'groupNameContaining,nThreads'
             }
             foreach ($signature in $genericGeometryParameters.Keys) {
                 $member = $documentation.SelectSingleNode("//member[@name='$prefix$signature']")
@@ -957,7 +961,8 @@ internal static class PackageSmoke
                     "AddNode", "CreateMultipleNodes", "CreateMultipleBeams", "CreateMultiplePlates",
                     "SetNodeCoordinate", "CreateGroupFrom", "CreateGroupFrom", "GetGroupNames",
                     "GetLastNodeNo", "GetLastBeamNo", "GetLastPlateNo", "GetAllGroupNames",
-                    "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "GetEntitiesInGroup", "GetEntitiesInGroup" };
+                    "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "GetEntitiesInGroup", "GetEntitiesInGroup",
+                    "GetEntitiesInGroups", "GetEntityGroups", "GetEntityGroups", "GetEntityGroups" };
                 if (!methods.Select(m => m.Name).OrderBy(n => n).SequenceEqual(names.OrderBy(n => n)))
                     throw new Exception("Unexpected Geometry operations.");
                 foreach (var method in methods)
@@ -973,7 +978,10 @@ internal static class PackageSmoke
                     if (method.IsGenericMethod)
                     {
                         var generic = method.GetGenericArguments().Single();
-                        var constraint = method.Name == "GetEntitiesInGroup" && parameters.Length == 3
+                        var entitySet = typeof(HashSet<>).MakeGenericType(generic);
+                        bool supplied = (method.Name == "GetEntitiesInGroup" && parameters.Length == 3) ||
+                            (method.Name == "GetEntityGroups" && parameterTypes.FirstOrDefault() == entitySet);
+                        var constraint = supplied
                             ? System.Reflection.GenericParameterAttributes.None
                             : System.Reflection.GenericParameterAttributes.ReferenceTypeConstraint;
                         if (generic.Name != "T" ||
@@ -981,7 +989,7 @@ internal static class PackageSmoke
                             !generic.GetGenericParameterConstraints().SequenceEqual(new[] { typeof(StaadPro.Interop.Core.Common.IEntity) }))
                             throw new Exception("Unexpected Geometry generic constraint for " + method.Name);
 
-                        var entitySet = typeof(HashSet<>).MakeGenericType(generic);
+                        var groupSet = typeof(HashSet<>).MakeGenericType(typeof(EntityGroup<>).MakeGenericType(generic));
                         var entityTask = typeof(System.Threading.Tasks.Task<>).MakeGenericType(entitySet);
                         bool genericMatch = method.Name switch
                         {
@@ -1004,6 +1012,11 @@ internal static class PackageSmoke
                             "GetEntitiesInGroup" => Match(entitySet,
                                 new[] { typeof(string), typeof(int) }, new[] { "groupName", "nThreads" }) ||
                                 Match(entitySet, new[] { typeof(string), entitySet, typeof(int) }, new[] { "groupName", "allEntities", "nThreads" }),
+                            "GetEntitiesInGroups" => Match(entitySet,
+                                new[] { typeof(IEnumerable<string>), typeof(int) }, new[] { "groupNames", "nThreads" }),
+                            "GetEntityGroups" => Match(groupSet, new[] { typeof(int) }, new[] { "nThreads" }) ||
+                                Match(groupSet, new[] { entitySet, typeof(int) }, new[] { "allEntities", "nThreads" }) ||
+                                Match(typeof(HashSet<EntityGroup>), new[] { typeof(string), typeof(int) }, new[] { "groupNameContaining", "nThreads" }),
                             _ => false
                         };
                         if (!genericMatch) throw new Exception("Unexpected Geometry generic signature for " + method.Name);

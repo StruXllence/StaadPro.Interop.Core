@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261208 - 8 December 2026
+
+Added `GetEntitiesInGroups<T>` for the union of named groups and three `GetEntityGroups<T>` overloads. Read a family's groups with detached objects, match against supplied objects, or get IDs for groups whose names contain the requested text. Geometry provides 106 operations with XML IntelliSense. [Group inventories](Geometry-Incidence.md#read-typed-group-inventories).
+
 ## 1.0.0-preview.20261207 - 7 December 2026
 
 Added `GetIdsOfEntitiesInGroup`, `GetIdsOfEntitiesInGroups`, and both `GetEntitiesInGroup<T>` overloads. Read ordered group member IDs, hydrate a typed group from the active model, or match its IDs against supplied entities. Geometry provides 102 operations with XML IntelliSense. [Group membership](Geometry-Incidence.md#read-group-members).

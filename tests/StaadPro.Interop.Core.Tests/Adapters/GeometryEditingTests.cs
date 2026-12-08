@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using NUnit.Framework;
 using StaadPro.Interop.Core.Entities;
@@ -199,6 +200,78 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.That(loaded, Has.Some.Matches<Node>(item => item.Id == 13 && item.X == 13));
             Assert.That(native.Calls, Has.No.Member("GetNodeCoordinates:12"));
             Assert.Throws<InvalidOperationException>(() => geometry.GetEntitiesInGroup<Beam>("_GROUP", 1));
+        }
+
+        [Test]
+        public void UnionsNamedGroupsAndHydratesRepeatedIdsOnlyOnce()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups.Add("_FIRST", (1, new[] { 11, 12 }));
+            native.Groups.Add("_SECOND", (1, new[] { 12, 13 }));
+            native.Groups.Add("_PLATES", (3, new[] { 7 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            Assert.Throws<InvalidOperationException>(() =>
+                wrapper.Geometry.GetEntitiesInGroups<Node>(new[] { "_FIRST", "_PLATES" }, 1));
+            Assert.That(native.Calls, Has.No.Member("GetGroupEntities"));
+            var nodes = wrapper.Geometry.GetEntitiesInGroups<Node>(new[] { "first", "_SECOND", "_FIRST" }, 2);
+            Assert.That(nodes.Select(node => node.Id), Is.EquivalentTo(new[] { 11, 12, 13 }));
+            Assert.That(native.Calls.Count(call => call == "GetNodeCoordinates:12"), Is.EqualTo(1));
+            Assert.That(native.Calls.Count(call => call == "GetGroupEntities"), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void FamilyGroupsShareHydratedNodesAndKeepTheirEmptyGroups()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups.Add("_FIRST", (1, new[] { 11, 12 }));
+            native.Groups.Add("_SECOND", (1, new[] { 12, 13 }));
+            native.Groups.Add("_EMPTY", (1, Array.Empty<int>()));
+            native.Groups.Add("_BEAMS", (2, new[] { 42 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            var groups = wrapper.Geometry.GetEntityGroups<Node>(1).ToDictionary(g => g.GroupName);
+            Assert.That(groups.Keys, Is.EquivalentTo(new[] { "_FIRST", "_SECOND", "_EMPTY" }));
+            Assert.That(groups["_EMPTY"].Entities, Is.Empty);
+            Assert.That(groups["_FIRST"].Entities.Single(node => node.Id == 12),
+                Is.SameAs(groups["_SECOND"].Entities.Single(node => node.Id == 12)));
+            Assert.That(groups["_FIRST"].EntityType, Is.EqualTo(EntityType.Nodes));
+            Assert.That(native.Calls.Count(call => call == "GetNodeCoordinates:12"), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void SuppliedFamilyGroupsUseProvidedReferencesAndNativeMembershipOnly()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups.Add("_HIT", (1, new[] { 12, 13 }));
+            native.Groups.Add("_EMPTY", (1, new[] { 15 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var node = new Node { Id = 13 };
+            var supply = new HashSet<Node>(ReferenceEqualityComparer.Instance) { node };
+
+            var groups = wrapper.Geometry.GetEntityGroups(supply, 1).ToDictionary(g => g.GroupName);
+            Assert.That(groups["_HIT"].Entities.Single(), Is.SameAs(node));
+            Assert.That(groups["_HIT"].Entities.Comparer, Is.SameAs(supply.Comparer));
+            Assert.That(groups["_EMPTY"].Entities, Is.Empty);
+            Assert.That(native.Calls, Has.No.Member("GetNodeCount"));
+            Assert.That(native.Calls, Has.No.Member("GetNodeCoordinates:13"));
+        }
+
+        [Test]
+        public void SubstringGroupsUseOrdinalNameMatchingAndReturnOnlyIds()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups.Add("_DECK_PRIMARY", (3, new[] { 7 }));
+            native.Groups.Add("_deck_second", (3, new[] { 8 }));
+            native.Groups.Add("_DECK_OTHER_FAMILY", (2, new[] { 42 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            var group = wrapper.Geometry.GetEntityGroups<Plate>("DECK", 1).Single();
+            Assert.That(group.GroupName, Is.EqualTo("_DECK_PRIMARY"));
+            Assert.That(group.Entities, Is.EquivalentTo(new[] { 7 }));
+            Assert.That(group.EntityType, Is.EqualTo(EntityType.Plates));
+            Assert.That(native.Calls, Has.No.Member("GetPlateIncidence:7"));
+            Assert.That(native.Calls.Count(call => call == "GetGroupEntities"), Is.EqualTo(1));
         }
 
         private static EntityGroup Group(string name, EntityType type, params int[] ids)

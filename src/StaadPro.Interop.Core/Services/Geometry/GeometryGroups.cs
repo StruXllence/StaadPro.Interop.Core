@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using StaadPro.Interop.Core.Common;
 using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Services.Interop;
@@ -120,7 +121,28 @@ namespace StaadPro.Interop.Core.Services.Geometry
             }
         }
 
-        private static string GroupKey(string name) => name.StartsWith('_') ? name : "_" + name;
+        internal static string GroupKey(string name) => name.StartsWith('_') ? name : "_" + name;
+
+        internal static Dictionary<string, int[]> ReadMemberships(object geometry, IEnumerable<string> names)
+        {
+            int remaining = GeometryReader.MaximumInventorySize;
+            var memberships = new Dictionary<string, int[]>(StringComparer.Ordinal);
+            foreach (string name in names)
+            {
+                int[] ids = ReadMembers(geometry, name, remaining);
+                memberships.Add(name, ids);
+                remaining -= ids.Length;
+            }
+            return memberships;
+        }
+
+        internal static HashSet<EntityGroup<T>> ProjectGroups<T>(Dictionary<string, int[]> groups,
+            ILookup<int, T> entities, IEqualityComparer<T> comparer) where T : IEntity =>
+            groups.Select(group => new EntityGroup<T>
+            {
+                GroupName = group.Key,
+                Entities = new HashSet<T>(group.Value.SelectMany(id => entities[id]), comparer)
+            }).ToHashSet();
 
         internal static void ValidateName(string name, string parameter)
         {

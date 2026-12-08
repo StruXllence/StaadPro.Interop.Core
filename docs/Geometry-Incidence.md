@@ -139,3 +139,11 @@ Use `CreateGroupFrom` with one `EntityGroup` or a sequence. Set each `GroupName`
 `GetIdsOfEntitiesInGroup` qualifies the native count and membership array and returns the IDs in native order. `GetIdsOfEntitiesInGroups` concatenates snapshots in the requested group order and retains IDs shared by multiple groups. Pass names as OpenSTAAD reports them. A group of mixed entity types supplies only IDs. [Bentley group membership example](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0112052).
 
 Call `GetEntitiesInGroup<Beam>("_COLUMNS", nThreads: 1)` to confirm the group belongs to the member family and hydrate its beams from the model. The typed query also supports `Node` and `Plate`. Use `GetEntitiesInGroup("_COLUMNS", allEntities, nThreads: 1)` to match by ID against an existing set with the correct family and keep its entity references. Both overloads finish their native work on the wrapper's owning thread. The thread-count parameter accepts 1 through 512 for compatibility.
+
+## Read typed group inventories
+
+Use `GetEntitiesInGroups<Beam>(groupNames, nThreads: 1)` to hydrate a union of named beam groups. Each name must belong to the selected family. Repeated names and overlapping IDs produce one object per entity ID.
+
+`GetEntityGroups<Node>(nThreads: 1)` returns one `EntityGroup<Node>` per native node group, including empty groups. An entity shared between groups is represented by the same detached object in the result. Pass a `HashSet<Node>` to the supplied-entity overload to keep its references and comparer. That overload requests only group names and membership.
+
+Use `GetEntityGroups<Plate>("DECK", nThreads: 1)` to return ID sets for plate group names containing the exact case-sensitive substring. It reads only matching groups and verifies the IDs against the plate inventory. An empty substring matches all groups in the selected family.

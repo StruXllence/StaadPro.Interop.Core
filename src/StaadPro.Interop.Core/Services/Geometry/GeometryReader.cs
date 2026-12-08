@@ -77,7 +77,7 @@ namespace StaadPro.Interop.Core.Services.Geometry
             return ids;
         }
 
-        private static int ReadCount(object geometry, Entity entity)
+        internal static int ReadCount(object geometry, Entity entity)
         {
             dynamic native = geometry;
             object value = entity switch

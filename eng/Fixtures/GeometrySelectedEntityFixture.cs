@@ -11,6 +11,7 @@ public sealed class GeometrySelectedEntityNative
     public int[] ModelNodeIds { get; set; } = [11, 12, 13, 14, 15];
     public int[] ModelBeamIds { get; set; } = [43, 42, 44];
     public int[] ModelPlateIds { get; set; } = [8, 7, 9];
+    public int[] SelectedNodeIds { get; set; } = [];
     public int[] SelectedBeamIds { get; set; } = [42, 43];
     public int[] SelectedPlateIds { get; set; } = [7, 8];
     public Dictionary<int, object[]> BeamIncidence { get; } = new()
@@ -219,9 +220,27 @@ public sealed class GeometrySelectedEntityNative
     public void GetPlateList(ref object ids) => WriteIds(nameof(GetPlateList), ref ids, ModelPlateIds);
 
     public object GetNoOfSelectedBeams() => ReadCount("GetNoOfSelectedBeams", SelectedBeamIds);
+    public object GetNoOfSelectedNodes() => ReadCount("GetNoOfSelectedNodes", SelectedNodeIds);
     public object GetNoOfSelectedPlates() => ReadCount("GetNoOfSelectedPlates", SelectedPlateIds);
     public void GetSelectedBeams(ref object ids, object sorted) => ReadList("GetSelectedBeams", ref ids, sorted, SelectedBeamIds);
     public void GetSelectedPlates(ref object ids, object sorted) => ReadList("GetSelectedPlates", ref ids, sorted, SelectedPlateIds);
+
+    public bool LeaveSelectionUnchanged { get; set; }
+
+    public void ClearNodeSelection()
+    {
+        Note(nameof(ClearNodeSelection));
+        if (!LeaveSelectionUnchanged)
+            SelectedNodeIds = [];
+    }
+
+    public int ClearMemberSelection()
+    {
+        Note(nameof(ClearMemberSelection));
+        if (!LeaveSelectionUnchanged)
+            SelectedBeamIds = [];
+        return 1;
+    }
 
     public object GetMemberIncidence(int beamId, ref object start, ref object end)
     {

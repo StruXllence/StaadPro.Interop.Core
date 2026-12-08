@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261208.3 - 8 December 2026
+
+Added `GetBeamsWithNoGroupAssignment` and `GetPlatesWithNoGroupAssignment` for analytical entities outside their own family groups. Added `ClearNodeSelection` and `ClearMemberSelection` with native selection-count verification. [Group and selection operations](Geometry-Incidence.md#find-ungrouped-entities-and-clear-selections).
+
 ## 1.0.0-preview.20261208.2 - 8 December 2026
 
 Added three `GetEntityGroupsAsync<T>` overloads for current-model groups, supplied-entity matching and name-filtered group IDs. Added `GetUniqueNodesFromPlateGroup` for the ordered, distinct corners of a plate group. [Group queries](Geometry-Incidence.md#group-inventory-tasks-and-plate-group-nodes).

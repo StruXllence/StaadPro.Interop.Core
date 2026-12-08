@@ -163,3 +163,9 @@ Use `GetEntitiesInGroupAsync<T>` for one group, with an optional supplied set to
 The three `GetEntityGroupsAsync` overloads return settled tasks. Choose the model overload for hydrated groups, the supplied-entity overload to retain caller-owned references, or the substring overload for analytical IDs. Each call finishes on the owning COM thread. Validation and native errors fault the task.
 
 `GetUniqueNodesFromPlateGroup` checks that the group contains plates and returns their distinct corners in first-seen plate and incidence order. It validates incidence before reading coordinates and reads each positive node ID once. A zero fourth ID is skipped. Coordinates use the native model length unit.
+
+## Find ungrouped entities and clear selections
+
+`GetBeamsWithNoGroupAssignment(nThreads: 1)` and `GetPlatesWithNoGroupAssignment(nThreads: 1)` subtract IDs from the corresponding beam-member or plate group family before hydrating the remaining entities. Floor groups and mixed geometry groups are outside these family checks. [Bentley group families](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0111344).
+
+`ClearNodeSelection()` and `ClearMemberSelection()` update the corresponding selection in the active model. Each command dispatches once and verifies that the count is zero. A verification error can occur after the selection changed. The returned Geometry adapter can be used to continue the operation chain.

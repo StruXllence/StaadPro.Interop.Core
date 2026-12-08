@@ -405,6 +405,67 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.That(native.Calls, Has.No.Member("GetNodeCoordinates:13"));
         }
 
+        [Test]
+        public void UngroupedReadsExcludeOnlyTheirOwnFamilyBeforeHydration()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups.Add("_BEAM_GROUP", (2, new[] { 42 }));
+            native.Groups.Add("_BEAM_OVERLAP", (2, new[] { 42 }));
+            native.Groups.Add("_FLOOR", (6, new[] { 43 }));
+            native.Groups.Add("_PLATE_GROUP", (3, new[] { 8 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            Assert.That(wrapper.Geometry.GetBeamsWithNoGroupAssignment(1).Select(beam => beam.Id),
+                Is.EquivalentTo(new[] { 43, 44 }));
+            Assert.That(wrapper.Geometry.GetPlatesWithNoGroupAssignment(1).Select(plate => plate.Id),
+                Is.EquivalentTo(new[] { 7, 9 }));
+            Assert.That(native.Calls, Has.No.Member("GetMemberIncidence:42"));
+            Assert.That(native.Calls, Has.No.Member("GetPlateIncidence:8"));
+        }
+
+        [Test]
+        public void UngroupedReadsRejectMalformedMembershipBeforeHydration()
+        {
+            var native = new GeometrySelectedEntityNative { GroupMemberStatus = -107 };
+            native.Groups.Add("_DECK", (3, new[] { 8 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Geometry.GetBeamsWithNoGroupAssignment(0));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.GetPlatesWithNoGroupAssignment(1));
+            Assert.That(native.Calls.Any(call => call.StartsWith("GetPlateIncidence:", StringComparison.Ordinal)), Is.False);
+        }
+
+        [Test]
+        public void ClearsNodeAndMemberSelectionsAcrossNativeReturnShapes()
+        {
+            var native = new GeometrySelectedEntityNative { SelectedNodeIds = [11, 12] };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+
+            Assert.That(geometry.ClearNodeSelection(), Is.SameAs(geometry));
+            Assert.That(native.SelectedNodeIds, Is.Empty);
+            Assert.That(native.SelectedBeamIds, Is.EqualTo(new[] { 42, 43 }));
+            Assert.That(geometry.ClearMemberSelection(), Is.SameAs(geometry));
+            Assert.That(native.SelectedBeamIds, Is.Empty);
+            Assert.That(native.Calls, Is.EqualTo(new[] {
+                "ClearNodeSelection", "GetNoOfSelectedNodes", "ClearMemberSelection", "GetNoOfSelectedBeams"
+            }));
+        }
+
+        [Test]
+        public void ClearsOnlyOnceWhenTheRemainingCountIsPositiveOrMalformed()
+        {
+            var native = new GeometrySelectedEntityNative { SelectedNodeIds = [11], LeaveSelectionUnchanged = true };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.ClearNodeSelection());
+            Assert.That(native.Calls, Is.EqualTo(new[] { "ClearNodeSelection", "GetNoOfSelectedNodes" }));
+
+            native.Calls.Clear();
+            native.CountReplies.Enqueue(false);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.ClearMemberSelection());
+            Assert.That(native.Calls, Is.EqualTo(new[] { "ClearMemberSelection", "GetNoOfSelectedBeams" }));
+        }
+
         private static EntityGroup Group(string name, EntityType type, params int[] ids)
         {
             var group = new EntityGroup { GroupName = name, EntityType = type };

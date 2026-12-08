@@ -2271,5 +2271,65 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         ///     Console.WriteLine($"{node.Id}: {node.X}, {node.Y}, {node.Z}");
         /// </code></example>
         IEnumerable<Node> GetUniqueNodesFromPlateGroup(string platesGroupName, int nThreads);
+
+        /// <summary>Hydrates the analytical beam members outside the model's beam-member group inventory.</summary>
+        /// <param name="nThreads">Compatibility value from 1 through 512. Native calls execute sequentially.</param>
+        /// <returns>A read-only snapshot of detached beams with their incident nodes. Empty models or entirely grouped inventories produce an empty snapshot.</returns>
+        /// <remarks>
+        /// <para>Subtracts IDs in the single-family beam-member groups from the analytical inventory before reading incidence. Overlapping group definitions contribute one exclusion per ID. Mixed geometry and floor groups are outside this family check.</para>
+        /// <para>Runs on the active Geometry adapter's owning COM thread. Incidence uses native corner or endpoint order and finite coordinates in model length units. Reacquire the adapter after a wrapper refresh. External edits can occur between native reads.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding, calling thread or qualified inventory is invalid, or an inventory changes during a checked read.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation fails. Its exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native route is unavailable.</exception>
+        /// <example><code>
+        /// foreach (var beam in wrapper.Geometry.GetBeamsWithNoGroupAssignment(nThreads: 1))
+        ///     Console.WriteLine(beam.Id);
+        /// </code></example>
+        IEnumerable<Beam> GetBeamsWithNoGroupAssignment(int nThreads);
+
+        /// <summary>Hydrates the analytical plates outside the model's plate group inventory.</summary>
+        /// <param name="nThreads">Compatibility value from 1 through 512. Native calls execute sequentially.</param>
+        /// <returns>A read-only snapshot of detached plates with their incident nodes. Empty models or entirely grouped inventories produce an empty snapshot.</returns>
+        /// <remarks>
+        /// <para>Subtracts IDs in the single-family plate groups from the analytical inventory before reading incidence. Overlapping group definitions contribute one exclusion per ID. Mixed geometry and floor groups are outside this family check.</para>
+        /// <para>Runs on the active Geometry adapter's owning COM thread. Incidence uses native corner or endpoint order and finite coordinates in model length units. Reacquire the adapter after a wrapper refresh. External edits can occur between native reads.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding, calling thread or qualified inventory is invalid, or an inventory changes during a checked read.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation fails. Its exception and HRESULT propagate.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native route is unavailable.</exception>
+        /// <example><code>
+        /// foreach (var plate in wrapper.Geometry.GetPlatesWithNoGroupAssignment(nThreads: 1))
+        ///     Console.WriteLine(plate.Id);
+        /// </code></example>
+        IEnumerable<Plate> GetPlatesWithNoGroupAssignment(int nThreads);
+
+        /// <summary>Clears the current node selection and verifies the reported selection count.</summary>
+        /// <returns>The same active Geometry adapter so another operation can be chained.</returns>
+        /// <remarks>Invokes the connected server's ClearNodeSelection through runtime dispatch and uses the node selection count to verify zero remaining items. This supports servers that return either no result or an integer. Runs on the owning COM thread. A failed verification can follow a selection change. Reacquire the adapter after a wrapper refresh.</remarks>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling thread is invalid, runtime dispatch fails, or the follow-up count cannot verify that the selection is empty. Dispatch failures retain their original cause.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The follow-up selection count call failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The required count route is unavailable.</exception>
+        /// <example><code>
+        /// wrapper.Geometry.ClearNodeSelection();
+        /// </code></example>
+        IOSGeometry ClearNodeSelection();
+
+        /// <summary>Clears the current analytical member selection and verifies the reported selection count.</summary>
+        /// <returns>The same active Geometry adapter so another operation can be chained.</returns>
+        /// <remarks>Invokes the connected server's ClearMemberSelection through runtime dispatch and uses the analytical member selection count to verify zero remaining items. This supports servers that return either no result or an integer. Runs on the owning COM thread. A failed verification can follow a selection change. Reacquire the adapter after a wrapper refresh.</remarks>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling thread is invalid, runtime dispatch fails, or the follow-up count cannot verify that the selection is empty. Dispatch failures retain their original cause.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The follow-up selection count call failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The required count route is unavailable.</exception>
+        /// <example><code>
+        /// wrapper.Geometry.ClearMemberSelection();
+        /// </code></example>
+        IOSGeometry ClearMemberSelection();
     }
 }

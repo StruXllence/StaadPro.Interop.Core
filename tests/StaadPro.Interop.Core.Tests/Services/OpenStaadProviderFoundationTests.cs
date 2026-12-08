@@ -108,7 +108,7 @@ namespace StaadPro.Interop.Core.Tests.Services
                     "SetNodeCoordinate", "CreateGroupFrom", "CreateGroupFrom", "GetGroupNames",
                     "GetLastNodeNo", "GetLastBeamNo", "GetLastPlateNo", "GetAllGroupNames",
                     "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "GetEntitiesInGroup", "GetEntitiesInGroup",
-                    "GetEntitiesInGroups", "GetEntityGroups", "GetEntityGroups", "GetEntityGroups" }));
+                    "GetEntitiesInGroups", "GetEntityGroups", "GetEntityGroups", "GetEntityGroups", "GetEntityGroupsStartingWith", "GetEntitiesInGroupAsync", "GetEntitiesInGroupAsync", "GetEntitiesInGroupsAsync" }));
                 else Assert.That(operations, Is.Empty, contract.Name);
             }
         }

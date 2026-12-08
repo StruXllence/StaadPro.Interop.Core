@@ -46,6 +46,35 @@ namespace StaadPro.Interop.Core.Models.Support
             return releases.Count == 0 ? node + " FIXED" : FormatLines(node + " FIXED BUT", releases);
         }
 
+        /// <summary>Builds the STAAD support declaration for the open state of a sliding support.</summary>
+        /// <param name="support">The node and its six ordinary global restraints. The chosen translation will be released in the command.</param>
+        /// <param name="slidingAxis">Global X, Y or Z translation to leave free of restraint.</param>
+        /// <returns>A command set for the same node containing only the SUPPORTS placement fragment. The support node is also the reaction node.</returns>
+        /// <remarks>Preserves the five other degrees and their stiffnesses. Removes any spring on the sliding translation. Use FormatLinearSupport to retain the supplied restraints exactly or BuildZeroClearanceSpring for a one-way spring. The open state has no contact stops, auxiliary entities, model edits or file writes.</remarks>
+        /// <exception cref="ArgumentNullException">The support is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The axis is undefined or a remaining spring field does not fit the STAAD command width.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Core.Enums.GlobalAxis.X;
+        /// var pin = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(17, axis);
+        /// var commands = StaadPro.Interop.Core.Models.Support.StaadInput.BuildOpen(pin, axis);
+        /// Console.WriteLine(commands.Sections[StaadPro.Interop.Core.Models.Support.StaadInput.SupportLines]);
+        /// </code></example>
+        public static StaadSupportCommands BuildOpen(SlotBaseRestraints support, GlobalAxis slidingAxis)
+        {
+            ArgumentNullException.ThrowIfNull(support);
+            if (slidingAxis != GlobalAxis.X && slidingAxis != GlobalAxis.Y && slidingAxis != GlobalAxis.Z)
+                throw new ArgumentOutOfRangeException(nameof(slidingAxis));
+
+            var open = support.Degrees[(int)slidingAxis].Kind == SlotDofKind.Released
+                ? support
+                : support.WithReleasedAxis(slidingAxis);
+            return new StaadSupportCommands(new Dictionary<string, string>(1, StringComparer.Ordinal)
+            {
+                [SupportLines] = FormatLinearSupport(open)
+            }, support.Node);
+        }
+
+
         /// <summary>Placement key for the ordinary support declaration below SUPPORTS.</summary>
         public const string SupportLines = "SUPPORT_LINES";
 

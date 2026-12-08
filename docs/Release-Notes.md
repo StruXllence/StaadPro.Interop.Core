@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.0.0-preview.20261208.1 - 8 December 2026
+
+Added GetEntityGroupsStartingWith and three task-based group readers for model and caller-supplied entities. Prefix filtering avoids reading unrelated memberships. Tasks complete on the owning COM thread. Added StaadInput.BuildOpen to prepare the open-state command for a sliding support while preserving the other restraints. [Group readers](Geometry-Incidence.md#filter-and-read-groups) and [sliding supports](Geometry-Incidence.md#open-state-sliding-supports).
+
+
 ## 1.0.0-preview.20261208 - 8 December 2026
 
 Added `GetEntitiesInGroups<T>` for the union of named groups and three `GetEntityGroups<T>` overloads. Read a family's groups with detached objects, match against supplied objects, or get IDs for groups whose names contain the requested text. Geometry provides 106 operations with XML IntelliSense. [Group inventories](Geometry-Incidence.md#read-typed-group-inventories).

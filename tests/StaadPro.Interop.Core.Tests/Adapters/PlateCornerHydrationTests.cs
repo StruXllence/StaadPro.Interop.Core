@@ -136,6 +136,10 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public HashSet<EntityGroup<T>> GetEntityGroups<T>(int nThreads) where T : class, IEntity => throw new NotSupportedException();
             public HashSet<EntityGroup<T>> GetEntityGroups<T>(HashSet<T> allEntities, int nThreads) where T : IEntity => throw new NotSupportedException();
             public HashSet<EntityGroup> GetEntityGroups<T>(string groupNameContaining, int nThreads) where T : class, IEntity => throw new NotSupportedException();
+            public HashSet<EntityGroup<T>> GetEntityGroupsStartingWith<T>(string groupNameStartsWith, int nThreads) where T : class, IEntity => throw new NotSupportedException();
+            public Task<HashSet<T>> GetEntitiesInGroupAsync<T>(string groupName, HashSet<T> allEntities, int nThreads) where T : IEntity => throw new NotSupportedException();
+            public Task<HashSet<T>> GetEntitiesInGroupAsync<T>(string groupName, int nThreads) where T : class, IEntity => throw new NotSupportedException();
+            public Task<HashSet<T>> GetEntitiesInGroupsAsync<T>(IEnumerable<string> groupNames, int nThreads) where T : class, IEntity => throw new NotSupportedException();
             public bool RemoveParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();
             public bool AddParametricSurfaceToModel(int surfaceId) => throw new NotSupportedException();
             public bool CommitParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();

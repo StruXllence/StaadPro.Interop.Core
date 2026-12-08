@@ -395,6 +395,20 @@ internal static class GeometrySelectedEntityFixture
         var native = new GeometrySelectedEntityNative();
         using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
         var geometry = wrapper.Geometry;
+        native.Groups["_PORT_A"] = (1, new[] { 11, 12 });
+        native.Groups["_PORT_B"] = (1, new[] { 12, 13 });
+        native.Groups["_OTHER"] = (1, new[] { 14 });
+        var prefixed = geometry.GetEntityGroupsStartingWith<Node>("_PORT", 1);
+        var groupTask = geometry.GetEntitiesInGroupsAsync<Node>(new[] { "_PORT_A", "_PORT_B" }, 1);
+        if (prefixed.Count != 2 || !groupTask.IsCompletedSuccessfully || groupTask.Result.Count != 3)
+            throw new InvalidOperationException("Installed prefix filtering or settled union changed.");
+        var axis = StaadPro.Interop.Core.Enums.GlobalAxis.X;
+        var openPin = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(17, axis);
+        var open = StaadPro.Interop.Core.Models.Support.StaadInput.BuildOpen(openPin, axis);
+        if (open.Sections.Count != 1 || open.Sections["SUPPORT_LINES"] != "17 FIXED BUT FX MX MY MZ")
+            throw new InvalidOperationException("Installed open-state support commands changed.");
+        native.Groups.Clear();
+        native.Calls.Clear();
 
         native.ZUpReply = -1;
         native.SurfaceCountReply = 4;

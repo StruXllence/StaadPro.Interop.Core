@@ -147,3 +147,13 @@ Use `GetEntitiesInGroups<Beam>(groupNames, nThreads: 1)` to hydrate a union of n
 `GetEntityGroups<Node>(nThreads: 1)` returns one `EntityGroup<Node>` per native node group, including empty groups. An entity shared between groups is represented by the same detached object in the result. Pass a `HashSet<Node>` to the supplied-entity overload to keep its references and comparer. That overload requests only group names and membership.
 
 Use `GetEntityGroups<Plate>("DECK", nThreads: 1)` to return ID sets for plate group names containing the exact case-sensitive substring. It reads only matching groups and verifies the IDs against the plate inventory. An empty substring matches all groups in the selected family.
+
+## Filter and read groups
+
+Use `GetEntityGroupsStartingWith<Node>("_FRAME", nThreads: 1)` to hydrate groups whose names start with the exact prefix. An empty prefix includes every node group. Use the substring overload of `GetEntityGroups` when you need group IDs instead of hydrated objects.
+
+Use `GetEntitiesInGroupAsync<T>` for one group, with an optional supplied set to retain your objects and comparer. Use `GetEntitiesInGroupsAsync<T>` for the union of several named groups. These return settled tasks after reading on the owning COM thread. Await the task to receive the result or the original exception.
+
+## Open-state sliding supports
+
+`StaadInput.BuildOpen(support, GlobalAxis.X)` emits a SUPPORTS fragment that leaves X translation free. It preserves the other five degrees and their spring values and creates no contact or auxiliary entities. Use `ApplyToTemplate` with the matching SUPPORT_LINES marker. Check model stability before analysis.

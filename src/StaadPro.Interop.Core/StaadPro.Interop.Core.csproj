@@ -11,13 +11,13 @@
     <PackageId>StaadPro.Interop.Core</PackageId>
     <Title>StaadPro.Interop.Core - OpenSTAAD C# API for STAAD.Pro (.NET 9)</Title>
     <Version>1.0.0</Version>
-    <ReleaseDocumentationVersion>1.0.0-preview.20261208</ReleaseDocumentationVersion>
+    <ReleaseDocumentationVersion>1.0.0-preview.20261208.1</ReleaseDocumentationVersion>
     <PackageVersion>$(ReleaseDocumentationVersion)</PackageVersion>
     <Authors>Srinivasa Rao Masanam</Authors>
     <Company>StruXllence</Company>
     <Copyright>Copyright (c) 2026 StruXllence</Copyright>
     <Description>C# OpenSTAAD wrapper for Bentley STAAD.Pro automation on Windows. Attach to a model, edit analytical geometry, read load cases, and query analysis results with typed APIs and XML IntelliSense. Ships a net9.0-windows library and is verified with .NET 10 Windows consumers.</Description>
-    <PackageReleaseNotes>Added typed multi-group hydration and three family group queries for model entities, supplied entities and name-filtered identifiers. Geometry provides 106 contracts with XML IntelliSense.</PackageReleaseNotes>
+    <PackageReleaseNotes>Added prefix-filtered typed group hydration and three owning-thread group tasks. Added open-state sliding support command preparation. Geometry provides 110 contracts with XML IntelliSense.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageTags>staad;staadpro;staad-pro;openstaad;openstaad-api;bentley;csharp;dotnet;dotnet-core;dotnet9;windows;com-interop;structural-engineering;structural-analysis;engineering-automation;session-management;model-metadata;intellisense;struxllence</PackageTags>
     <RepositoryType>git</RepositoryType>

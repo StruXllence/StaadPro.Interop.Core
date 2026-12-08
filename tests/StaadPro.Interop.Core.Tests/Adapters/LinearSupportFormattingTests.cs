@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using NUnit.Framework;
+using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models.Support;
 
 namespace StaadPro.Interop.Core.Tests.Adapters
@@ -42,5 +43,37 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             var oversized = new SlotBaseRestraints(17, big, default, default, default, default, default);
             Assert.Throws<ArgumentOutOfRangeException>(() => StaadInput.FormatLinearSupport(oversized));
         }
+
+        [TestCase(GlobalAxis.X, "FX", "KFY", "KFZ")]
+        [TestCase(GlobalAxis.Y, "FY", "KFX", "KFZ")]
+        [TestCase(GlobalAxis.Z, "FZ", "KFX", "KFY")]
+        [SetCulture("de-DE")]
+        public void OpenCommandsReleaseTheRequestedAxisAndKeepTheOtherSprings(GlobalAxis axis,
+            string release, string firstSpring, string secondSpring)
+        {
+            var spring = SlotDofRestraint.Spring(125.5);
+            var fixedDof = SlotDofRestraint.Fixed;
+            var support = new SlotBaseRestraints(17, spring, spring, spring, fixedDof, SlotDofRestraint.Released, fixedDof);
+            var result = StaadInput.BuildOpen(support, axis);
+
+            Assert.That(result.SupportNode, Is.EqualTo(17));
+            Assert.That(result.ReactionNode, Is.EqualTo(17));
+            Assert.That(result.AuxiliaryNode, Is.Null);
+            Assert.That(result.AuxiliaryMember, Is.Null);
+            Assert.That(result.Sections.Keys, Is.EqualTo(new[] { StaadInput.SupportLines }));
+            Assert.That(result.Sections[StaadInput.SupportLines],
+                Is.EqualTo($"17 FIXED BUT {release} MY {firstSpring} 125.5 {secondSpring} 125.5"));
+            Assert.That(support.Degrees[(int)axis].Kind, Is.EqualTo(SlotDofKind.Spring));
+        }
+
+        [Test]
+        public void OpenCommandsValidateNullAndInvalidAxis()
+        {
+            Assert.Throws<ArgumentNullException>(() => StaadInput.BuildOpen(null, GlobalAxis.X));
+            var pin = SlotBaseRestraints.GuidedPin(17, GlobalAxis.X);
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => StaadInput.BuildOpen(pin, (GlobalAxis)3)).ParamName,
+                Is.EqualTo("slidingAxis"));
+        }
+
     }
 }

@@ -274,6 +274,74 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.That(native.Calls.Count(call => call == "GetGroupEntities"), Is.EqualTo(1));
         }
 
+        [Test]
+        public void PrefixFiltersBeforeReadingMembershipAndIncludesEmptyGroups()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups.Add("_FRAME_A", (1, new[] { 11, 12 }));
+            native.Groups.Add("_FRAME_B", (1, new[] { 12 }));
+            native.Groups.Add("_FRAME_EMPTY", (1, Array.Empty<int>()));
+            native.Groups.Add("_frame_lower", (1, new[] { 13 }));
+            native.Groups.Add("_BASE_FRAME", (1, new[] { 13 }));
+            native.Groups.Add("_FRAME_BEAMS", (2, new[] { 42 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            var groups = wrapper.Geometry.GetEntityGroupsStartingWith<Node>("_FRAME", 1).ToDictionary(group => group.GroupName);
+            Assert.That(groups.Keys, Is.EquivalentTo(new[] { "_FRAME_A", "_FRAME_B", "_FRAME_EMPTY" }));
+            Assert.That(groups["_FRAME_EMPTY"].Entities, Is.Empty);
+            Assert.That(groups["_FRAME_A"].Entities.Single(node => node.Id == 12), Is.SameAs(groups["_FRAME_B"].Entities.Single()));
+            Assert.That(native.Calls.Count(call => call == "GetGroupEntities"), Is.EqualTo(2));
+            Assert.That(native.Calls, Has.No.Member("GetNodeCoordinates:13"));
+            Assert.That(wrapper.Geometry.GetEntityGroupsStartingWith<Node>("", 1), Has.Count.EqualTo(5));
+            Assert.Throws<ArgumentNullException>(() => wrapper.Geometry.GetEntityGroupsStartingWith<Node>(null, 1));
+        }
+
+        [Test]
+        public void GroupTasksKeepReferenceAndHydrationSemanticsOnTheOwningThread()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups.Add("_FIRST", (1, new[] { 11, 12 }));
+            native.Groups.Add("_SECOND", (1, new[] { 12, 13 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var node = new Node { Id = 12 };
+            var supplied = new HashSet<Node>(ReferenceEqualityComparer.Instance) { node };
+
+            var suppliedTask = wrapper.Geometry.GetEntitiesInGroupAsync("_FIRST", supplied, 1);
+            Assert.That(suppliedTask.IsCompletedSuccessfully, Is.True);
+            Assert.That(suppliedTask.Result.Single(), Is.SameAs(node));
+            Assert.That(suppliedTask.Result.Comparer, Is.SameAs(supplied.Comparer));
+            Assert.That(native.Calls, Has.No.Member("GetNodeCount"));
+
+            var first = wrapper.Geometry.GetEntitiesInGroupAsync<Node>("_FIRST", 1);
+            Assert.That(first.IsCompletedSuccessfully, Is.True);
+            Assert.That(first.Result.Select(item => item.Id), Is.EquivalentTo(new[] { 11, 12 }));
+            native.Calls.Clear();
+            var union = wrapper.Geometry.GetEntitiesInGroupsAsync<Node>(new[] { "_FIRST", "_SECOND", "_FIRST" }, 1);
+            Assert.That(union.IsCompletedSuccessfully, Is.True);
+            Assert.That(union.Result.Select(item => item.Id), Is.EquivalentTo(new[] { 11, 12, 13 }));
+            Assert.That(native.Calls.Count(call => call == "GetNodeCoordinates:12"), Is.EqualTo(1));
+            Assert.That(native.Threads, Is.All.EqualTo(Environment.CurrentManagedThreadId));
+        }
+
+        [Test]
+        public void GroupTaskFaultsRetainNativeErrorsAndDoNotQueueWorkerCalls()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups.Add("_FIRST", (1, new[] { 11 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var invalid = wrapper.Geometry.GetEntitiesInGroupsAsync<Node>(null, 1);
+            Assert.That(invalid.IsFaulted, Is.True);
+            Assert.Throws<ArgumentNullException>(() => invalid.GetAwaiter().GetResult());
+            Assert.That(native.Calls, Is.Empty);
+
+            var error = new System.Runtime.InteropServices.COMException("Disconnected", unchecked((int)0x80010108));
+            native.OnCall = _ => throw error;
+            var disconnected = wrapper.Geometry.GetEntitiesInGroupAsync<Node>("_FIRST", 1);
+            Assert.That(disconnected.IsFaulted, Is.True);
+            Assert.That(Assert.Throws<System.Runtime.InteropServices.COMException>(() => disconnected.GetAwaiter().GetResult()), Is.SameAs(error));
+        }
+
+
         private static EntityGroup Group(string name, EntityType type, params int[] ids)
         {
             var group = new EntityGroup { GroupName = name, EntityType = type };

@@ -2094,5 +2094,98 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         ///     Console.WriteLine($"{group.GroupName} has {group.Entities.Count} plates");
         /// </code></example>
         HashSet<EntityGroup> GetEntityGroups<T>(string groupNameContaining, int nThreads) where T : class, IEntity;
+
+        /// <summary>Reads and hydrates the groups whose native names start with the supplied prefix.</summary>
+        /// <typeparam name="T">Exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
+        /// <param name="groupNameStartsWith">Case-sensitive prefix matched ordinally against the name reported by OpenSTAAD, including its leading underscore. An empty prefix matches the entire analytical family.</param>
+        /// <param name="nThreads">Compatibility value from 1 through 512. COM calls execute sequentially.</param>
+        /// <returns>A new set with one named group for each match. Empty groups are included and groups sharing a member share that detached entity instance.</returns>
+        /// <remarks>
+        /// <para>Filters names before obtaining membership or hydrating entities. Use GetEntityGroups with a substring to read matching groups as analytical IDs instead. This method reads coordinates and incidence as needed for the requested entity family.</para>
+        /// <para>Runs on the wrapper's owning COM thread. Reacquire Geometry after refreshing the wrapper. External model edits can occur between reads.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">A required name or input collection is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range.</exception>
+        /// <exception cref="NotSupportedException">The entity type is unsupported.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper has been disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding, thread, or native inventory is invalid.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native route is unavailable.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native failure preserves the original exception and HRESULT.</exception>
+        /// <example><code>
+        /// var groups = wrapper.Geometry.GetEntityGroupsStartingWith&lt;StaadPro.Interop.Core.Entities.Node&gt;("_FRAME", nThreads: 1);
+        /// Console.WriteLine(groups.Count);
+        /// </code></example>
+        HashSet<EntityGroup<T>> GetEntityGroupsStartingWith<T>(string groupNameStartsWith, int nThreads) where T : class, IEntity;
+
+        /// <summary>Matches the members of a named group to a supplied entity set and returns a task.</summary>
+        /// <typeparam name="T">Exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
+        /// <param name="groupName">Existing group name in the selected analytical family.</param>
+        /// <param name="allEntities">Set of up to 1,000,000 non-null entities with positive IDs from the same model. Keep the IDs stable during the call.</param>
+        /// <param name="nThreads">Compatibility value from 1 through 512. COM calls execute sequentially.</param>
+        /// <returns>A settled task with a new set preserving the supplied comparer and the matching entity references. Validation and native errors fault the task.</returns>
+        /// <remarks>
+        /// <para>Use this overload when coordinates and incidence are already available. It matches by analytical ID and omits IDs absent from the supplied set. It neither reads model coordinates nor modifies supplied entities.</para>
+        /// <para>The native work finishes on the wrapper's owning COM thread before the task is returned. Calling this method can block. Reacquire Geometry after refreshing the wrapper. External model edits can occur between reads.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">A required name or input collection is null. The task faults.</exception>
+        /// <exception cref="ArgumentException">A name or input collection contains invalid data or exceeds the supported limits. The task faults.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range. The task faults.</exception>
+        /// <exception cref="NotSupportedException">The entity type is unsupported. The task faults.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper has been disposed. The task faults.</exception>
+        /// <exception cref="InvalidOperationException">The binding, thread, or native inventory is invalid. The task faults.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native route is unavailable. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native failure preserves the original exception and HRESULT. The task faults.</exception>
+        /// <example><code>
+        /// var beams = new System.Collections.Generic.HashSet&lt;StaadPro.Interop.Core.Entities.Beam&gt;();
+        /// var task = wrapper.Geometry.GetEntitiesInGroupAsync("_COLUMNS", beams, nThreads: 1);
+        /// Console.WriteLine(task.GetAwaiter().GetResult().Count);
+        /// </code></example>
+        Task<HashSet<T>> GetEntitiesInGroupAsync<T>(string groupName, HashSet<T> allEntities, int nThreads) where T : IEntity;
+
+        /// <summary>Reads and hydrates the members of one named analytical group and returns a task.</summary>
+        /// <typeparam name="T">Exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
+        /// <param name="groupName">Existing group name in the selected analytical family.</param>
+        /// <param name="nThreads">Compatibility value from 1 through 512. COM calls execute sequentially.</param>
+        /// <returns>A settled task with a new set of detached entities in the group. Validation and native errors fault the task.</returns>
+        /// <remarks>
+        /// <para>Use this overload to hydrate coordinates and incidence from the model. Choose the supplied-set overload to retain existing references and skip hydration. IDs outside the analytical family inventory are omitted.</para>
+        /// <para>The native work finishes on the wrapper's owning COM thread before the task is returned. Calling this method can block. Reacquire Geometry after refreshing the wrapper. External model edits can occur between reads.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">A required name or input collection is null. The task faults.</exception>
+        /// <exception cref="ArgumentException">A name or input collection contains invalid data or exceeds the supported limits. The task faults.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range. The task faults.</exception>
+        /// <exception cref="NotSupportedException">The entity type is unsupported. The task faults.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper has been disposed. The task faults.</exception>
+        /// <exception cref="InvalidOperationException">The binding, thread, or native inventory is invalid. The task faults.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native route is unavailable. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native failure preserves the original exception and HRESULT. The task faults.</exception>
+        /// <example><code>
+        /// var task = wrapper.Geometry.GetEntitiesInGroupAsync&lt;StaadPro.Interop.Core.Entities.Beam&gt;("_COLUMNS", nThreads: 1);
+        /// Console.WriteLine(task.GetAwaiter().GetResult().Count);
+        /// </code></example>
+        Task<HashSet<T>> GetEntitiesInGroupAsync<T>(string groupName, int nThreads) where T : class, IEntity;
+
+        /// <summary>Hydrates the union of the members of the named analytical groups and returns a task.</summary>
+        /// <typeparam name="T">Exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
+        /// <param name="groupNames">Names to enumerate once. Each name must belong to the requested family. Repeated names and overlapping IDs are unified.</param>
+        /// <param name="nThreads">Compatibility value from 1 through 512. COM calls execute sequentially.</param>
+        /// <returns>A settled task with one detached entity per matched analytical ID. An empty request yields an empty set. Validation and native errors fault the task.</returns>
+        /// <remarks>
+        /// <para>Use this form when the result should contain a single set across several groups. Use GetEntityGroups to retain separate named memberships. The same synchronous implementation verifies membership and hydrates each matching ID once.</para>
+        /// <para>The native work finishes on the wrapper's owning COM thread before the task is returned. Calling this method can block. Reacquire Geometry after refreshing the wrapper. External model edits can occur between reads.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">A required name or input collection is null. The task faults.</exception>
+        /// <exception cref="ArgumentException">A name or input collection contains invalid data or exceeds the supported limits. The task faults.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range. The task faults.</exception>
+        /// <exception cref="NotSupportedException">The entity type is unsupported. The task faults.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper has been disposed. The task faults.</exception>
+        /// <exception cref="InvalidOperationException">The binding, thread, or native inventory is invalid. The task faults.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native route is unavailable. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native failure preserves the original exception and HRESULT. The task faults.</exception>
+        /// <example><code>
+        /// var task = wrapper.Geometry.GetEntitiesInGroupsAsync&lt;StaadPro.Interop.Core.Entities.Node&gt;(new[] { "_FRAME", "_BASE" }, nThreads: 1);
+        /// Console.WriteLine(task.GetAwaiter().GetResult().Count);
+        /// </code></example>
+        Task<HashSet<T>> GetEntitiesInGroupsAsync<T>(IEnumerable<string> groupNames, int nThreads) where T : class, IEntity;
     }
 }

@@ -342,6 +342,69 @@ namespace StaadPro.Interop.Core.Tests.Adapters
         }
 
 
+        [Test]
+        public void FamilyTasksPreserveResultShapesAndRunOnTheOwningThread()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups.Add("_DECK_A", (3, new[] { 7, 8 }));
+            native.Groups.Add("_BASE", (3, new[] { 8 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var suppliedPlate = new Plate { Id = 8 };
+            var supplied = new HashSet<Plate>(ReferenceEqualityComparer.Instance) { suppliedPlate };
+
+            var mapped = wrapper.Geometry.GetEntityGroupsAsync(supplied, 1);
+            var ids = wrapper.Geometry.GetEntityGroupsAsync<Plate>("DECK", 1);
+            Assert.That(mapped.IsCompletedSuccessfully && ids.IsCompletedSuccessfully, Is.True);
+            Assert.That(mapped.Result, Has.Count.EqualTo(2));
+            Assert.That(mapped.Result.All(g => ReferenceEquals(g.Entities.Single(), suppliedPlate)), Is.True);
+            Assert.That(mapped.Result.All(g => ReferenceEquals(g.Entities.Comparer, supplied.Comparer)), Is.True);
+            Assert.That(ids.Result.Single().Entities, Is.EquivalentTo(new[] { 7, 8 }));
+            Assert.That(native.Calls, Has.No.Member("GetPlateIncidence:8"));
+
+            var hydrated = wrapper.Geometry.GetEntityGroupsAsync<Plate>(1);
+            Assert.That(hydrated.IsCompletedSuccessfully, Is.True);
+            Assert.That(hydrated.Result, Has.Count.EqualTo(2));
+            Assert.That(native.Calls.Count(call => call == "GetPlateIncidence:8"), Is.EqualTo(1));
+            Assert.That(native.Threads, Is.All.EqualTo(Environment.CurrentManagedThreadId));
+        }
+
+        [Test]
+        public void FamilyTasksFaultForInvalidArgumentsAndNativeStatus()
+        {
+            var native = new GeometrySelectedEntityNative { FailedGroupFamily = 3 };
+            native.Groups.Add("_DECK", (3, new[] { 7 }));
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            var invalid = wrapper.Geometry.GetEntityGroupsAsync<Plate>(groupNameContaining: null, nThreads: 1);
+            Assert.That(invalid.IsFaulted, Is.True);
+            Assert.Throws<ArgumentNullException>(() => invalid.GetAwaiter().GetResult());
+            Assert.That(native.Calls, Is.Empty);
+
+            var failed = wrapper.Geometry.GetEntityGroupsAsync<Plate>(1);
+            Assert.That(failed.IsFaulted, Is.True);
+            Assert.Throws<InvalidOperationException>(() => failed.GetAwaiter().GetResult());
+        }
+
+        [Test]
+        public void PlateGroupNodesUseFirstSeenCornerOrderAndLoadSharedNodesOnce()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups.Add("_DECK", (3, new[] { 8, 7 }));
+            native.PlateIncidence[8] = [13, 12, 14, 0];
+            native.PlateIncidence[7] = [12, 11, 14, 12];
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var nodes = wrapper.Geometry.GetUniqueNodesFromPlateGroup("deck", 1);
+
+            Assert.That(nodes.Select(node => node.Id), Is.EqualTo(new[] { 13, 12, 14, 11 }));
+            Assert.That(native.Calls.Count(call => call == "GetNodeCoordinates:12"), Is.EqualTo(1));
+            Assert.That(nodes.Single(node => node.Id == 11).X, Is.EqualTo(11));
+
+            native.Calls.Clear();
+            native.PlateIncidence[7] = [12, 11, 14];
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.GetUniqueNodesFromPlateGroup("_DECK", 1));
+            Assert.That(native.Calls, Has.No.Member("GetNodeCoordinates:13"));
+        }
+
         private static EntityGroup Group(string name, EntityType type, params int[] ids)
         {
             var group = new EntityGroup { GroupName = name, EntityType = type };

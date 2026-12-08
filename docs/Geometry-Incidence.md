@@ -157,3 +157,9 @@ Use `GetEntitiesInGroupAsync<T>` for one group, with an optional supplied set to
 ## Open-state sliding supports
 
 `StaadInput.BuildOpen(support, GlobalAxis.X)` emits a SUPPORTS fragment that leaves X translation free. It preserves the other five degrees and their spring values and creates no contact or auxiliary entities. Use `ApplyToTemplate` with the matching SUPPORT_LINES marker. Check model stability before analysis.
+
+## Group inventory tasks and plate group nodes
+
+The three `GetEntityGroupsAsync` overloads return settled tasks. Choose the model overload for hydrated groups, the supplied-entity overload to retain caller-owned references, or the substring overload for analytical IDs. Each call finishes on the owning COM thread. Validation and native errors fault the task.
+
+`GetUniqueNodesFromPlateGroup` checks that the group contains plates and returns their distinct corners in first-seen plate and incidence order. It validates incidence before reading coordinates and reads each positive node ID once. A zero fourth ID is skipped. Coordinates use the native model length unit.

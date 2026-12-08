@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261208.2 - 8 December 2026
+
+Added three `GetEntityGroupsAsync<T>` overloads for current-model groups, supplied-entity matching and name-filtered group IDs. Added `GetUniqueNodesFromPlateGroup` for the ordered, distinct corners of a plate group. [Group queries](Geometry-Incidence.md#group-inventory-tasks-and-plate-group-nodes).
+
 ## 1.0.0-preview.20261208.1 - 8 December 2026
 
 Added GetEntityGroupsStartingWith and three task-based group readers for model and caller-supplied entities. Prefix filtering avoids reading unrelated memberships. Tasks complete on the owning COM thread. Added StaadInput.BuildOpen to prepare the open-state command for a sliding support while preserving the other restraints. [Group readers](Geometry-Incidence.md#filter-and-read-groups) and [sliding supports](Geometry-Incidence.md#open-state-sliding-supports).

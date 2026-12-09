@@ -222,12 +222,36 @@ public sealed class GeometrySelectedEntityNative
     public void GetBeamList(ref object ids) => WriteIds(nameof(GetBeamList), ref ids, ModelBeamIds);
     public void GetPlateList(ref object ids) => WriteIds(nameof(GetPlateList), ref ids, ModelPlateIds);
 
+    public object SelectionReply { get; set; } = true;
+    public bool ApplySelection { get; set; } = true;
+    public int[] LastSelectionPacket { get; private set; }
+
+    public object SelectMultipleNodes(int[] ids) =>
+        Select(nameof(SelectMultipleNodes), ids, () => SelectedNodeIds = SelectedNodeIds.Union(ids).ToArray());
+
+    public object SelectMultipleBeams(int[] ids) =>
+        Select(nameof(SelectMultipleBeams), ids, () => SelectedBeamIds = SelectedBeamIds.Union(ids).ToArray());
+
+    public object SelectMultiplePlates(int[] ids) =>
+        Select(nameof(SelectMultiplePlates), ids, () => SelectedPlateIds = SelectedPlateIds.Union(ids).ToArray());
+
+    private object Select(string method, int[] ids, Action apply)
+    {
+        Note(method);
+        LastSelectionPacket = ids;
+        if (ApplySelection && (SelectionReply is true or 1 or -1))
+            apply();
+        return SelectionReply;
+    }
+
+
     public object GetNoOfSelectedBeams() => ReadCount("GetNoOfSelectedBeams", SelectedBeamIds);
     public object GetNoOfSelectedNodes() => ReadCount("GetNoOfSelectedNodes", SelectedNodeIds);
     public object GetNoOfSelectedPlates() => ReadCount("GetNoOfSelectedPlates", SelectedPlateIds);
     public object GetNoOfSelectedSolids() => ReadCount(nameof(GetNoOfSelectedSolids), SelectedSolidsIds);
     public object GetNoOfSelectedPhysicalMembers() => ReadCount(nameof(GetNoOfSelectedPhysicalMembers), SelectedPhysicalMembersIds);
     public object GetNoOfSelectedSurfaces() => ReadCount(nameof(GetNoOfSelectedSurfaces), SelectedSurfacesIds);
+    public void GetSelectedNodes(ref object ids, object sorted) => ReadList("GetSelectedNodes", ref ids, sorted, SelectedNodeIds);
     public void GetSelectedBeams(ref object ids, object sorted) => ReadList("GetSelectedBeams", ref ids, sorted, SelectedBeamIds);
     public void GetSelectedPlates(ref object ids, object sorted) => ReadList("GetSelectedPlates", ref ids, sorted, SelectedPlateIds);
 
@@ -632,5 +656,8 @@ internal static class GeometrySelectedEntityFixture
         if (released.Degrees[1].Kind != StaadPro.Interop.Core.Models.Support.SlotDofKind.Released ||
             pin.Degrees[1].Kind != StaadPro.Interop.Core.Models.Support.SlotDofKind.Fixed)
             throw new InvalidOperationException("Installed restraint copy changed the source or selected axis.");
+        if (!geometry.AnyItemsSelected() || !geometry.SelectMultipleNodes(new[] { 14 }) ||
+            !geometry.SelectMultipleBeams(new[] { 44 }) || !geometry.SelectMultiplePlates(new[] { 9 }))
+            throw new InvalidOperationException("Installed selection commands did not qualify the selected IDs.");
     }
 }

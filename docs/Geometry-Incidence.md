@@ -171,3 +171,11 @@ The three `GetEntityGroupsAsync` overloads return settled tasks. Choose the mode
 `ClearNodeSelection()` and `ClearMemberSelection()` update the corresponding selection in the active model. Each command dispatches once and verifies that the count is zero. A verification error can occur after the selection changed. The returned Geometry adapter can be used to continue the operation chain.
 
 `ClearPlateSelection()`, `ClearSolidSelection()`, `ClearPhysicalMemberSelection()` and `ClearSurfaceSelection()` use the same verification for their corresponding selection families. Each uses the connected server's command and counts that family immediately afterward.
+
+## Check and populate selection
+
+`AnyItemsSelected` checks six count queries and returns as soon as a family is selected. Use `SelectMultipleNodes`, `SelectMultipleBeams` or `SelectMultiplePlates` with positive analytical IDs to select that family. An empty request succeeds without dispatch. A successful native acknowledgement is checked against the selected IDs. These commands use the owning COM thread. Inspect the active selection before retrying a rejected command or failed read-back.
+
+## Check a solved sliding-support state
+
+`SlotAnalysis.CheckState` uses signed displacement and support reaction on the structure along the sliding axis. Use tolerances in the same units as the supplied result. The check distinguishes exceeded clearance and reactions that pull away from a stop. An elastic stop must match its stiffness times the travel beyond contact. Use the returned suggested state to decide which model to check next.

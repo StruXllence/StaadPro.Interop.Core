@@ -3089,6 +3089,118 @@ namespace StaadPro.Interop.Core.Adapters.Models
         public IOSGeometry ClearSurfaceSelection() =>
             ClearSelection(nameof(ClearSurfaceSelection), GeometryReader.Entity.SelectedSurfaces);
 
+        /// <summary>Checks whether any supported analytical or physical entity family has a selection.</summary>
+        /// <returns>True as soon as one checked family reports a positive selected count. False when all six report zero.</returns>
+        /// <remarks>Checks nodes, analytical members, plates, solids, surfaces and physical members, in that order, on the wrapper's owning COM thread. The query reads counts only. It does not change selection or load entities. External selection changes can occur between reads.</remarks>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, or OpenSTAAD returned an invalid count.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native count failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required count method is unavailable.</exception>
+        /// <example><code>Console.WriteLine(wrapper.Geometry.AnyItemsSelected());</code></example>
+        public bool AnyItemsSelected() => Wrapper.UseGeometryBinding(this, wrapper =>
+        {
+            object geometry = wrapper.RawGeometry;
+            return GeometryReader.ReadCount(geometry, GeometryReader.Entity.SelectedNodes) > 0 ||
+                GeometryReader.ReadCount(geometry, GeometryReader.Entity.SelectedBeams) > 0 ||
+                GeometryReader.ReadCount(geometry, GeometryReader.Entity.SelectedPlates) > 0 ||
+                GeometryReader.ReadCount(geometry, GeometryReader.Entity.SelectedSolids) > 0 ||
+                GeometryReader.ReadCount(geometry, GeometryReader.Entity.SelectedSurfaces) > 0 ||
+                GeometryReader.ReadCount(geometry, GeometryReader.Entity.SelectedPhysicalMembers) > 0;
+        });
+
+        /// <summary>Selects the specified analytical nodes in the active model.</summary>
+        /// <param name="nodeIds">A sequence of up to 1,000,000 positive analytical node IDs. The sequence is read once and repeated IDs are sent once.</param>
+        /// <returns>True when OpenSTAAD acknowledges the request and its selection contains every requested ID. False when OpenSTAAD rejects the request. An empty sequence succeeds without dispatch.</returns>
+        /// <remarks>Uses the native batch command on the wrapper's owning COM thread and does not clear selections as a separate operation. Other selected IDs may remain. A rejected command or read-back failure can follow a partial selection change. Reacquire Geometry after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentNullException">The sequence is null.</exception>
+        /// <exception cref="ArgumentException">The sequence exceeds the supported size.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A node ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, a native result is malformed, or the selection is incomplete after an acknowledged command.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native command or read failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>Console.WriteLine(wrapper.Geometry.SelectMultipleNodes(new[] { 11, 12 }));</code></example>
+        public bool SelectMultipleNodes(IEnumerable<int> nodeIds) =>
+            SelectEntities(nodeIds, nameof(nodeIds), GeometryReader.Entity.SelectedNodes);
+
+        /// <summary>Selects the specified analytical members in the active model.</summary>
+        /// <param name="beamIds">A sequence of up to 1,000,000 positive analytical beam IDs. The sequence is read once and repeated IDs are sent once.</param>
+        /// <returns>True when OpenSTAAD acknowledges the request and its selection contains every requested ID. False when OpenSTAAD rejects the request. An empty sequence succeeds without dispatch.</returns>
+        /// <remarks>Uses the native batch command on the wrapper's owning COM thread and does not clear selections as a separate operation. Other selected IDs may remain. A rejected command or read-back failure can follow a partial selection change. Reacquire Geometry after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentNullException">The sequence is null.</exception>
+        /// <exception cref="ArgumentException">The sequence exceeds the supported size.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A beam ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, a native result is malformed, or the selection is incomplete after an acknowledged command.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native command or read failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>Console.WriteLine(wrapper.Geometry.SelectMultipleBeams(new[] { 11, 12 }));</code></example>
+        public bool SelectMultipleBeams(IEnumerable<int> beamIds) =>
+            SelectEntities(beamIds, nameof(beamIds), GeometryReader.Entity.SelectedBeams);
+
+        /// <summary>Selects the specified plate elements in the active model.</summary>
+        /// <param name="plateIds">A sequence of up to 1,000,000 positive analytical plate IDs. The sequence is read once and repeated IDs are sent once.</param>
+        /// <returns>True when OpenSTAAD acknowledges the request and its selection contains every requested ID. False when OpenSTAAD rejects the request. An empty sequence succeeds without dispatch.</returns>
+        /// <remarks>Uses the native batch command on the wrapper's owning COM thread and does not clear selections as a separate operation. Other selected IDs may remain. A rejected command or read-back failure can follow a partial selection change. Reacquire Geometry after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentNullException">The sequence is null.</exception>
+        /// <exception cref="ArgumentException">The sequence exceeds the supported size.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A plate ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, a native result is malformed, or the selection is incomplete after an acknowledged command.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native command or read failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>Console.WriteLine(wrapper.Geometry.SelectMultiplePlates(new[] { 11, 12 }));</code></example>
+        public bool SelectMultiplePlates(IEnumerable<int> plateIds) =>
+            SelectEntities(plateIds, nameof(plateIds), GeometryReader.Entity.SelectedPlates);
+
+        private bool SelectEntities(IEnumerable<int> ids, string parameterName, GeometryReader.Entity family)
+        {
+            ArgumentNullException.ThrowIfNull(ids, parameterName);
+            var unique = new HashSet<int>();
+            var requested = new List<int>();
+            int count = 0;
+            foreach (int id in ids)
+            {
+                if (++count > GeometryReader.MaximumInventorySize)
+                    throw new ArgumentException("Too many selection IDs.", parameterName);
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id, parameterName);
+                if (unique.Add(id))
+                    requested.Add(id);
+            }
+
+            return Wrapper.UseGeometryBinding(this, wrapper =>
+            {
+                if (requested.Count == 0)
+                    return true;
+
+                dynamic geometry = wrapper.RawGeometry;
+                int[] packet = requested.ToArray();
+                object status = family switch
+                {
+                    GeometryReader.Entity.SelectedNodes => geometry.SelectMultipleNodes(packet),
+                    GeometryReader.Entity.SelectedBeams => geometry.SelectMultipleBeams(packet),
+                    GeometryReader.Entity.SelectedPlates => geometry.SelectMultiplePlates(packet),
+                    _ => throw new ArgumentOutOfRangeException(nameof(family))
+                };
+                bool accepted = status is bool flag
+                    ? flag
+                    : NativeValues.ReadInt32(status, "selection status") switch
+                    {
+                        0 => false,
+                        1 or -1 => true,
+                        _ => throw new InvalidOperationException("OpenSTAAD returned an invalid selection status.")
+                    };
+                if (!accepted)
+                    return false;
+
+                if (!unique.IsSubsetOf(GeometryReader.ReadIds((object)geometry, family)))
+                    throw new InvalidOperationException("OpenSTAAD acknowledged the selection but did not select all requested IDs.");
+
+                return true;
+            });
+        }
+
+
         private IEnumerable<T> ReadUngroupedEntities<T>(int nThreads) where T : class, IEntity
         {
             ValidateThreadCount(nThreads);

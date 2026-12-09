@@ -69,5 +69,49 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 StaadInput.BuildMultilinear(new SlotSupport(pin, GlobalAxis.X, new SlotEnd(double.MaxValue, 250), null), 100));
         }
+
+        [Test]
+        public void OpenStateSuggestsTheExceededStopAndChecksLongitudinalReaction()
+        {
+            var pin = SlotBaseRestraints.GuidedPin(17, GlobalAxis.X);
+            var stop = new SlotEnd(0.125, 8);
+            var slot = new SlotSupport(pin, GlobalAxis.X, stop, stop);
+
+            Assert.That(SlotAnalysis.CheckState(slot, SlotContactState.Open, -0.25, 0, 0, 0).SuggestedState,
+                Is.EqualTo(SlotContactState.Negative));
+            Assert.That(SlotAnalysis.CheckState(slot, SlotContactState.Open, 0.25, 0, 0, 0).SuggestedState,
+                Is.EqualTo(SlotContactState.Positive));
+            Assert.That(SlotAnalysis.CheckState(slot, SlotContactState.Open, 0, 0.125, 0, 0.125).IsAdmissible, Is.True);
+            Assert.That(SlotAnalysis.CheckState(slot, SlotContactState.Open, 0, 0.25, 0, 0.125).IsAdmissible, Is.False);
+        }
+
+        [TestCase(SlotContactState.Positive, 0.25, -1)]
+        [TestCase(SlotContactState.Negative, -0.25, 1)]
+        public void ElasticReactionOpposesMotionWithCorrectAxisSign(SlotContactState state, double travel, double reaction)
+        {
+            var pin = SlotBaseRestraints.GuidedPin(17, GlobalAxis.Z);
+            var stop = new SlotEnd(0.125, 8);
+            var slot = new SlotSupport(pin, GlobalAxis.Z, stop, stop);
+
+            Assert.That(SlotAnalysis.CheckState(slot, state, travel, reaction, 0, 0).IsAdmissible, Is.True);
+            Assert.That(SlotAnalysis.CheckState(slot, state, travel, -reaction, 0, 0).SuggestedState,
+                Is.EqualTo(SlotContactState.Open));
+            Assert.That(SlotAnalysis.CheckState(slot, state, travel, 0, 0, 0).IsAdmissible, Is.False);
+        }
+
+        [Test]
+        public void ChecksRigidContactAndRejectsInvalidInputs()
+        {
+            var pin = SlotBaseRestraints.GuidedPin(17, GlobalAxis.Y);
+            var slot = new SlotSupport(pin, GlobalAxis.Y, null, new SlotEnd(0.125));
+            Assert.That(SlotAnalysis.CheckState(slot, SlotContactState.Positive, 0.125, -2, 0, 0).IsAdmissible, Is.True);
+            Assert.That(SlotAnalysis.CheckState(slot, SlotContactState.Positive, 0.25, -2, 0, 0).IsAdmissible, Is.False);
+            Assert.Throws<ArgumentException>(() => SlotAnalysis.CheckState(slot, SlotContactState.Negative, 0, 0, 0, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SlotAnalysis.CheckState(slot, (SlotContactState)3, 0, 0, 0, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SlotAnalysis.CheckState(slot, SlotContactState.Open, double.NaN, 0, 0, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SlotAnalysis.CheckState(slot, SlotContactState.Open, 0, 0, 0, -1));
+            var stiff = new SlotSupport(pin, GlobalAxis.Y, null, new SlotEnd(0, double.MaxValue));
+            Assert.Throws<InvalidOperationException>(() => SlotAnalysis.CheckState(stiff, SlotContactState.Positive, 2, 0, 0, 0));
+        }
     }
 }

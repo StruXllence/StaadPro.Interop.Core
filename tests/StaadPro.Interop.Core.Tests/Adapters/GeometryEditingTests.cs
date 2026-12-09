@@ -513,6 +513,64 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.That(native.Calls, Has.No.Member("GetNoOfSelectedPlates"));
         }
 
+        [TestCase(0, "GetNoOfSelectedNodes")]
+        [TestCase(4, "GetNoOfSelectedSurfaces")]
+        [TestCase(5, "GetNoOfSelectedPhysicalMembers")]
+        public void SelectionObservationStopsAtTheFirstPositiveCount(int preceding, string last)
+        {
+            var native = new GeometrySelectedEntityNative();
+            for (int i = 0; i < preceding; i++)
+                native.CountReplies.Enqueue(0);
+            native.CountReplies.Enqueue(2);
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            Assert.That(wrapper.Geometry.AnyItemsSelected(), Is.True);
+            Assert.That(native.Calls.Count, Is.EqualTo(preceding + 1));
+            Assert.That(native.Calls.Last(), Is.EqualTo(last));
+        }
+
+        [Test]
+        public void SelectionObservationRejectsMalformedCounts()
+        {
+            var native = new GeometrySelectedEntityNative();
+            for (int i = 0; i < 6; i++)
+                native.CountReplies.Enqueue(0);
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            Assert.That(wrapper.Geometry.AnyItemsSelected(), Is.False);
+            native.CountReplies.Enqueue(-1);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.AnyItemsSelected());
+        }
+
+        [Test]
+        public void BatchSelectionValidatesInputAndReadBackWithoutClearingSelection()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+
+            Assert.That(geometry.SelectMultipleNodes(Array.Empty<int>()), Is.True);
+            Assert.Throws<ArgumentNullException>(() => geometry.SelectMultipleBeams(null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => geometry.SelectMultiplePlates(new[] { 0 }));
+            Assert.That(native.Calls, Is.Empty);
+
+            Assert.That(geometry.SelectMultipleNodes(new[] { 15, 15, 14 }), Is.True);
+            Assert.That(native.LastSelectionPacket, Is.EqualTo(new[] { 15, 14 }));
+            Assert.That(geometry.SelectMultipleBeams(new[] { 44 }), Is.True);
+            Assert.That(geometry.SelectMultiplePlates(new[] { 9 }), Is.True);
+            Assert.That(native.Calls.Any(call => call.StartsWith("Clear", StringComparison.Ordinal)), Is.False);
+
+            native.SelectionReply = 0;
+            Assert.That(geometry.SelectMultiplePlates(new[] { 8 }), Is.False);
+            Assert.That(native.Calls.Last(), Is.EqualTo("SelectMultiplePlates"));
+            native.SelectionReply = "true";
+            Assert.Throws<InvalidOperationException>(() => geometry.SelectMultipleNodes(new[] { 11 }));
+            native.SelectionReply = -1;
+            native.ApplySelection = false;
+            Assert.Throws<InvalidOperationException>(() => geometry.SelectMultipleNodes(new[] { 99 }));
+        }
+
+
         private static EntityGroup Group(string name, EntityType type, params int[] ids)
         {
             var group = new EntityGroup { GroupName = name, EntityType = type };

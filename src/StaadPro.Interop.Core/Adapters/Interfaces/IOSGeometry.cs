@@ -2379,5 +2379,57 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// wrapper.Geometry.ClearSurfaceSelection();
         /// </code></example>
         IOSGeometry ClearSurfaceSelection();
+
+        /// <summary>Checks whether any supported analytical or physical entity family has a selection.</summary>
+        /// <returns>True as soon as one checked family reports a positive selected count. False when all six report zero.</returns>
+        /// <remarks>Checks nodes, analytical members, plates, solids, surfaces and physical members, in that order, on the wrapper's owning COM thread. The query reads counts only. It does not change selection or load entities. External selection changes can occur between reads.</remarks>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, or OpenSTAAD returned an invalid count.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native count failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required count method is unavailable.</exception>
+        /// <example><code>Console.WriteLine(wrapper.Geometry.AnyItemsSelected());</code></example>
+        bool AnyItemsSelected();
+
+        /// <summary>Selects the specified analytical nodes in the active model.</summary>
+        /// <param name="nodeIds">A sequence of up to 1,000,000 positive analytical node IDs. The sequence is read once and repeated IDs are sent once.</param>
+        /// <returns>True when OpenSTAAD acknowledges the request and its selection contains every requested ID. False when OpenSTAAD rejects the request. An empty sequence succeeds without dispatch.</returns>
+        /// <remarks>Uses the native batch command on the wrapper's owning COM thread and does not clear selections as a separate operation. Other selected IDs may remain. A rejected command or read-back failure can follow a partial selection change. Reacquire Geometry after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentNullException">The sequence is null.</exception>
+        /// <exception cref="ArgumentException">The sequence exceeds the supported size.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A node ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, a native result is malformed, or the selection is incomplete after an acknowledged command.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native command or read failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>Console.WriteLine(wrapper.Geometry.SelectMultipleNodes(new[] { 11, 12 }));</code></example>
+        bool SelectMultipleNodes(IEnumerable<int> nodeIds);
+
+        /// <summary>Selects the specified analytical members in the active model.</summary>
+        /// <param name="beamIds">A sequence of up to 1,000,000 positive analytical beam IDs. The sequence is read once and repeated IDs are sent once.</param>
+        /// <returns>True when OpenSTAAD acknowledges the request and its selection contains every requested ID. False when OpenSTAAD rejects the request. An empty sequence succeeds without dispatch.</returns>
+        /// <remarks>Uses the native batch command on the wrapper's owning COM thread and does not clear selections as a separate operation. Other selected IDs may remain. A rejected command or read-back failure can follow a partial selection change. Reacquire Geometry after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentNullException">The sequence is null.</exception>
+        /// <exception cref="ArgumentException">The sequence exceeds the supported size.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A beam ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, a native result is malformed, or the selection is incomplete after an acknowledged command.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native command or read failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>Console.WriteLine(wrapper.Geometry.SelectMultipleBeams(new[] { 11, 12 }));</code></example>
+        bool SelectMultipleBeams(IEnumerable<int> beamIds);
+
+        /// <summary>Selects the specified plate elements in the active model.</summary>
+        /// <param name="plateIds">A sequence of up to 1,000,000 positive analytical plate IDs. The sequence is read once and repeated IDs are sent once.</param>
+        /// <returns>True when OpenSTAAD acknowledges the request and its selection contains every requested ID. False when OpenSTAAD rejects the request. An empty sequence succeeds without dispatch.</returns>
+        /// <remarks>Uses the native batch command on the wrapper's owning COM thread and does not clear selections as a separate operation. Other selected IDs may remain. A rejected command or read-back failure can follow a partial selection change. Reacquire Geometry after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentNullException">The sequence is null.</exception>
+        /// <exception cref="ArgumentException">The sequence exceeds the supported size.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A plate ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, a native result is malformed, or the selection is incomplete after an acknowledged command.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native command or read failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>Console.WriteLine(wrapper.Geometry.SelectMultiplePlates(new[] { 11, 12 }));</code></example>
+        bool SelectMultiplePlates(IEnumerable<int> plateIds);
     }
 }

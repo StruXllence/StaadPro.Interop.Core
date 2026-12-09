@@ -11,7 +11,11 @@ namespace StaadPro.Interop.Core.Services.Geometry
     {
         internal const int MaximumInventorySize = 1_000_000;
 
-        internal enum Entity { Beams, Nodes, Plates, Solids, SelectedNodes, SelectedBeams, SelectedPlates }
+        internal enum Entity
+        {
+            Beams, Nodes, Plates, Solids, SelectedNodes, SelectedBeams, SelectedPlates,
+            SelectedSolids, SelectedPhysicalMembers, SelectedSurfaces
+        }
 
         internal static Entity InventoryFor<T>() where T : class, IEntity
         {
@@ -89,6 +93,9 @@ namespace StaadPro.Interop.Core.Services.Geometry
                 Entity.SelectedNodes => native.GetNoOfSelectedNodes(),
                 Entity.SelectedBeams => native.GetNoOfSelectedBeams(),
                 Entity.SelectedPlates => native.GetNoOfSelectedPlates(),
+                Entity.SelectedSolids => native.GetNoOfSelectedSolids(),
+                Entity.SelectedPhysicalMembers => native.GetNoOfSelectedPhysicalMembers(),
+                Entity.SelectedSurfaces => native.GetNoOfSelectedSurfaces(),
                 _ => throw new ArgumentOutOfRangeException(nameof(entity))
             };
             int count = NativeValues.ReadInt32(value, $"{entity} count");

@@ -148,6 +148,10 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public IEnumerable<Plate> GetPlatesWithNoGroupAssignment(int nThreads) => throw new NotSupportedException();
             public IOSGeometry ClearNodeSelection() => throw new NotSupportedException();
             public IOSGeometry ClearMemberSelection() => throw new NotSupportedException();
+            public IOSGeometry ClearPlateSelection() => throw new NotSupportedException();
+            public IOSGeometry ClearSolidSelection() => throw new NotSupportedException();
+            public IOSGeometry ClearPhysicalMemberSelection() => throw new NotSupportedException();
+            public IOSGeometry ClearSurfaceSelection() => throw new NotSupportedException();
             public bool RemoveParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();
             public bool AddParametricSurfaceToModel(int surfaceId) => throw new NotSupportedException();
             public bool CommitParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();

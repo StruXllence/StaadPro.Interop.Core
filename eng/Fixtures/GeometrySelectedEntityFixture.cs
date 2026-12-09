@@ -14,6 +14,9 @@ public sealed class GeometrySelectedEntityNative
     public int[] SelectedNodeIds { get; set; } = [];
     public int[] SelectedBeamIds { get; set; } = [42, 43];
     public int[] SelectedPlateIds { get; set; } = [7, 8];
+    public int[] SelectedSolidsIds { get; set; } = [];
+    public int[] SelectedPhysicalMembersIds { get; set; } = [];
+    public int[] SelectedSurfacesIds { get; set; } = [];
     public Dictionary<int, object[]> BeamIncidence { get; } = new()
     {
         [42] = [11, 12],
@@ -222,6 +225,9 @@ public sealed class GeometrySelectedEntityNative
     public object GetNoOfSelectedBeams() => ReadCount("GetNoOfSelectedBeams", SelectedBeamIds);
     public object GetNoOfSelectedNodes() => ReadCount("GetNoOfSelectedNodes", SelectedNodeIds);
     public object GetNoOfSelectedPlates() => ReadCount("GetNoOfSelectedPlates", SelectedPlateIds);
+    public object GetNoOfSelectedSolids() => ReadCount(nameof(GetNoOfSelectedSolids), SelectedSolidsIds);
+    public object GetNoOfSelectedPhysicalMembers() => ReadCount(nameof(GetNoOfSelectedPhysicalMembers), SelectedPhysicalMembersIds);
+    public object GetNoOfSelectedSurfaces() => ReadCount(nameof(GetNoOfSelectedSurfaces), SelectedSurfacesIds);
     public void GetSelectedBeams(ref object ids, object sorted) => ReadList("GetSelectedBeams", ref ids, sorted, SelectedBeamIds);
     public void GetSelectedPlates(ref object ids, object sorted) => ReadList("GetSelectedPlates", ref ids, sorted, SelectedPlateIds);
 
@@ -239,6 +245,36 @@ public sealed class GeometrySelectedEntityNative
         Note(nameof(ClearMemberSelection));
         if (!LeaveSelectionUnchanged)
             SelectedBeamIds = [];
+        return 1;
+    }
+
+    public void ClearPlateSelection()
+    {
+        Note(nameof(ClearPlateSelection));
+        if (!LeaveSelectionUnchanged)
+            SelectedPlateIds = [];
+    }
+
+    public int ClearSolidSelection()
+    {
+        Note(nameof(ClearSolidSelection));
+        if (!LeaveSelectionUnchanged)
+            SelectedSolidsIds = [];
+        return 1;
+    }
+
+    public void ClearPhysicalMemberSelection()
+    {
+        Note(nameof(ClearPhysicalMemberSelection));
+        if (!LeaveSelectionUnchanged)
+            SelectedPhysicalMembersIds = [];
+    }
+
+    public int ClearSurfaceSelection()
+    {
+        Note(nameof(ClearSurfaceSelection));
+        if (!LeaveSelectionUnchanged)
+            SelectedSurfacesIds = [];
         return 1;
     }
 

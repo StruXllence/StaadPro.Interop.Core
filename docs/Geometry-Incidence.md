@@ -169,3 +169,5 @@ The three `GetEntityGroupsAsync` overloads return settled tasks. Choose the mode
 `GetBeamsWithNoGroupAssignment(nThreads: 1)` and `GetPlatesWithNoGroupAssignment(nThreads: 1)` subtract IDs from the corresponding beam-member or plate group family before hydrating the remaining entities. Floor groups and mixed geometry groups are outside these family checks. [Bentley group families](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0111344).
 
 `ClearNodeSelection()` and `ClearMemberSelection()` update the corresponding selection in the active model. Each command dispatches once and verifies that the count is zero. A verification error can occur after the selection changed. The returned Geometry adapter can be used to continue the operation chain.
+
+`ClearPlateSelection()`, `ClearSolidSelection()`, `ClearPhysicalMemberSelection()` and `ClearSurfaceSelection()` use the same verification for their corresponding selection families. Each uses the connected server's command and counts that family immediately afterward.

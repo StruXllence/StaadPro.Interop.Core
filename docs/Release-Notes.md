@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261209 - 9 December 2026
+
+Added `ClearPlateSelection`, `ClearSolidSelection`, `ClearPhysicalMemberSelection` and `ClearSurfaceSelection`. Each verifies its own native selection count before returning the Geometry adapter. [Selection operations](Geometry-Incidence.md#find-ungrouped-entities-and-clear-selections).
+
 ## 1.0.0-preview.20261208.3 - 8 December 2026
 
 Added `GetBeamsWithNoGroupAssignment` and `GetPlatesWithNoGroupAssignment` for analytical entities outside their own family groups. Added `ClearNodeSelection` and `ClearMemberSelection` with native selection-count verification. [Group and selection operations](Geometry-Incidence.md#find-ungrouped-entities-and-clear-selections).

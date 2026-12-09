@@ -3037,6 +3037,58 @@ namespace StaadPro.Interop.Core.Adapters.Models
         public IOSGeometry ClearMemberSelection() =>
             ClearSelection(nameof(ClearMemberSelection), GeometryReader.Entity.SelectedBeams);
 
+        /// <summary>Clears the active model's plate selection and verifies the resulting count.</summary>
+        /// <returns>The same Geometry adapter, so further operations can be chained.</returns>
+        /// <remarks>Dispatches the native command once on the owning COM thread. Uses the plate selection count to verify that no items remain. The count must be an integer, and the runtime dispatch accepts both void and integer clear signatures. A failure during verification can occur after the selection changes. Reacquire the adapter after refreshing the wrapper.</remarks>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or caller thread is invalid, the clear cannot be dispatched, or the follow-up count cannot verify an empty selection.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native count query fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native count signature is unavailable.</exception>
+        /// <example><code>
+        /// wrapper.Geometry.ClearPlateSelection();
+        /// </code></example>
+        public IOSGeometry ClearPlateSelection() =>
+            ClearSelection(nameof(ClearPlateSelection), GeometryReader.Entity.SelectedPlates);
+
+        /// <summary>Clears the active model's solid selection and verifies the resulting count.</summary>
+        /// <returns>The same Geometry adapter, so further operations can be chained.</returns>
+        /// <remarks>Dispatches the native command once on the owning COM thread. Uses the solid selection count to verify that no items remain. The count must be an integer, and the runtime dispatch accepts both void and integer clear signatures. A failure during verification can occur after the selection changes. Reacquire the adapter after refreshing the wrapper.</remarks>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or caller thread is invalid, the clear cannot be dispatched, or the follow-up count cannot verify an empty selection.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native count query fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native count signature is unavailable.</exception>
+        /// <example><code>
+        /// wrapper.Geometry.ClearSolidSelection();
+        /// </code></example>
+        public IOSGeometry ClearSolidSelection() =>
+            ClearSelection(nameof(ClearSolidSelection), GeometryReader.Entity.SelectedSolids);
+
+        /// <summary>Clears the active model's physical member selection and verifies the resulting count.</summary>
+        /// <returns>The same Geometry adapter, so further operations can be chained.</returns>
+        /// <remarks>Dispatches the native command once on the owning COM thread. Uses the physical member selection count to verify that no items remain. The count must be an integer, and the runtime dispatch accepts both void and integer clear signatures. A failure during verification can occur after the selection changes. Reacquire the adapter after refreshing the wrapper.</remarks>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or caller thread is invalid, the clear cannot be dispatched, or the follow-up count cannot verify an empty selection.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native count query fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native count signature is unavailable.</exception>
+        /// <example><code>
+        /// wrapper.Geometry.ClearPhysicalMemberSelection();
+        /// </code></example>
+        public IOSGeometry ClearPhysicalMemberSelection() =>
+            ClearSelection(nameof(ClearPhysicalMemberSelection), GeometryReader.Entity.SelectedPhysicalMembers);
+
+        /// <summary>Clears the active model's surface selection and verifies the resulting count.</summary>
+        /// <returns>The same Geometry adapter, so further operations can be chained.</returns>
+        /// <remarks>Dispatches the native command once on the owning COM thread. Uses the surface selection count to verify that no items remain. The count must be an integer, and the runtime dispatch accepts both void and integer clear signatures. A failure during verification can occur after the selection changes. Reacquire the adapter after refreshing the wrapper.</remarks>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or caller thread is invalid, the clear cannot be dispatched, or the follow-up count cannot verify an empty selection.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native count query fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native count signature is unavailable.</exception>
+        /// <example><code>
+        /// wrapper.Geometry.ClearSurfaceSelection();
+        /// </code></example>
+        public IOSGeometry ClearSurfaceSelection() =>
+            ClearSelection(nameof(ClearSurfaceSelection), GeometryReader.Entity.SelectedSurfaces);
+
         private IEnumerable<T> ReadUngroupedEntities<T>(int nThreads) where T : class, IEntity
         {
             ValidateThreadCount(nThreads);

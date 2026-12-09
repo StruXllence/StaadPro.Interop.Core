@@ -466,6 +466,53 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.That(native.Calls, Is.EqualTo(new[] { "ClearMemberSelection", "GetNoOfSelectedBeams" }));
         }
 
+        [Test]
+        public void ClearsEachAdditionalFamilyWithItsOwnNativeCount()
+        {
+            var native = new GeometrySelectedEntityNative
+            {
+                SelectedSolidsIds = [16], SelectedPhysicalMembersIds = [32], SelectedSurfacesIds = [7]
+            };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            Assert.That(geometry.ClearPlateSelection().ClearSolidSelection()
+                .ClearPhysicalMemberSelection().ClearSurfaceSelection(), Is.SameAs(geometry));
+            Assert.That(native.SelectedPlateIds, Is.Empty);
+            Assert.That(native.SelectedSolidsIds, Is.Empty);
+            Assert.That(native.SelectedPhysicalMembersIds, Is.Empty);
+            Assert.That(native.SelectedSurfacesIds, Is.Empty);
+            Assert.That(native.SelectedBeamIds, Has.Length.EqualTo(2));
+            Assert.That(native.Calls, Is.EqualTo(new[]
+            {
+                "ClearPlateSelection", "GetNoOfSelectedPlates", "ClearSolidSelection", "GetNoOfSelectedSolids",
+                "ClearPhysicalMemberSelection", "GetNoOfSelectedPhysicalMembers", "ClearSurfaceSelection", "GetNoOfSelectedSurfaces"
+            }));
+        }
+
+        [Test]
+        public void AdditionalClearRoutesReportNativeFailureAndMalformedVerificationCounts()
+        {
+            var native = new GeometrySelectedEntityNative { SelectedSurfacesIds = [7], LeaveSelectionUnchanged = true };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            Assert.Throws<InvalidOperationException>(() => geometry.ClearSurfaceSelection());
+            Assert.That(native.Calls, Is.EqualTo(new[] { "ClearSurfaceSelection", "GetNoOfSelectedSurfaces" }));
+
+            native.CountReplies.Enqueue(0.5);
+            Assert.Throws<InvalidOperationException>(() => geometry.ClearPhysicalMemberSelection());
+            Assert.That(native.Calls.Count(call => call == "ClearPhysicalMemberSelection"), Is.EqualTo(1));
+
+            var failure = new System.Runtime.InteropServices.COMException("Native selection failure");
+            native.OnCall = call =>
+            {
+                if (call == "ClearPlateSelection")
+                    throw failure;
+            };
+            var error = Assert.Throws<InvalidOperationException>(() => geometry.ClearPlateSelection());
+            Assert.That(error.InnerException, Is.SameAs(failure));
+            Assert.That(native.Calls, Has.No.Member("GetNoOfSelectedPlates"));
+        }
+
         private static EntityGroup Group(string name, EntityType type, params int[] ids)
         {
             var group = new EntityGroup { GroupName = name, EntityType = type };

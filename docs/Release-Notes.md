@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261209.2 - 9 December 2026
+
+Added `SelectMultipleSolids`, `SelectMultiplePhysicalMembers`, and the `Node` and `Beam` selection overloads. Each verifies the requested IDs after the native selection command. [Selection guide](Geometry-Incidence.md#check-and-populate-selection).
+
 ## 1.0.0-preview.20261209.1 - 9 December 2026
 
 Added `AnyItemsSelected` and batch selection for node, member and plate IDs. Acknowledged commands are checked against the selected IDs. Added `SlotAnalysis.CheckState` for solved open, rigid-stop and elastic-stop conditions. [Selection and contact-state checks](Geometry-Incidence.md#check-and-populate-selection).

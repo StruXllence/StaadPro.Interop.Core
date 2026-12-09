@@ -72,6 +72,8 @@ namespace StaadPro.Interop.Core.Services.Geometry
                 case Entity.SelectedNodes: native.GetSelectedNodes(ref buffer, 0); break;
                 case Entity.SelectedBeams: native.GetSelectedBeams(ref buffer, 0); break;
                 case Entity.SelectedPlates: native.GetSelectedPlates(ref buffer, 0); break;
+                case Entity.SelectedSolids: native.GetSelectedSolids(ref buffer, 0); break;
+                case Entity.SelectedPhysicalMembers: native.GetSelectedPhysicalMembers(ref buffer, 0); break;
                 default: throw new ArgumentOutOfRangeException(nameof(entity));
             }
 

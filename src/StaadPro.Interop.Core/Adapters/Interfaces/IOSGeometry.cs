@@ -2431,5 +2431,61 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
         /// <example><code>Console.WriteLine(wrapper.Geometry.SelectMultiplePlates(new[] { 11, 12 }));</code></example>
         bool SelectMultiplePlates(IEnumerable<int> plateIds);
+
+        /// <summary>Selects the supplied solid IDs in the active model.</summary>
+        /// <param name="solidIds">A sequence of up to 1,000,000 solid IDs with positive IDs. The sequence is read once and duplicate IDs are sent once.</param>
+        /// <returns>The native status, 1 for accepted and verified or 0 for rejected. An empty request returns 1 without dispatch.</returns>
+        /// <remarks>Requires an integral native status. After status 1, verifies that every requested ID occurs in the solid selection. Dispatches on the owning COM thread without issuing a separate clear. A failure can follow a partial selection change. Reacquire Geometry after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentNullException">The sequence is null.</exception>
+        /// <exception cref="ArgumentException">The sequence exceeds the supported size.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A supplied ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, a native result is malformed, or the selected IDs cannot be verified.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native command or read fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>Console.WriteLine(wrapper.Geometry.SelectMultipleSolids(new[] { 17, 18 }));</code></example>
+        int SelectMultipleSolids(IEnumerable<int> solidIds);
+
+        /// <summary>Selects the supplied physical member IDs in the active model.</summary>
+        /// <param name="memberIds">A sequence of up to 1,000,000 physical member IDs with positive IDs. The sequence is read once and duplicate IDs are sent once.</param>
+        /// <returns>The same Geometry adapter after verification. An empty request returns the adapter without dispatch.</returns>
+        /// <remarks>Uses the native physical-member array command and verifies all requested physical member IDs by reading back that selection. Dispatches on the owning COM thread without issuing a separate clear. A failure can follow a partial selection change. Reacquire Geometry after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentNullException">The sequence is null.</exception>
+        /// <exception cref="ArgumentException">The sequence exceeds the supported size.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A supplied ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, a native result is malformed, or the selected IDs cannot be verified.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native command or read fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>wrapper.Geometry.SelectMultiplePhysicalMembers(new[] { 17, 18 });</code></example>
+        IOSGeometry SelectMultiplePhysicalMembers(IEnumerable<int> memberIds);
+
+        /// <summary>Selects the supplied node objects in the active model.</summary>
+        /// <param name="nodes">A sequence of up to 1,000,000 node objects with positive IDs. The sequence is read once and duplicate IDs are sent once.</param>
+        /// <returns>True when OpenSTAAD acknowledges the selection and every requested ID is present. False when OpenSTAAD rejects it. An empty request succeeds without dispatch.</returns>
+        /// <remarks>Uses each node's ID and the same checked native command and read-back as the ID overload. Dispatches on the owning COM thread without issuing a separate clear. A failure can follow a partial selection change. Reacquire Geometry after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentNullException">The sequence is null.</exception>
+        /// <exception cref="ArgumentException">The sequence exceeds the supported size or contains a null object.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A supplied ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, a native result is malformed, or the selected IDs cannot be verified.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native command or read fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>Console.WriteLine(wrapper.Geometry.SelectMultipleNodes(new[] { new StaadPro.Interop.Core.Entities.Node { Id = 17 } }));</code></example>
+        bool SelectMultipleNodes(IEnumerable<Node> nodes);
+
+        /// <summary>Selects the supplied analytical beam objects in the active model.</summary>
+        /// <param name="beams">A sequence of up to 1,000,000 analytical beam objects with positive IDs. The sequence is read once and duplicate IDs are sent once.</param>
+        /// <returns>True when OpenSTAAD acknowledges the selection and every requested ID is present. False when OpenSTAAD rejects it. An empty request succeeds without dispatch.</returns>
+        /// <remarks>Uses each beam's ID and the same checked native command and read-back as the ID overload. Dispatches on the owning COM thread without issuing a separate clear. A failure can follow a partial selection change. Reacquire Geometry after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentNullException">The sequence is null.</exception>
+        /// <exception cref="ArgumentException">The sequence exceeds the supported size or contains a null object.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A supplied ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, a native result is malformed, or the selected IDs cannot be verified.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native command or read fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>Console.WriteLine(wrapper.Geometry.SelectMultipleBeams(new[] { new StaadPro.Interop.Core.Entities.Beam { Id = 17 } }));</code></example>
+        bool SelectMultipleBeams(IEnumerable<Beam> beams);
     }
 }

@@ -176,6 +176,9 @@ The three `GetEntityGroupsAsync` overloads return settled tasks. Choose the mode
 
 `AnyItemsSelected` checks six count queries and returns as soon as a family is selected. Use `SelectMultipleNodes`, `SelectMultipleBeams` or `SelectMultiplePlates` with positive analytical IDs to select that family. An empty request succeeds without dispatch. A successful native acknowledgement is checked against the selected IDs. These commands use the owning COM thread. Inspect the active selection before retrying a rejected command or failed read-back.
 
+`SelectMultipleSolids` returns native status 0 for rejection and 1 after ID verification. `SelectMultiplePhysicalMembers` returns the Geometry adapter after verifying the physical-member selection. Pass detached `Node` or `Beam` objects to their respective overloads to select by ID. The objects' coordinates and incidence are unused.
+
 ## Check a solved sliding-support state
+
 
 `SlotAnalysis.CheckState` uses signed displacement and support reaction on the structure along the sliding axis. Use tolerances in the same units as the supplied result. The check distinguishes exceeded clearance and reactions that pull away from a stop. An elastic stop must match its stiffness times the travel beyond contact. Use the returned suggested state to decide which model to check next.

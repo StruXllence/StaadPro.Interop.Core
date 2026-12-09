@@ -235,6 +235,23 @@ public sealed class GeometrySelectedEntityNative
     public object SelectMultiplePlates(int[] ids) =>
         Select(nameof(SelectMultiplePlates), ids, () => SelectedPlateIds = SelectedPlateIds.Union(ids).ToArray());
 
+    public object SolidSelectionStatus { get; set; } = 1;
+
+    public object SelectMultipleSolids(int[] ids)
+    {
+        Note(nameof(SelectMultipleSolids));
+        if (SolidSelectionStatus is int status && status == 1 && !LeaveSelectionUnchanged)
+            SelectedSolidsIds = SelectedSolidsIds.Union(ids).ToArray();
+        return SolidSelectionStatus;
+    }
+
+    public void SelectMultiplePhysicalMembers(int[] ids)
+    {
+        Note(nameof(SelectMultiplePhysicalMembers));
+        if (!LeaveSelectionUnchanged)
+            SelectedPhysicalMembersIds = SelectedPhysicalMembersIds.Union(ids).ToArray();
+    }
+
     private object Select(string method, int[] ids, Action apply)
     {
         Note(method);
@@ -254,6 +271,8 @@ public sealed class GeometrySelectedEntityNative
     public void GetSelectedNodes(ref object ids, object sorted) => ReadList("GetSelectedNodes", ref ids, sorted, SelectedNodeIds);
     public void GetSelectedBeams(ref object ids, object sorted) => ReadList("GetSelectedBeams", ref ids, sorted, SelectedBeamIds);
     public void GetSelectedPlates(ref object ids, object sorted) => ReadList("GetSelectedPlates", ref ids, sorted, SelectedPlateIds);
+    public void GetSelectedSolids(ref object ids, object sorted) => ReadList("GetSelectedSolids", ref ids, sorted, SelectedSolidsIds);
+    public void GetSelectedPhysicalMembers(ref object ids, object sorted) => ReadList("GetSelectedPhysicalMembers", ref ids, sorted, SelectedPhysicalMembersIds);
 
     public bool LeaveSelectionUnchanged { get; set; }
 

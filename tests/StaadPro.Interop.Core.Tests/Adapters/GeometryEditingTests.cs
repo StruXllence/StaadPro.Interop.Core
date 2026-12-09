@@ -550,7 +550,7 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             var geometry = wrapper.Geometry;
 
             Assert.That(geometry.SelectMultipleNodes(Array.Empty<int>()), Is.True);
-            Assert.Throws<ArgumentNullException>(() => geometry.SelectMultipleBeams(null));
+            Assert.Throws<ArgumentNullException>(() => geometry.SelectMultipleBeams((IEnumerable<int>)null));
             Assert.Throws<ArgumentOutOfRangeException>(() => geometry.SelectMultiplePlates(new[] { 0 }));
             Assert.That(native.Calls, Is.Empty);
 
@@ -570,6 +570,54 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.Throws<InvalidOperationException>(() => geometry.SelectMultipleNodes(new[] { 99 }));
         }
 
+
+        [Test]
+        public void SelectsSolidsAndPhysicalMembersUsingFamilySpecificReadBack()
+        {
+            var native = new GeometrySelectedEntityNative { SelectedPhysicalMembersIds = [25] };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            Assert.That(geometry.SelectMultipleSolids(Array.Empty<int>()), Is.EqualTo(1));
+            Assert.That(geometry.SelectMultiplePhysicalMembers(Array.Empty<int>()), Is.SameAs(geometry));
+            Assert.That(native.Calls, Is.Empty);
+
+            Assert.That(geometry.SelectMultipleSolids(new[] { 17, 17, 18 }), Is.EqualTo(1));
+            Assert.That(geometry.SelectMultiplePhysicalMembers(new[] { 19, 19 }), Is.SameAs(geometry));
+            Assert.That(native.SelectedSolidsIds, Is.EqualTo(new[] { 17, 18 }));
+            Assert.That(native.SelectedPhysicalMembersIds, Is.EqualTo(new[] { 25, 19 }));
+            Assert.That(native.Calls, Has.Member("GetSelectedSolids").And.Member("GetSelectedPhysicalMembers"));
+        }
+
+        [Test]
+        public void ChecksSolidStatusAndRequiresPhysicalSelectionReadBack()
+        {
+            var native = new GeometrySelectedEntityNative { SolidSelectionStatus = 0, LeaveSelectionUnchanged = true };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            Assert.That(geometry.SelectMultipleSolids(new[] { 17 }), Is.Zero);
+            Assert.That(native.Calls, Is.EqualTo(new[] { "SelectMultipleSolids" }));
+            native.SolidSelectionStatus = true;
+            Assert.Throws<InvalidOperationException>(() => geometry.SelectMultipleSolids(new[] { 17 }));
+            native.SolidSelectionStatus = 1;
+            Assert.Throws<InvalidOperationException>(() => geometry.SelectMultipleSolids(new[] { 17 }));
+            Assert.Throws<InvalidOperationException>(() => geometry.SelectMultiplePhysicalMembers(new[] { 19 }));
+        }
+
+        [Test]
+        public void SelectsTypedNodesAndBeamsAfterValidatingTheEntireSequence()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            var error = Assert.Throws<ArgumentException>(() => geometry.SelectMultipleNodes(new[] { new Node { Id = 14 }, null }));
+            Assert.That(error.ParamName, Is.EqualTo("nodes"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => geometry.SelectMultipleBeams(new[] { new Beam() }));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.That(geometry.SelectMultipleNodes(new[] { new Node { Id = 14 }, new Node { Id = 14 } }), Is.True);
+            Assert.That(geometry.SelectMultipleBeams(new[] { new Beam { Id = 44 } }), Is.True);
+            Assert.That(native.SelectedNodeIds, Is.EqualTo(new[] { 14 }));
+            Assert.That(native.SelectedBeamIds, Does.Contain(44));
+        }
 
         private static EntityGroup Group(string name, EntityType type, params int[] ids)
         {

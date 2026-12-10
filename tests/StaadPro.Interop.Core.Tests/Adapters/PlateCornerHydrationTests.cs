@@ -156,6 +156,7 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public bool SelectMultipleNodes(IEnumerable<int> nodeIds) => throw new NotSupportedException();
             public bool SelectMultipleBeams(IEnumerable<int> beamIds) => throw new NotSupportedException();
             public bool SelectMultiplePlates(IEnumerable<int> plateIds) => throw new NotSupportedException();
+            public bool SelectMultiplePlates(IEnumerable<Plate> plates) => throw new NotSupportedException();
             public int SelectMultipleSolids(IEnumerable<int> solidIds) => throw new NotSupportedException();
             public IOSGeometry SelectMultiplePhysicalMembers(IEnumerable<int> memberIds) => throw new NotSupportedException();
             public bool SelectMultipleNodes(IEnumerable<Node> nodes) => throw new NotSupportedException();

@@ -7,6 +7,16 @@ namespace StaadPro.Interop.Core.Services.Output
 {
     internal static class SupportResultReader
     {
+        internal static double[] ReadDisplacements(object output, int node, int loadCase)
+        {
+            if (node <= 0) throw new ArgumentOutOfRangeException(nameof(node));
+            if (loadCase <= 0) throw new ArgumentOutOfRangeException(nameof(loadCase));
+            object buffer = NewBuffer();
+            object status = ((dynamic)output).GetNodeDisplacements(node, loadCase, ref buffer);
+            RequireSuccess(status, "node displacements");
+            return ReadComponents(buffer, "node displacements");
+        }
+
         internal static LoadCaseForces ReadSupport(object output, int supportId, int loadCaseId, bool invert)
         {
             if (supportId <= 0) throw new ArgumentOutOfRangeException(nameof(supportId));
@@ -41,7 +51,10 @@ namespace StaadPro.Interop.Core.Services.Output
                 throw new InvalidOperationException("OpenSTAAD could not retrieve " + operation + ".");
         }
 
-        internal static Forces ReadForces(object buffer, string description)
+        internal static Forces ReadForces(object buffer, string description) =>
+            Forces.ParseFromArray(ReadComponents(buffer, description));
+
+        private static double[] ReadComponents(object buffer, string description)
         {
             if (buffer is not Array array || array.Rank != 1 || array.Length != 6 ||
                 array.GetType().GetElementType() != typeof(double))
@@ -55,7 +68,7 @@ namespace StaadPro.Interop.Core.Services.Output
                     throw new InvalidOperationException(description + " contain unwritten or nonfinite components.");
                 values[i] = value;
             }
-            return Forces.ParseFromArray(values);
+            return values;
         }
     }
 }

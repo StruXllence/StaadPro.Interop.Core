@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261210 - 10 December 2026
+
+Added the `Plate` object overload of `SelectMultiplePlates` and `ReadDisplacements` for six global node results in native order. [Plate selection](Geometry-Incidence.md#check-and-populate-selection) ? [Nodal displacements](Support-Reactions-and-Static-Checks.md#read-nodal-displacements).
+
 ## 1.0.0-preview.20261209.2 - 9 December 2026
 
 Added `SelectMultipleSolids`, `SelectMultiplePhysicalMembers`, and the `Node` and `Beam` selection overloads. Each verifies the requested IDs after the native selection command. [Selection guide](Geometry-Incidence.md#check-and-populate-selection).

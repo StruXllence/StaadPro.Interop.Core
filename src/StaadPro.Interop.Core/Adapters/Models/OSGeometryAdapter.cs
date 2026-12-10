@@ -3226,6 +3226,21 @@ namespace StaadPro.Interop.Core.Adapters.Models
         public bool SelectMultipleNodes(IEnumerable<Node> nodes)
         => SelectEntities(EntitySelectionIds(nodes, nameof(nodes)), nameof(nodes), GeometryReader.Entity.SelectedNodes);
 
+        /// <summary>Selects the supplied analytical plate objects in the active model.</summary>
+        /// <param name="plates">A sequence of up to 1,000,000 analytical plate objects with positive IDs. The sequence is read once and duplicate IDs are sent once.</param>
+        /// <returns>True when OpenSTAAD acknowledges the selection and every requested ID is present. False when OpenSTAAD rejects it. An empty request succeeds without dispatch.</returns>
+        /// <remarks>Uses each plate's ID and the same checked native command and read-back as the ID overload. Dispatches on the owning COM thread without issuing a separate clear. A failure can follow a partial selection change. Reacquire Geometry after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentNullException">The sequence is null.</exception>
+        /// <exception cref="ArgumentException">The sequence exceeds the supported size or contains a null object.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A supplied ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, a native result is malformed, or the selected IDs cannot be verified.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native command or read fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>Console.WriteLine(wrapper.Geometry.SelectMultiplePlates(new[] { new StaadPro.Interop.Core.Entities.Plate { Id = 17 } }));</code></example>
+        public bool SelectMultiplePlates(IEnumerable<Plate> plates) =>
+            SelectEntities(EntitySelectionIds(plates, nameof(plates)), nameof(plates), GeometryReader.Entity.SelectedPlates);
+
         /// <summary>Selects the supplied analytical beam objects in the active model.</summary>
         /// <param name="beams">A sequence of up to 1,000,000 analytical beam objects with positive IDs. The sequence is read once and duplicate IDs are sent once.</param>
         /// <returns>True when OpenSTAAD acknowledges the selection and every requested ID is present. False when OpenSTAAD rejects it. An empty request succeeds without dispatch.</returns>

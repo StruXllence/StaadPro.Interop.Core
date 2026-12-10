@@ -37,3 +37,7 @@ Every call owns fresh record/component storage even if native buffers are reused
 All five entry points use the wrapper's current Output adapter on its constructing COM thread under one shared binding/lifetime/reentrancy lease. Validation, dispatch and output qualification happen inside that lease. Refresh invalidates captured adapters; reacquire them. Disposed, stale, manually constructed noncurrent, worker-thread and reentrant Root/Load/Output/refresh/disposal calls fail before native access. Exceptions release the lease. Raw native calls, other wrappers and external UI remain outside this coordination.
 
 The three async variants perform native work **synchronously before returning** an already completed or faulted task. They can block the caller. Await the task to observe validation, lifetime and native failures; no `Task.Run`, apartment switch, UI dispatcher, cancellation or parallel COM work is introduced. A sequence of calls is not an atomic snapshot; coordinate model/session edits explicitly.
+
+## Read nodal displacements
+
+Use `wrapper.Output.ReadDisplacements(node: 2, loadCase: 1)` to retrieve the existing case's six global components in DX, DY, DZ, RX, RY, RZ order. The returned array is a copy. Values retain native units and signs. The method throws if the result is unavailable or any component is missing or nonfinite.

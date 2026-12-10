@@ -182,3 +182,5 @@ The three `GetEntityGroupsAsync` overloads return settled tasks. Choose the mode
 
 
 `SlotAnalysis.CheckState` uses signed displacement and support reaction on the structure along the sliding axis. Use tolerances in the same units as the supplied result. The check distinguishes exceeded clearance and reactions that pull away from a stop. An elastic stop must match its stiffness times the travel beyond contact. Use the returned suggested state to decide which model to check next.
+
+Use `SelectMultiplePlates(IEnumerable<Plate>)` when you already have plate objects. It reads their positive IDs once, deduplicates them, and verifies the IDs after an accepted selection. An empty sequence completes without dispatch.

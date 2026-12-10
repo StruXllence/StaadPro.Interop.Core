@@ -619,6 +619,22 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.That(native.SelectedBeamIds, Does.Contain(44));
         }
 
+        [Test]
+        public void SelectsTypedPlatesThroughTheCheckedIdCommand()
+        {
+            var native = new GeometrySelectedEntityNative { SelectedPlateIds = [9] };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            Assert.That(geometry.SelectMultiplePlates(Array.Empty<Plate>()), Is.True);
+            Assert.That(Assert.Throws<ArgumentException>(() => geometry.SelectMultiplePlates(new Plate[] { null })).ParamName, Is.EqualTo("plates"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => geometry.SelectMultiplePlates(new[] { new Plate() })).ParamName, Is.EqualTo("plates"));
+            Assert.That(native.Calls, Is.Empty);
+            var plate = new Plate { Id = 17 };
+            Assert.That(geometry.SelectMultiplePlates(new[] { plate, plate }), Is.True);
+            Assert.That(native.SelectedPlateIds, Is.EqualTo(new[] { 9, 17 }));
+            Assert.That(native.Calls, Has.Member("GetSelectedPlates"));
+        }
+
         private static EntityGroup Group(string name, EntityType type, params int[] ids)
         {
             var group = new EntityGroup { GroupName = name, EntityType = type };

@@ -43,6 +43,15 @@ namespace StaadPro.Interop.Core.Tests.Adapters
                 Assert.That((double[])buffer, Has.Length.EqualTo(6));
                 Assert.That(((double[])buffer).All(double.IsNaN), Is.True);
             }
+            public object GetNodeDisplacements(int node, int load, ref object values)
+            {
+                Check(values);
+                Step($"displacement:{node}:{load}");
+                if (Write)
+                    values = Loads;
+                return Status;
+            }
+
             public object GetSupportReactions(int node, int load, ref object values)
             {
                 Check(values); Step($"support:{node}:{load}");
@@ -69,6 +78,35 @@ namespace StaadPro.Interop.Core.Tests.Adapters
                 }
                 return Status;
             }
+        }
+
+        [Test]
+        public void CopiesTheSixDisplacementComponentsFromTheNativeLowerBound()
+        {
+            Array source = Array.CreateInstance(typeof(double), new[] { 6 }, new[] { 3 });
+            for (int index = 0; index < 6; index++)
+                source.SetValue((index - 2) / 10d, index + 3);
+            var native = new Native { Loads = source, Status = 1 };
+            using var wrapper = Wrap(native);
+
+            double[] values = wrapper.Output.ReadDisplacements(17, 41);
+            source.SetValue(9d, 3);
+            Assert.That(values, Is.EqualTo(new[] { -0.2, -0.1, 0d, 0.1, 0.2, 0.3 }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "displacement:17:41" }));
+        }
+
+        [Test]
+        public void DisplacementsRejectInvalidArgumentsUnwrittenValuesAndNativeFailure()
+        {
+            var native = new Native { Write = false };
+            using var wrapper = Wrap(native);
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.ReadDisplacements(0, 1)).ParamName, Is.EqualTo("node"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.ReadDisplacements(2, 0)).ParamName, Is.EqualTo("loadCase"));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Output.ReadDisplacements(2, 1));
+            native.Write = true;
+            native.Status = false;
+            Assert.Throws<InvalidOperationException>(() => wrapper.Output.ReadDisplacements(2, 1));
         }
 
         private static OpenStaadWrapper Wrap(object output) => new(new NativeRoot { Output = output });

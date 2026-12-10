@@ -484,6 +484,21 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// </code></example>
         public LoadCaseForces GetSupportReactions(int supportId, int loadCaseId) => Wrapper.UseOutputBinding(this, wrapper => SupportResultReader.ReadSupport(wrapper.RawOutput, supportId, loadCaseId, false));
 
+        /// <summary>Reads the global displacement and rotation components of a node for an existing load case result.</summary>
+        /// <param name="node">Positive analytical node number.</param>
+        /// <param name="loadCase">Positive load case number.</param>
+        /// <returns>A new six-element array in DX, DY, DZ, RX, RY, RZ order. The values retain the units and signs reported by OpenSTAAD.</returns>
+        /// <remarks>Use this method when downstream calculations need a six-component array. The call runs synchronously on the wrapper's owning COM thread and reads existing results without starting an analysis. It requires native success and six written finite doubles. The array is detached from native storage. Reacquire Output after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The node or load case number is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The thread or binding is invalid, OpenSTAAD rejects the request, or a native return value or component is malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native query is unavailable.</exception>
+        /// <example><code>double[] components = wrapper.Output.ReadDisplacements(2, 1);
+        /// Console.WriteLine(components[0]);</code></example>
+        public double[] ReadDisplacements(int node, int loadCase) =>
+            Wrapper.UseOutputBinding(this, wrapper => SupportResultReader.ReadDisplacements(wrapper.RawOutput, node, loadCase));
+
         /// <summary>Reads qualified global support forces opposite to native reactions.</summary>
         /// <param name="supportId">Positive native support node number, not an ordinal in the support list. Existence/support suitability is determined by native retrieval.</param>
         /// <param name="loadCaseId">Positive native load-case reference number. This method does not activate, analyze or independently resolve the case.</param>

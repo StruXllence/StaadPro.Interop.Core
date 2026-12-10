@@ -16,6 +16,15 @@ public sealed class SupportResultNative
         if (buffer is not double[] values || values.Length != 6 || !values.All(double.IsNaN))
             throw new Exception("Support/static-check sentinels changed.");
     }
+    public double[] Displacements = { 0.125, -0.25, 0.5, -0.001, 0.002, -0.003 };
+    public object GetNodeDisplacements(int node, int load, ref object values)
+    {
+        Check(values);
+        if (node != 2 || load != 1) throw new Exception("Displacement identity changed.");
+        values = Displacements;
+        return Status;
+    }
+
     public object GetSupportReactions(int node, int load, ref object values)
     {
         Check(values); Calls++;
@@ -49,6 +58,21 @@ internal static class SupportResultFixture
         if (!task.IsCompletedSuccessfully || task.Result.LoadCaseId != 1 || task.Result.Forces.Mz != -16 || task.Result.Reactions.Mz != -6 || task.Result.Differentials.Mz != -10)
             throw new Exception("Static-check component/difference mapping changed.");
         if (ReferenceEquals(task.Result.Forces, task.Result.Reactions)) throw new Exception("Static arrays were aliased.");
+        var methodInfo = typeof(IOSOutput).GetMethod(nameof(IOSOutput.ReadDisplacements));
+        if (methodInfo.ReturnType != typeof(double[]) ||
+            !methodInfo.GetParameters().Select(parameter => (parameter.Name, parameter.ParameterType))
+                .SequenceEqual(new[] { ("node", typeof(int)), ("loadCase", typeof(int)) }))
+            throw new Exception("Displacement signature changed.");
+        var displacements = wrapper.Output.ReadDisplacements(2, 1);
+        if (ReferenceEquals(displacements, root.Output.Displacements) || !displacements.SequenceEqual(root.Output.Displacements))
+            throw new Exception("Displacement values must be copied in native order.");
+        root.Output.Displacements[5] = double.NaN;
+        try
+        {
+            wrapper.Output.ReadDisplacements(2, 1);
+            throw new Exception("Unwritten displacement was accepted.");
+        }
+        catch (InvalidOperationException) { }
         root.Output.Status = false;
         bool rejected = false; try { wrapper.Output.GetSupportForces(2, 1); } catch (InvalidOperationException) { rejected = true; }
         if (!rejected || !wrapper.Output.GetStaticCheckResultAsync(1).IsFaulted) throw new Exception("Failed retrieval returned apparent force data.");

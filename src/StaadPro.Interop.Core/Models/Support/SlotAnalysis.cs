@@ -110,14 +110,7 @@ namespace StaadPro.Interop.Core.Models.Support
                     "The open state requires zero longitudinal reaction within tolerance.");
             }
 
-            SlotEnd stop = state switch
-            {
-                SlotContactState.Negative => slot.Negative,
-                SlotContactState.Positive => slot.Positive,
-                _ => throw new ArgumentOutOfRangeException(nameof(state))
-            };
-            if (stop is null)
-                throw new ArgumentException("The requested engaged stop is absent.", nameof(state));
+            SlotEnd stop = slot.GetContactStop(state);
 
             int sign = state == SlotContactState.Positive ? 1 : -1;
             double penetration = sign * displacement - stop.Clearance;

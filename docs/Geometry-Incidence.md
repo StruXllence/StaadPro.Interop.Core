@@ -184,3 +184,11 @@ The three `GetEntityGroupsAsync` overloads return settled tasks. Choose the mode
 `SlotAnalysis.CheckState` uses signed displacement and support reaction on the structure along the sliding axis. Use tolerances in the same units as the supplied result. The check distinguishes exceeded clearance and reactions that pull away from a stop. An elastic stop must match its stiffness times the travel beyond contact. Use the returned suggested state to decide which model to check next.
 
 Use `SelectMultiplePlates(IEnumerable<Plate>)` when you already have plate objects. It reads their positive IDs once, deduplicates them, and verifies the IDs after an accepted selection. An empty sequence completes without dispatch.
+
+## Select physical members and remove elements
+
+Pass physical-member objects to `SelectMultiplePhysicalMembers` when you already have their IDs on `Member` instances. The adapter reads and deduplicates IDs, then checks the native selected IDs. This is separate from analytical-member selection.
+
+`DeleteAllBeams`, `DeleteAllPlates` and `DeleteAllSolids` remove the entire named analytical family, regardless of selection. Each operation captures the family inventory, dispatches single-ID native deletions on the owning COM thread, and verifies that the final count is zero. Failed calls can leave partial changes. Review the edited model before saving. [Bentley analytical model editing](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.1/Help/en/topics/Fundamentals/t-to_view_details_of_an_analytical_object.html).
+
+`SlotSupport.GetContactStop` returns the existing negative or positive stop for an engaged state. Unrestricted travel has no stop. Use the returned clearance and optional stiffness to prepare or inspect the appropriate contact branch.

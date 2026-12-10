@@ -67,7 +67,7 @@ try {
     if (@($metadata.dependencies.group.dependency).Where({ $null -ne $_ }).Count -ne 0 -or @($metadata.frameworkReferences.group.frameworkReference).Where({ $null -ne $_ }).Count -ne 0) { throw 'Unexpected runtime dependency.' }
     foreach ($name in @('LICENSE','NOTICE.md','LICENSES/MIT-legacy.txt','TRADEMARKS.md','CITATION.cff','docs/Licensing.md','docs/Wrapper-Foundation.md','docs/Geometry-Inventories.md','docs/Geometry-Node-Selection.md','docs/Geometry-Beam-Plate-Selection.md','docs/Geometry-Incidence.md','docs/Geometry-Selected-Entities.md','docs/Root-Creation-Views-and-Shutdown.md','docs/Root-View-Changes-and-Optional-Operations.md','docs/Static-Check-Batches-and-Plate-Center-Stresses.md','docs/Member-Force-Queries.md','docs/Load-Case-Metadata.md','docs/Load-Definitions.md','docs/Buckling-Results.md','docs/Root-Metadata.md','docs/Root-Observations.md','docs/Root-Path-Helpers.md','docs/Root-Model-Lifecycle.md','docs/Root-Job-Information-and-Windows.md','docs/Root-Model-Coordination.md','docs/Root-Analysis.md','docs/Root-Model-Edits.md','docs/Root-Job-Analysis-and-Projects.md','docs/Installation.md','docs/Publishing.md','docs/Release-Notes.md','images/symbol-only-logo.png','images/symbol-only-logo-core.png','images/logo-with-text-core.png','images/logo-with-text-core-400.png')) { if ($null -eq $archive.GetEntry($name)) { throw "Missing entry: $name" } }
     if ((Read-Entry 'LICENSE') -notmatch 'Apache License' -or (Read-Entry 'LICENSES/MIT-legacy.txt') -notmatch 'MIT License') { throw 'Missing licensing terms.' }
-    if ($readme -notmatch 'Geometry provides 131 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
+    if ($readme -notmatch 'Geometry provides 135 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
     if (!$readme.StartsWith('![StaadPro.Interop.Core](https://raw.githubusercontent.com/StruXllence/StaadPro.Interop.Core/staadpro-interop-core/docs/images/logo-with-text-core-400.png)')) { throw 'Unexpected banner.' }
     foreach ($badge in @(
         'https://github.com/StruXllence/StaadPro.Interop.Core/actions/workflows/build-and-test.yml/badge.svg?branch=staadpro-interop-core',
@@ -117,7 +117,7 @@ try {
     $gatewayContract = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot.Capabilities']")
     $gatewayConcrete = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Models.OSRootAdapter.Capabilities']")
     if ($null -eq $gatewayContract -or $null -eq $gatewayConcrete -or $gatewayContract.InnerXml -cne $gatewayConcrete.InnerXml) { throw 'Mismatched capability gateway IntelliSense.' }
-    $domainCounts = @{ Geometry = 131; Load = 19; Output = 86 }
+    $domainCounts = @{ Geometry = 135; Load = 19; Output = 86 }
     foreach($domain in @('Geometry','Load','Output')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -197,6 +197,10 @@ try {
                 'SelectMultiplePlates(System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Plate})' = 'plates'
                 'SelectMultipleSolids(System.Collections.Generic.IEnumerable{System.Int32})' = 'solidIds'
                 'SelectMultiplePhysicalMembers(System.Collections.Generic.IEnumerable{System.Int32})' = 'memberIds'
+                'SelectMultiplePhysicalMembers(System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Member})' = 'members'
+                'DeleteAllBeams(System.Int32)' = 'nThreads'
+                'DeleteAllPlates(System.Int32)' = 'nThreads'
+                'DeleteAllSolids(System.Int32)' = 'nThreads'
                 'SelectMultipleNodes(System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Node})' = 'nodes'
                 'SelectMultipleBeams(System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Beam})' = 'beams'
                 'GetLastNodeNo' = ''
@@ -991,7 +995,7 @@ internal static class PackageSmoke
                     "GetEntityGroupsAsync", "GetEntityGroupsAsync", "GetEntityGroupsAsync", "GetUniqueNodesFromPlateGroup",
                     "GetBeamsWithNoGroupAssignment", "GetPlatesWithNoGroupAssignment", "ClearNodeSelection", "ClearMemberSelection",
                     "ClearPlateSelection", "ClearSolidSelection", "ClearPhysicalMemberSelection", "ClearSurfaceSelection", "AnyItemsSelected", "SelectMultipleNodes", "SelectMultipleBeams", "SelectMultiplePlates",
-                    "SelectMultipleSolids", "SelectMultiplePhysicalMembers", "SelectMultipleNodes", "SelectMultipleBeams", "SelectMultiplePlates" };
+                    "SelectMultipleSolids", "SelectMultiplePhysicalMembers", "SelectMultipleNodes", "SelectMultipleBeams", "SelectMultiplePlates", "SelectMultiplePhysicalMembers", "DeleteAllBeams", "DeleteAllPlates", "DeleteAllSolids" };
                 if (!methods.Select(m => m.Name).OrderBy(n => n).SequenceEqual(names.OrderBy(n => n)))
                     throw new Exception("Unexpected Geometry operations.");
                 foreach (var method in methods)
@@ -1131,7 +1135,10 @@ internal static class PackageSmoke
                         "SelectMultiplePlates" => Match(typeof(bool), new[] { typeof(IEnumerable<int>) }, new[] { "plateIds" }) ||
                             Match(typeof(bool), new[] { typeof(IEnumerable<Plate>) }, new[] { "plates" }),
                         "SelectMultipleSolids" => Match(typeof(int), new[] { typeof(IEnumerable<int>) }, new[] { "solidIds" }),
-                        "SelectMultiplePhysicalMembers" => Match(typeof(IOSGeometry), new[] { typeof(IEnumerable<int>) }, new[] { "memberIds" }),
+                        "SelectMultiplePhysicalMembers" => Match(typeof(IOSGeometry), new[] { typeof(IEnumerable<int>) }, new[] { "memberIds" }) ||
+                            Match(typeof(IOSGeometry), new[] { typeof(IEnumerable<Member>) }, new[] { "members" }),
+                        "DeleteAllBeams" or "DeleteAllPlates" or "DeleteAllSolids" =>
+                            Match(typeof(IOSGeometry), new[] { typeof(int) }, new[] { "nThreads" }),
                         "ClearNodeSelection" or "ClearMemberSelection" or "ClearPlateSelection" or "ClearSolidSelection" or "ClearPhysicalMemberSelection" or "ClearSurfaceSelection" =>
                             Match(typeof(IOSGeometry), Type.EmptyTypes, Array.Empty<string>()),
                         "GetLastNodeNo" or "GetLastBeamNo" or "GetLastPlateNo" => Match(typeof(int), Type.EmptyTypes, Array.Empty<string>()),

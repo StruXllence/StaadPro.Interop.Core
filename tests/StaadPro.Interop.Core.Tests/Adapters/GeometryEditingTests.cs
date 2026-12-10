@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using NUnit.Framework;
+using StaadPro.Interop.Core.Adapters.Interfaces;
 using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models;
@@ -634,6 +635,81 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.That(native.SelectedPlateIds, Is.EqualTo(new[] { 9, 17 }));
             Assert.That(native.Calls, Has.Member("GetSelectedPlates"));
         }
+
+        [Test]
+        public void TypedPhysicalSelectionCapturesIdsAndReportsThePublicParameter()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            Assert.That(Assert.Throws<ArgumentNullException>(() => geometry.SelectMultiplePhysicalMembers((Member[])null)).ParamName,
+                Is.EqualTo("members"));
+            Assert.That(Assert.Throws<ArgumentException>(() => geometry.SelectMultiplePhysicalMembers(new Member[] { null })).ParamName,
+                Is.EqualTo("members"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                geometry.SelectMultiplePhysicalMembers(new[] { new Member(0, null, null) })).ParamName, Is.EqualTo("members"));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.That(geometry.SelectMultiplePhysicalMembers(new[] { new Member(39, null, null), new Member(39, null, null) }), Is.SameAs(geometry));
+            Assert.That(native.SelectedPhysicalMembersIds.Count(id => id == 39), Is.EqualTo(1));
+        }
+
+        [TestCase("Beams", "Beam", 43, 42, 44)]
+        [TestCase("Plates", "Plate", 8, 7, 9)]
+        [TestCase("Solids", "Solid", 91, 96, 94)]
+        public void DeletesOnlyItsFamilyInInventoryOrderAndChecksTheRemainingCount(string family, string entity, int a, int b, int c)
+        {
+            var native = new GeometrySelectedEntityNative { ModelSolidIds = new[] { 91, 96, 94 } };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            Assert.That(Delete(1), Is.SameAs(geometry));
+            Assert.That(native.Calls.Where(call => call.StartsWith("Delete", StringComparison.Ordinal)),
+                Is.EqualTo(new[] { $"Delete{entity}:{a}", $"Delete{entity}:{b}", $"Delete{entity}:{c}" }));
+            Assert.That(native.Calls.Last(), Does.EndWith("Count"));
+            Assert.That(native.Threads, Is.All.EqualTo(Environment.CurrentManagedThreadId));
+
+            native.Calls.Clear();
+            Assert.That(Delete(512), Is.SameAs(geometry));
+            Assert.That(native.Calls, Has.Count.EqualTo(1));
+
+            IOSGeometry Delete(int threads) => family switch
+            {
+                "Beams" => geometry.DeleteAllBeams(threads),
+                "Plates" => geometry.DeleteAllPlates(threads),
+                _ => geometry.DeleteAllSolids(threads)
+            };
+        }
+
+        [Test]
+        public void RejectsInvalidDeletionInputsAndIncompleteNativeDeletion()
+        {
+            var native = new GeometrySelectedEntityNative { SkipDeleteId = 7 };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Geometry.DeleteAllPlates(0));
+            Assert.That(native.Calls, Is.Empty);
+
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.DeleteAllPlates(1));
+            Assert.That(native.ModelPlateIds, Is.EqualTo(new[] { 7 }));
+
+            native.Calls.Clear();
+            native.ModelSolidIds = new[] { 0 };
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.DeleteAllSolids(1));
+            Assert.That(native.Calls.Any(call => call.StartsWith("Delete", StringComparison.Ordinal)), Is.False);
+        }
+
+        [Test]
+        public void DeletionStopsWhenNativeDispatchThrows()
+        {
+            var error = new System.Runtime.InteropServices.COMException("Disconnected");
+            var native = new GeometrySelectedEntityNative
+            {
+                OnCall = call => { if (call == "DeleteBeam:42") throw error; }
+            };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            Assert.That(Assert.Throws<System.Runtime.InteropServices.COMException>(() => wrapper.Geometry.DeleteAllBeams(1)), Is.SameAs(error));
+            Assert.That(native.Calls, Has.No.Member("DeleteBeam:44"));
+            Assert.That(native.ModelBeamIds, Is.EqualTo(new[] { 42, 44 }));
+        }
+
 
         private static EntityGroup Group(string name, EntityType type, params int[] ids)
         {

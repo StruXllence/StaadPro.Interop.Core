@@ -3196,9 +3196,12 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// <exception cref="System.Runtime.InteropServices.COMException">A native command or read fails.</exception>
         /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
         /// <example><code>wrapper.Geometry.SelectMultiplePhysicalMembers(new[] { 17, 18 });</code></example>
-        public IOSGeometry SelectMultiplePhysicalMembers(IEnumerable<int> memberIds)
+        public IOSGeometry SelectMultiplePhysicalMembers(IEnumerable<int> memberIds) =>
+            SelectPhysicalMembers(memberIds, nameof(memberIds));
+
+        private IOSGeometry SelectPhysicalMembers(IEnumerable<int> memberIds, string parameterName)
         {
-            int[] requested = CaptureSelectionIds(memberIds, nameof(memberIds));
+            int[] requested = CaptureSelectionIds(memberIds, parameterName);
             return Wrapper.UseGeometryBinding<IOSGeometry>(this, wrapper =>
             {
                 if (requested.Length != 0)
@@ -3255,6 +3258,91 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// <example><code>Console.WriteLine(wrapper.Geometry.SelectMultipleBeams(new[] { new StaadPro.Interop.Core.Entities.Beam { Id = 17 } }));</code></example>
         public bool SelectMultipleBeams(IEnumerable<Beam> beams)
         => SelectEntities(EntitySelectionIds(beams, nameof(beams)), nameof(beams), GeometryReader.Entity.SelectedBeams);
+
+        /// <summary>Selects the supplied physical members in the active analytical model.</summary>
+        /// <param name="members">Up to 1,000,000 physical member objects with positive IDs from the active model. The sequence is read once and repeated IDs are sent once.</param>
+        /// <returns>The current Geometry adapter after the requested selection is verified. An empty sequence returns the adapter without native dispatch.</returns>
+        /// <remarks>Reads only each supplied member's ID. Dispatches on the wrapper's owning COM thread. Existing selections may remain. If dispatch or verification fails, some selection changes may already have occurred. Reacquire Geometry after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentNullException">The sequence is null.</exception>
+        /// <exception cref="ArgumentException">The sequence contains a null member or exceeds the supported size.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A member ID is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, a native result is malformed, or the selected IDs cannot be verified.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native command or verification read fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native method is unavailable.</exception>
+        /// <example><code>
+        /// var members = new[] { new StaadPro.Interop.Core.Entities.Member(17, null, null) };
+        /// wrapper.Geometry.SelectMultiplePhysicalMembers(members);
+        /// </code></example>
+        public IOSGeometry SelectMultiplePhysicalMembers(IEnumerable<Member> members) =>
+            SelectPhysicalMembers(EntitySelectionIds(members, nameof(members)), nameof(members));
+
+        /// <summary>Deletes all analytical members from the active model.</summary>
+        /// <param name="nThreads">Compatibility value from 1 through 512. Deletion runs sequentially on the owning COM thread.</param>
+        /// <returns>The current Geometry adapter after the native family count is verified as zero.</returns>
+        /// <remarks>Targets the entire analytical member inventory, independently of the current selection. Captures the native IDs before deleting. OpenSTAAD delete commands return no status, so completion is verified with a count. An empty inventory dispatches no deletes. Partial changes can remain if a call fails. Review the edited model and save explicitly.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, the native inventory cannot be qualified, or entities remain after deletion.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native delete or verification read fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired binding lacks a required native method.</exception>
+        /// <example><code>wrapper.Geometry.DeleteAllBeams(nThreads: 1);</code></example>
+        public IOSGeometry DeleteAllBeams(int nThreads) => DeleteAll(GeometryReader.Entity.Beams, nThreads);
+
+        /// <summary>Deletes all plate elements from the active model.</summary>
+        /// <param name="nThreads">Compatibility value from 1 through 512. Deletion runs sequentially on the owning COM thread.</param>
+        /// <returns>The current Geometry adapter after the native family count is verified as zero.</returns>
+        /// <remarks>Targets the entire plate inventory, independently of the current selection. Captures the native IDs before deleting. OpenSTAAD delete commands return no status, so completion is verified with a count. An empty inventory dispatches no deletes. Partial changes can remain if a call fails. Review the edited model and save explicitly.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, the native inventory cannot be qualified, or entities remain after deletion.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native delete or verification read fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired binding lacks a required native method.</exception>
+        /// <example><code>wrapper.Geometry.DeleteAllPlates(nThreads: 1);</code></example>
+        public IOSGeometry DeleteAllPlates(int nThreads) => DeleteAll(GeometryReader.Entity.Plates, nThreads);
+
+        /// <summary>Deletes all solid elements from the active model.</summary>
+        /// <param name="nThreads">Compatibility value from 1 through 512. Deletion runs sequentially on the owning COM thread.</param>
+        /// <returns>The current Geometry adapter after the native family count is verified as zero.</returns>
+        /// <remarks>Targets the entire solid inventory, independently of the current selection. Captures the native IDs before deleting. OpenSTAAD delete commands return no status, so completion is verified with a count. An empty inventory dispatches no deletes. Partial changes can remain if a call fails. Review the edited model and save explicitly.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, the native inventory cannot be qualified, or entities remain after deletion.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native delete or verification read fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired binding lacks a required native method.</exception>
+        /// <example><code>wrapper.Geometry.DeleteAllSolids(nThreads: 1);</code></example>
+        public IOSGeometry DeleteAllSolids(int nThreads) => DeleteAll(GeometryReader.Entity.Solids, nThreads);
+
+        private IOSGeometry DeleteAll(GeometryReader.Entity family, int nThreads)
+        {
+            ValidateThreadCount(nThreads);
+            return Wrapper.UseGeometryBinding<IOSGeometry>(this, wrapper =>
+            {
+                object binding = wrapper.RawGeometry;
+                int[] ids = GeometryReader.ReadIds(binding, family);
+                if (ids.Length == 0)
+                    return this;
+
+                dynamic native = binding;
+                foreach (int id in ids)
+                {
+                    switch (family)
+                    {
+                        case GeometryReader.Entity.Beams: native.DeleteBeam(id); break;
+                        case GeometryReader.Entity.Plates: native.DeletePlate(id); break;
+                        case GeometryReader.Entity.Solids: native.DeleteSolid(id); break;
+                        default: throw new ArgumentOutOfRangeException(nameof(family));
+                    }
+                }
+
+                int remaining = GeometryReader.ReadCount(binding, family);
+                if (remaining != 0)
+                    throw new InvalidOperationException($"OpenSTAAD reports {remaining} remaining entities after deleting {family}.");
+
+                return this;
+            });
+        }
+
 
         private static IEnumerable<int> EntitySelectionIds<T>(IEnumerable<T> entities, string parameterName) where T : class, IEntity
         {

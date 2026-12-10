@@ -42,5 +42,30 @@ namespace StaadPro.Interop.Core.Models.Support
 
         /// <summary>Gets the positive-direction stop, or null for unrestricted positive travel.</summary>
         public SlotEnd Positive { get; }
+
+        /// <summary>Gets the stop for an engaged sliding contact state.</summary>
+        /// <param name="state">Negative or Positive, identifying the engaged stop in the corresponding axis direction.</param>
+        /// <returns>The existing immutable travel stop with its clearance and optional stiffness.</returns>
+        /// <remarks>Use this before preparing an engaged-state model or checking a solved branch. An open state has no engaged stop. This lookup uses only the supplied support configuration.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The state is Open or undefined.</exception>
+        /// <exception cref="ArgumentException">The requested stop is absent, allowing unrestricted travel in that direction.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Core.Enums.GlobalAxis.X;
+        /// var pin = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(17, axis);
+        /// var stop = new StaadPro.Interop.Core.Models.Support.SlotEnd(0.01, 2500);
+        /// var slot = new StaadPro.Interop.Core.Models.Support.SlotSupport(pin, axis, null, stop);
+        /// Console.WriteLine(slot.GetContactStop(StaadPro.Interop.Core.Models.Support.SlotContactState.Positive).Clearance);
+        /// </code></example>
+        public SlotEnd GetContactStop(SlotContactState state)
+        {
+            SlotEnd stop = state switch
+            {
+                SlotContactState.Negative => Negative,
+                SlotContactState.Positive => Positive,
+                _ => throw new ArgumentOutOfRangeException(nameof(state))
+            };
+            return stop ?? throw new ArgumentException("The requested engaged stop is absent.", nameof(state));
+        }
+
     }
 }

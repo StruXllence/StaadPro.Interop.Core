@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.0.0-preview.20261210.1 - 10 December 2026
+
+Added the physical-member object overload of SelectMultiplePhysicalMembers. Added DeleteAllBeams, DeleteAllPlates and DeleteAllSolids, which verify that the targeted family is empty after native deletion. Added SlotSupport.GetContactStop to retrieve the configured clearance and stiffness for an engaged branch. [Geometry and contact-stop examples](Geometry-Incidence.md#select-physical-members-and-remove-elements).
+
+
 ## 1.0.0-preview.20261210 - 10 December 2026
 
 Added the `Plate` object overload of `SelectMultiplePlates` and `ReadDisplacements` for six global node results in native order. [Plate selection](Geometry-Incidence.md#check-and-populate-selection) ? [Nodal displacements](Support-Reactions-and-Static-Checks.md#read-nodal-displacements).

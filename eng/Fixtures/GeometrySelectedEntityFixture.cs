@@ -142,6 +142,29 @@ public sealed class GeometrySelectedEntityNative
     public bool ReverseNewBeamIncidence { get; set; }
     public object[] CreatedEntityArguments { get; private set; }
 
+    public int? SkipDeleteId { get; set; }
+    public void DeleteBeam(int id)
+    {
+        Note($"DeleteBeam:{id}");
+        if (id != SkipDeleteId)
+            ModelBeamIds = ModelBeamIds.Where(item => item != id).ToArray();
+    }
+
+    public void DeletePlate(int id)
+    {
+        Note($"DeletePlate:{id}");
+        if (id != SkipDeleteId)
+            ModelPlateIds = ModelPlateIds.Where(item => item != id).ToArray();
+    }
+
+    public void DeleteSolid(int id)
+    {
+        Note($"DeleteSolid:{id}");
+        if (id != SkipDeleteId)
+            ModelSolidIds = ModelSolidIds.Where(item => item != id).ToArray();
+    }
+
+
     public object GetSolidCount() => ReadCount(nameof(GetSolidCount), ModelSolidIds);
     public void GetSolidList(ref object ids) => WriteIds(nameof(GetSolidList), ref ids, ModelSolidIds);
 
@@ -670,6 +693,12 @@ internal static class GeometrySelectedEntityFixture
         if (!ReferenceEquals(geometry.CreateNode(new Node(80, 1, 2, 3)), geometry) ||
             !native.CreatedEntityArguments.SequenceEqual(new object[] { 80, 1d, 2d, 3d }))
             throw new InvalidOperationException("Installed node creation did not confirm the requested ID and input.");
+        if (!ReferenceEquals(geometry.SelectMultiplePhysicalMembers(new[] { new Member(41, null, null) }), geometry) ||
+            !native.SelectedPhysicalMembersIds.Contains(41))
+            throw new InvalidOperationException("Typed physical selection did not confirm the requested ID.");
+        native.ModelSolidIds = new[] { 90, 92 };
+        if (!ReferenceEquals(geometry.DeleteAllSolids(1), geometry) || native.ModelSolidIds.Length != 0)
+            throw new InvalidOperationException("Bulk solid deletion did not verify an empty inventory.");
         var pin = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(17, StaadPro.Interop.Core.Enums.GlobalAxis.X);
         var released = pin.WithReleasedAxis(StaadPro.Interop.Core.Enums.GlobalAxis.Y);
         if (released.Degrees[1].Kind != StaadPro.Interop.Core.Models.Support.SlotDofKind.Released ||

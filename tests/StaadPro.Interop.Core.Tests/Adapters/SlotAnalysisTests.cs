@@ -144,5 +144,21 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             var stiff = new SlotSupport(pin, GlobalAxis.Y, null, new SlotEnd(0, double.MaxValue));
             Assert.Throws<InvalidOperationException>(() => SlotAnalysis.CheckState(stiff, SlotContactState.Positive, 2, 0, 0, 0));
         }
+
+        [Test]
+        public void LooksUpTheExactEngagedStopAndRejectsUnavailableStates()
+        {
+            var pin = SlotBaseRestraints.GuidedPin(17, GlobalAxis.X);
+            var negative = new SlotEnd(0.02);
+            var positive = new SlotEnd(0.01, 2500);
+            var slot = new SlotSupport(pin, GlobalAxis.X, negative, positive);
+            Assert.That(slot.GetContactStop(SlotContactState.Negative), Is.SameAs(negative));
+            Assert.That(slot.GetContactStop(SlotContactState.Positive), Is.SameAs(positive));
+
+            var oneWay = new SlotSupport(pin, GlobalAxis.X, null, positive);
+            Assert.Throws<ArgumentException>(() => oneWay.GetContactStop(SlotContactState.Negative));
+            Assert.Throws<ArgumentOutOfRangeException>(() => slot.GetContactStop(SlotContactState.Open));
+            Assert.Throws<ArgumentOutOfRangeException>(() => slot.GetContactStop((SlotContactState)4));
+        }
     }
 }

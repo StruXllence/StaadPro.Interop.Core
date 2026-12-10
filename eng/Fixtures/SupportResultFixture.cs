@@ -54,6 +54,12 @@ internal static class SupportResultFixture
             throw new Exception("Support identity, component order or opposite signs changed.");
         if (!wrapper.Output.GetSupportReactionsAsync(2, 1).IsCompletedSuccessfully || wrapper.Output.GetSupportForcesAsync(2, 1).Result.Forces.Mx != 4)
             throw new Exception("Support task behavior changed.");
+        var arrayMethod = typeof(IOSOutput).GetMethod(nameof(IOSOutput.ReadReactions));
+        if (arrayMethod.ReturnType != typeof(double[]) ||
+            !arrayMethod.GetParameters().Select(p => (p.Name, p.ParameterType))
+                .SequenceEqual(new[] { ("node", typeof(int)), ("loadCase", typeof(int)) }) ||
+            !wrapper.Output.ReadReactions(2, 1).SequenceEqual(new[] { 1d, -2d, 3d, -4d, 5d, -6d }))
+            throw new Exception("Unexpected support-reaction array signature or component order.");
         var task = wrapper.Output.GetStaticCheckResultAsync(1);
         if (!task.IsCompletedSuccessfully || task.Result.LoadCaseId != 1 || task.Result.Forces.Mz != -16 || task.Result.Reactions.Mz != -6 || task.Result.Differentials.Mz != -10)
             throw new Exception("Static-check component/difference mapping changed.");

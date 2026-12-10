@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261210.2 - 10 December 2026
+
+Added `DeleteAllNodes` with a verified empty node inventory and `ReadReactions` for six global support reaction values. [Node deletion](Geometry-Incidence.md#delete-analytical-nodes) ? [Support reaction arrays](Support-Reactions-and-Static-Checks.md#read-support-reaction-arrays).
+
 ## 1.0.0-preview.20261210.1 - 10 December 2026
 
 Added the physical-member object overload of SelectMultiplePhysicalMembers. Added DeleteAllBeams, DeleteAllPlates and DeleteAllSolids, which verify that the targeted family is empty after native deletion. Added SlotSupport.GetContactStop to retrieve the configured clearance and stiffness for an engaged branch. [Geometry and contact-stop examples](Geometry-Incidence.md#select-physical-members-and-remove-elements).

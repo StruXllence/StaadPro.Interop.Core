@@ -192,3 +192,7 @@ Pass physical-member objects to `SelectMultiplePhysicalMembers` when you already
 `DeleteAllBeams`, `DeleteAllPlates` and `DeleteAllSolids` remove the entire named analytical family, regardless of selection. Each operation captures the family inventory, dispatches single-ID native deletions on the owning COM thread, and verifies that the final count is zero. Failed calls can leave partial changes. Review the edited model before saving. [Bentley analytical model editing](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.1/Help/en/topics/Fundamentals/t-to_view_details_of_an_analytical_object.html).
 
 `SlotSupport.GetContactStop` returns the existing negative or positive stop for an engaged state. Unrestricted travel has no stop. Use the returned clearance and optional stiffness to prepare or inspect the appropriate contact branch.
+
+## Delete analytical nodes
+
+`DeleteAllNodes(nThreads: 1)` captures the active model's node IDs and deletes them sequentially on the owning COM thread. The adapter returns after it verifies that the node count is zero. Remove dependent analytical elements before their nodes. Partial changes may remain if a deletion or verification fails, and saving is explicit.

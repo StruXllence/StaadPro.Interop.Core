@@ -17,16 +17,28 @@ namespace StaadPro.Interop.Core.Services.Output
             return ReadComponents(buffer, "node displacements");
         }
 
+        internal static double[] ReadReactions(object output, int node, int loadCase)
+        {
+            if (node <= 0) throw new ArgumentOutOfRangeException(nameof(node));
+            if (loadCase <= 0) throw new ArgumentOutOfRangeException(nameof(loadCase));
+            return ReadReactionComponents(output, node, loadCase);
+        }
+
         internal static LoadCaseForces ReadSupport(object output, int supportId, int loadCaseId, bool invert)
         {
             if (supportId <= 0) throw new ArgumentOutOfRangeException(nameof(supportId));
             if (loadCaseId <= 0) throw new ArgumentOutOfRangeException(nameof(loadCaseId));
-            object buffer = NewBuffer();
-            object status = ((dynamic)output).GetSupportReactions(supportId, loadCaseId, ref buffer);
-            RequireSuccess(status, "support reactions");
-            Forces forces = ReadForces(buffer, "support reactions");
+            Forces forces = Forces.ParseFromArray(ReadReactionComponents(output, supportId, loadCaseId));
             if (invert) forces.Scale(-1);
             return new LoadCaseForces { Id = loadCaseId, Forces = forces };
+        }
+
+        private static double[] ReadReactionComponents(object output, int node, int loadCase)
+        {
+            object buffer = NewBuffer();
+            object status = ((dynamic)output).GetSupportReactions(node, loadCase, ref buffer);
+            RequireSuccess(status, "support reactions");
+            return ReadComponents(buffer, "support reactions");
         }
 
         internal static StaticCheckResult ReadStaticCheck(object output, int loadCaseId)

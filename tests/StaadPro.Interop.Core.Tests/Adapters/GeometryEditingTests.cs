@@ -656,9 +656,10 @@ namespace StaadPro.Interop.Core.Tests.Adapters
         [TestCase("Beams", "Beam", 43, 42, 44)]
         [TestCase("Plates", "Plate", 8, 7, 9)]
         [TestCase("Solids", "Solid", 91, 96, 94)]
+        [TestCase("Nodes", "Node", 13, 11, 19)]
         public void DeletesOnlyItsFamilyInInventoryOrderAndChecksTheRemainingCount(string family, string entity, int a, int b, int c)
         {
-            var native = new GeometrySelectedEntityNative { ModelSolidIds = new[] { 91, 96, 94 } };
+            var native = new GeometrySelectedEntityNative { ModelSolidIds = [91, 96, 94], ModelNodeIds = [13, 11, 19] };
             using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
             var geometry = wrapper.Geometry;
             Assert.That(Delete(1), Is.SameAs(geometry));
@@ -675,6 +676,7 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             {
                 "Beams" => geometry.DeleteAllBeams(threads),
                 "Plates" => geometry.DeleteAllPlates(threads),
+                "Nodes" => geometry.DeleteAllNodes(threads),
                 _ => geometry.DeleteAllSolids(threads)
             };
         }
@@ -694,6 +696,21 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             native.ModelSolidIds = new[] { 0 };
             Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.DeleteAllSolids(1));
             Assert.That(native.Calls.Any(call => call.StartsWith("Delete", StringComparison.Ordinal)), Is.False);
+        }
+
+        [Test]
+        public void NodeDeletionReportsAnIncompleteNativeDeleteWithoutRefreshingOrRetrying()
+        {
+            var native = new GeometrySelectedEntityNative { ModelNodeIds = [1, 2], SkipDeleteId = 2 };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => geometry.DeleteAllNodes(513));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => geometry.DeleteAllNodes(1));
+            Assert.That(native.ModelNodeIds, Is.EqualTo(new[] { 2 }));
+            Assert.That(native.Calls.Where(call => call.StartsWith("Delete", StringComparison.Ordinal)),
+                Is.EqualTo(new[] { "DeleteNode:1", "DeleteNode:2" }));
         }
 
         [Test]

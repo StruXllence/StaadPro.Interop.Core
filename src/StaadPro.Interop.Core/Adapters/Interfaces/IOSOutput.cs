@@ -464,6 +464,20 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// Console.WriteLine(components[0]);</code></example>
         double[] ReadDisplacements(int node, int loadCase);
 
+        /// <summary>Reads the global reaction forces and moments at a support node for an existing load case.</summary>
+        /// <param name="node">Positive supported analytical node number.</param>
+        /// <param name="loadCase">Positive load case number.</param>
+        /// <returns>A new six-element array in FX, FY, FZ, MX, MY, MZ order, using the units and signs reported by OpenSTAAD.</returns>
+        /// <remarks>Use this method when downstream calculations need raw reactions as a six-component array. It runs synchronously on the wrapper's owning COM thread and reads existing results without starting analysis. It requires native success and six written finite doubles. Reacquire Output after refreshing the wrapper.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The node or load case number is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The thread or binding is invalid, OpenSTAAD rejects the request, or a return value or component is malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native query is unavailable.</exception>
+        /// <example><code>double[] reactions = wrapper.Output.ReadReactions(2, 1);
+        /// Console.WriteLine(reactions[1]);</code></example>
+        double[] ReadReactions(int node, int loadCase);
+
         /// <summary>Reads qualified global support forces opposite to native reactions.</summary>
         /// <param name="supportId">Positive native support node number, not an ordinal in the support list. Existence/support suitability is determined by native retrieval.</param>
         /// <param name="loadCaseId">Positive native load-case reference number. This method does not activate, analyze or independently resolve the case.</param>

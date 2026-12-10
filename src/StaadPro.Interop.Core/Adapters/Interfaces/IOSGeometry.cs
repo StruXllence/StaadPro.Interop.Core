@@ -2554,5 +2554,17 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired binding lacks a required native method.</exception>
         /// <example><code>wrapper.Geometry.DeleteAllSolids(nThreads: 1);</code></example>
         IOSGeometry DeleteAllSolids(int nThreads);
+
+        /// <summary>Deletes all analytical nodes from the active model.</summary>
+        /// <param name="nThreads">Compatibility value from 1 through 512. Deletion runs sequentially on the owning COM thread.</param>
+        /// <returns>The current Geometry adapter after the native family count is verified as zero.</returns>
+        /// <remarks>Targets the entire node inventory, independently of the current selection. Captures the native IDs before deleting. OpenSTAAD delete commands return no status, so completion is verified with a count. An empty inventory dispatches no deletes. Partial changes can remain if a call fails. Remove dependent analytical elements before deleting their nodes. OpenSTAAD controls the effects on connected entities. Review the edited model and save explicitly.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, the native inventory cannot be qualified, or entities remain after deletion.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native delete or verification read fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired binding lacks a required native method.</exception>
+        /// <example><code>wrapper.Geometry.DeleteAllNodes(nThreads: 1);</code></example>
+        IOSGeometry DeleteAllNodes(int nThreads);
     }
 }

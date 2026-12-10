@@ -41,3 +41,7 @@ The three async variants perform native work **synchronously before returning** 
 ## Read nodal displacements
 
 Use `wrapper.Output.ReadDisplacements(node: 2, loadCase: 1)` to retrieve the existing case's six global components in DX, DY, DZ, RX, RY, RZ order. The returned array is a copy. Values retain native units and signs. The method throws if the result is unavailable or any component is missing or nonfinite.
+
+## Read support reaction arrays
+
+`wrapper.Output.ReadReactions(node: 2, loadCase: 1)` returns the existing case's global support reactions as a new array in FX, FY, FZ, MX, MY, MZ order. Components retain STAAD's units and signs. The method throws if results cannot be read or contain missing or nonfinite values.

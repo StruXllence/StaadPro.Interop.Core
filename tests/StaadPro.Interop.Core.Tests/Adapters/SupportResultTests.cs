@@ -109,6 +109,36 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.Throws<InvalidOperationException>(() => wrapper.Output.ReadDisplacements(2, 1));
         }
 
+        [Test]
+        public void ReadsOwnedReactionComponentsInNativeOrderWithoutNegation()
+        {
+            Array source = Array.CreateInstance(typeof(double), new[] { 6 }, new[] { 4 });
+            var expected = new[] { -1d, 2d, -3d, 4d, -5d, 6d };
+            for (int i = 0; i < expected.Length; i++)
+                source.SetValue(expected[i], i + 4);
+            var native = new Native { Reactions = source, Status = 1 };
+            using var wrapper = Wrap(native);
+
+            var values = wrapper.Output.ReadReactions(17, 41);
+            source.SetValue(42d, 4);
+            Assert.That(values, Is.EqualTo(expected));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "support:17:41" }));
+        }
+
+        [Test]
+        public void ReactionArrayRejectsInvalidInputsNativeFailureAndUnwrittenComponents()
+        {
+            var native = new Native { Write = false };
+            using var wrapper = Wrap(native);
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.ReadReactions(0, 1)).ParamName, Is.EqualTo("node"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.ReadReactions(2, 0)).ParamName, Is.EqualTo("loadCase"));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Output.ReadReactions(2, 1));
+            native.Write = true;
+            native.Status = false;
+            Assert.Throws<InvalidOperationException>(() => wrapper.Output.ReadReactions(2, 1));
+        }
+
         private static OpenStaadWrapper Wrap(object output) => new(new NativeRoot { Output = output });
         private static object Invoke(IOSOutput output, string operation, int node = 2, int load = 1) => operation switch
         {

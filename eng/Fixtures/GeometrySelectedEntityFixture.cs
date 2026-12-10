@@ -143,6 +143,13 @@ public sealed class GeometrySelectedEntityNative
     public object[] CreatedEntityArguments { get; private set; }
 
     public int? SkipDeleteId { get; set; }
+    public void DeleteNode(int id)
+    {
+        Note($"DeleteNode:{id}");
+        if (id != SkipDeleteId)
+            ModelNodeIds = ModelNodeIds.Where(item => item != id).ToArray();
+    }
+
     public void DeleteBeam(int id)
     {
         Note($"DeleteBeam:{id}");
@@ -697,6 +704,9 @@ internal static class GeometrySelectedEntityFixture
             !native.SelectedPhysicalMembersIds.Contains(41))
             throw new InvalidOperationException("Typed physical selection did not confirm the requested ID.");
         native.ModelSolidIds = new[] { 90, 92 };
+        native.ModelNodeIds = [11, 12];
+        if (!ReferenceEquals(geometry.DeleteAllNodes(1), geometry) || native.ModelNodeIds.Length != 0)
+            throw new Exception("Node deletion must verify an empty inventory.");
         if (!ReferenceEquals(geometry.DeleteAllSolids(1), geometry) || native.ModelSolidIds.Length != 0)
             throw new InvalidOperationException("Bulk solid deletion did not verify an empty inventory.");
         var pin = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(17, StaadPro.Interop.Core.Enums.GlobalAxis.X);

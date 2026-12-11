@@ -2174,19 +2174,48 @@ namespace StaadPro.Interop.Core.Adapters.Models
         public IOSGeometry CreateMultipleNodes(HashSet<Node> nodes, int nThreads)
         {
             ValidateBatchInput(nodes, nThreads, nameof(nodes));
-            var snapshots = new Node[nodes.Count];
+            return CreateMultipleNodes((IEnumerable<Node>)nodes);
+        }
+
+        /// <summary>Creates analytical nodes from an ordered sequence of node objects.</summary>
+        /// <param name="nodes">A finite sequence of nodes with distinct positive IDs and finite global X, Y and Z coordinates in model length units.</param>
+        /// <returns>The current Geometry adapter for fluent chaining after OpenSTAAD reports all requested node IDs. An empty sequence makes no native calls.</returns>
+        /// <remarks>
+        /// Use this overload for arrays, lists and generated sequences. It enumerates once, captures IDs and coordinates in input order,
+        /// and shares the same bounded native batch and inventory verification as <see cref="IOSGeometry.CreateMultipleNodes(HashSet{Node}, int)"/>.
+        /// The operation uses the current wrapper's owning COM thread. It checks for occupied IDs before dispatch and reads the resulting ID inventory.
+        /// Coordinates are sent to STAAD in model units. Saving is a separate operation. If dispatch or read-back fails, inspect the active model before retrying.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The sequence contains a null node or is null.</exception>
+        /// <exception cref="ArgumentException">An ID is repeated or the sequence exceeds the supported batch limit.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">An ID is nonpositive or a coordinate is nonfinite.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, an ID is occupied, or the resulting inventory cannot be verified.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The binding lacks a required native operation.</exception>
+        /// <example><code>
+        /// var nodes = new[] { new StaadPro.Interop.Core.Entities.Node(100, 0, 0, 0), new StaadPro.Interop.Core.Entities.Node(101, 2, 0, 0) };
+        /// wrapper.Geometry.CreateMultipleNodes(nodes);
+        /// </code></example>
+        public IOSGeometry CreateMultipleNodes(IEnumerable<Node> nodes)
+        {
+            ArgumentNullException.ThrowIfNull(nodes);
+            int capacity = nodes.TryGetNonEnumeratedCount(out int count) ? Math.Min(count, GeometryReader.MaximumInventorySize) : 0;
+            var snapshots = new List<Node>(capacity);
             var requested = new HashSet<int>();
-            int row = 0;
             foreach (Node node in nodes)
             {
+                if (snapshots.Count == GeometryReader.MaximumInventorySize)
+                    throw new ArgumentException($"Supply at most {GeometryReader.MaximumInventorySize} nodes.", nameof(nodes));
+
                 int id = CaptureBatchId(node, requested, nameof(nodes));
                 var point = CaptureCoordinates(node, nameof(nodes));
-                snapshots[row++] = new Node(id, point.X, point.Y, point.Z);
+                snapshots.Add(new Node(id, point.X, point.Y, point.Z));
             }
 
             return Wrapper.UseGeometryBinding<IOSGeometry>(this, wrapper =>
             {
-                if (snapshots.Length != 0)
+                if (snapshots.Count != 0)
                     CreateCapturedNodes((object)wrapper.RawGeometry, snapshots, []);
                 return this;
             });
@@ -3672,9 +3701,9 @@ namespace StaadPro.Interop.Core.Adapters.Models
             return nodes;
         }
 
-        private static int[] NodeIds(Node[] nodes) => nodes.Select(node => node.Id).ToArray();
+        private static int[] NodeIds(IEnumerable<Node> nodes) => nodes.Select(node => node.Id).ToArray();
 
-        private static void CreateCapturedNodes(object geometry, Node[] nodes, int[] requiredExisting)
+        private static void CreateCapturedNodes(object geometry, IReadOnlyList<Node> nodes, int[] requiredExisting)
         {
             int[] ids = NodeIds(nodes);
             var current = GeometryReader.ReadIds(geometry, GeometryReader.Entity.Nodes).ToHashSet();
@@ -3685,8 +3714,8 @@ namespace StaadPro.Interop.Core.Adapters.Models
             if (current.Count + ids.Length > GeometryReader.MaximumInventorySize)
                 throw new InvalidOperationException("The resulting node inventory would exceed the supported read-back limit.");
 
-            var coordinates = new double[nodes.Length, 3];
-            for (int i = 0; i < nodes.Length; i++)
+            var coordinates = new double[nodes.Count, 3];
+            for (int i = 0; i < nodes.Count; i++)
             {
                 coordinates[i, 0] = nodes[i].X;
                 coordinates[i, 1] = nodes[i].Y;

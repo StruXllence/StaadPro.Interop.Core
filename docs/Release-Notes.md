@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261211.1 - 11 December 2026
+
+Added an enumerable `CreateMultipleNodes` overload with ordered capture and ID read-back. Added `ReadSlidingDisplacement` for the signed translation at a configured sliding support. [Geometry examples](Geometry-Incidence.md#create-analytical-entities-in-batches) · [Displacement examples](Support-Reactions-and-Static-Checks.md#read-nodal-displacements).
+
 ## 1.0.0-preview.20261211 - 11 December 2026
 
 Added `DeleteExistingGeometry` with dependency-ordered deletion and a final check of all four analytical inventories. Added `StaadInput.BuildContact` to format one assumed sliding-contact state. [Geometry and contact examples](Geometry-Incidence.md#delete-existing-analytical-geometry).

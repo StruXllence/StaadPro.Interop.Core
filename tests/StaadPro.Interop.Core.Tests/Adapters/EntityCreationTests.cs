@@ -109,6 +109,43 @@ namespace StaadPro.Interop.Core.Tests.Adapters
         }
 
         [Test]
+        public void EnumerableNodeCreationSnapshotsRepeatedReferencesAndPreservesOrder()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var reused = new Node(51, -3, 0, 2);
+
+            IEnumerable<Node> GetNodes()
+            {
+                yield return reused;
+                reused.Id = 50;
+                reused.X = 4;
+                yield return reused;
+            }
+
+            Assert.That(wrapper.Geometry.CreateMultipleNodes(GetNodes()), Is.SameAs(wrapper.Geometry));
+            Assert.That(native.CreatedIds, Is.EqualTo(new[] { 51, 50 }));
+            Assert.That(native.CreatedCoordinates, Is.EqualTo(new double[,] { { -3, 0, 2 }, { 4, 0, 2 } }));
+            Assert.That(native.Calls.Count(call => call == "CreateMultipleNodes"), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void EnumerableNodeCreationRejectsAnInvalidTailBeforeNativeCalls()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            var valid = new Node(51, 0, 0, 0);
+
+            Assert.Throws<ArgumentNullException>(() => geometry.CreateMultipleNodes(null));
+            Assert.Throws<ArgumentNullException>(() => geometry.CreateMultipleNodes(new[] { valid, null }));
+            Assert.Throws<ArgumentException>(() => geometry.CreateMultipleNodes(new[] { valid, valid }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => geometry.CreateMultipleNodes(new[] { valid, new Node(52, 0, double.NaN, 0) }));
+            Assert.That(geometry.CreateMultipleNodes(Array.Empty<Node>()), Is.SameAs(geometry));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
         public void BulkBeamsQualifyTheCompleteInputAndOrderedNativeIncidence()
         {
             var native = new GeometrySelectedEntityNative { ModelSolidIds = [51] };

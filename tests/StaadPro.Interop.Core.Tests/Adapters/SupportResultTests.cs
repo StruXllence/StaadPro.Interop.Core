@@ -11,6 +11,8 @@ using NUnit.Framework;
 using StaadPro.Interop.Core.Adapters.Interfaces;
 using StaadPro.Interop.Core.Adapters.Models;
 using StaadPro.Interop.Core.Entities;
+using StaadPro.Interop.Core.Enums;
+using StaadPro.Interop.Core.Models.Support;
 using StaadPro.Interop.Core.Models;
 using NativeRoot = StaadPro.Interop.Core.Tests.Models.OpenStaadWrapperParityTests.NativeRoot;
 
@@ -107,6 +109,35 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             native.Write = true;
             native.Status = false;
             Assert.Throws<InvalidOperationException>(() => wrapper.Output.ReadDisplacements(2, 1));
+        }
+
+        [TestCase(GlobalAxis.X, 11d)]
+        [TestCase(GlobalAxis.Y, -12d)]
+        [TestCase(GlobalAxis.Z, 13d)]
+        public void SlidingDisplacementReadsTheConfiguredTranslationOnce(GlobalAxis axis, double expected)
+        {
+            var native = new Native();
+            using var wrapper = Wrap(native);
+            var slot = new SlotSupport(SlotBaseRestraints.GuidedPin(17, axis), axis, null, new SlotEnd(0.1));
+
+            Assert.That(wrapper.Output.ReadSlidingDisplacement(slot, 41), Is.EqualTo(expected));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "displacement:17:41" }));
+            Assert.That(native.Threads, Is.EqualTo(new[] { Environment.CurrentManagedThreadId }));
+        }
+
+        [Test]
+        public void SlidingDisplacementRejectsInvalidArgumentsAndMalformedResults()
+        {
+            var native = new Native { Loads = new[] { 1d, 2d, 3d, 4d, 5d, double.NaN } };
+            using var wrapper = Wrap(native);
+            var axis = GlobalAxis.X;
+            var slot = new SlotSupport(SlotBaseRestraints.GuidedPin(17, axis), axis, null, new SlotEnd(0.1));
+
+            Assert.Throws<ArgumentNullException>(() => wrapper.Output.ReadSlidingDisplacement(null, 1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.ReadSlidingDisplacement(slot, 0));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Output.ReadSlidingDisplacement(slot, 1));
+            Assert.That(native.Calls, Has.Count.EqualTo(1));
         }
 
         [Test]

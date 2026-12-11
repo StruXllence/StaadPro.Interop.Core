@@ -5,6 +5,7 @@ using StaadPro.Interop.Core.Models.Output;
 using System.Collections.Generic;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models.Root;
+using StaadPro.Interop.Core.Models.Support;
 using StaadPro.Interop.Core.Services.Output;
 using StaadPro.Interop.Core.Adapters.Interfaces;
 using StaadPro.Interop.Core.Models;
@@ -498,6 +499,30 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// Console.WriteLine(components[0]);</code></example>
         public double[] ReadDisplacements(int node, int loadCase) =>
             Wrapper.UseOutputBinding(this, wrapper => SupportResultReader.ReadDisplacements(wrapper.RawOutput, node, loadCase));
+
+        /// <summary>Reads the signed global translation along a sliding support's configured axis for an existing load case result.</summary>
+        /// <param name="slot">The sliding support definition supplying the analytical node number and global sliding axis.</param>
+        /// <param name="loadCaseId">A positive load case number with existing results in the current model.</param>
+        /// <returns>The reported DX, DY or DZ component, in the native units and sign convention.</returns>
+        /// <remarks>Use this method when checking a sliding support and only its axis translation is needed. Use <see cref="IOSOutput.ReadDisplacements(int, int)"/> to obtain all six displacement and rotation components. This performs one native result read on the wrapper's owning COM thread and validates all six output components. The supplied definition identifies the node and axis. The query leaves the model, active load case and existing analysis results unchanged.</remarks>
+        /// <exception cref="ArgumentNullException">The support definition is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The load case number is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or calling thread is invalid, OpenSTAAD rejects the query, or returned data is malformed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native query is unavailable.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Core.Enums.GlobalAxis.X;
+        /// var restraints = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(2, axis);
+        /// var slot = new StaadPro.Interop.Core.Models.Support.SlotSupport(restraints, axis, null, new StaadPro.Interop.Core.Models.Support.SlotEnd(0.1));
+        /// Console.WriteLine(wrapper.Output.ReadSlidingDisplacement(slot, 1));
+        /// </code></example>
+        public double ReadSlidingDisplacement(SlotSupport slot, int loadCaseId)
+        {
+            ArgumentNullException.ThrowIfNull(slot);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(loadCaseId);
+            return ReadDisplacements(slot.OpenSupport.Node, loadCaseId)[(int)slot.Axis];
+        }
 
         /// <summary>Reads the global reaction forces and moments at a support node for an existing load case.</summary>
         /// <param name="node">Positive supported analytical node number.</param>

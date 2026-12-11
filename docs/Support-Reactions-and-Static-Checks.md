@@ -40,6 +40,8 @@ The three async variants perform native work **synchronously before returning** 
 
 ## Read nodal displacements
 
+For a `SlotSupport`, call `wrapper.Output.ReadSlidingDisplacement(slot, loadCaseId)` to read its node's signed translation along the configured global axis. The value keeps the native units and sign. Use `ReadDisplacements` when you need all six translation and rotation components.
+
 Use `wrapper.Output.ReadDisplacements(node: 2, loadCase: 1)` to retrieve the existing case's six global components in DX, DY, DZ, RX, RY, RZ order. The returned array is a copy. Values retain native units and signs. The method throws if the result is unavailable or any component is missing or nonfinite.
 
 ## Read support reaction arrays

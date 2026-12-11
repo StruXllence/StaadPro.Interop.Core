@@ -1758,6 +1758,28 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// </code></example>
         IOSGeometry CreateMultipleNodes(HashSet<Node> nodes, int nThreads);
 
+        /// <summary>Creates analytical nodes from an ordered sequence of node objects.</summary>
+        /// <param name="nodes">A finite sequence of nodes with distinct positive IDs and finite global X, Y and Z coordinates in model length units.</param>
+        /// <returns>The current Geometry adapter for fluent chaining after OpenSTAAD reports all requested node IDs. An empty sequence makes no native calls.</returns>
+        /// <remarks>
+        /// Use this overload for arrays, lists and generated sequences. It enumerates once, captures IDs and coordinates in input order,
+        /// and shares the same bounded native batch and inventory verification as <see cref="IOSGeometry.CreateMultipleNodes(HashSet{Node}, int)"/>.
+        /// The operation uses the current wrapper's owning COM thread. It checks for occupied IDs before dispatch and reads the resulting ID inventory.
+        /// Coordinates are sent to STAAD in model units. Saving is a separate operation. If dispatch or read-back fails, inspect the active model before retrying.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The sequence contains a null node or is null.</exception>
+        /// <exception cref="ArgumentException">An ID is repeated or the sequence exceeds the supported batch limit.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">An ID is nonpositive or a coordinate is nonfinite.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, an ID is occupied, or the resulting inventory cannot be verified.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The binding lacks a required native operation.</exception>
+        /// <example><code>
+        /// var nodes = new[] { new StaadPro.Interop.Core.Entities.Node(100, 0, 0, 0), new StaadPro.Interop.Core.Entities.Node(101, 2, 0, 0) };
+        /// wrapper.Geometry.CreateMultipleNodes(nodes);
+        /// </code></example>
+        IOSGeometry CreateMultipleNodes(IEnumerable<Node> nodes);
+
         /// <summary>Creates a batch of analytical beams between existing nodes.</summary>
         /// <param name="beams">Set of beams with distinct positive IDs. Each beam requires two distinct positive endpoint IDs, in start and end order. Other metadata is ignored.</param>
         /// <param name="nThreads">Source-compatible value from 1 through 512. Native dispatch uses one call on the wrapper's owning COM thread.</param>

@@ -116,6 +116,8 @@ Use the ID returned by OpenSTAAD when the surface was defined, including zero fo
 
 ## Create analytical entities in batches
 
+Pass a sequence to `wrapper.Geometry.CreateMultipleNodes(nodes)` to create nodes from an array, a list or a generated sequence. The adapter captures the nodes once in input order, requires distinct positive IDs and finite coordinates, then checks the IDs reported by OpenSTAAD. The existing two-argument `HashSet<Node>` overload still accepts its thread-count argument.
+
 Use `AddNode` to let OpenSTAAD choose the node number from finite global coordinates. A positive ID is confirmed against the native inventory. Zero reports native success without a number, and -2004 reports rejection.
 
 `CreateMultipleNodes`, `CreateMultipleBeams` and `CreateMultiplePlates` each take a set with caller-assigned IDs. Validate coordinates or incidence for the complete batch, then submit it on the owning COM thread. The `nThreads` argument accepts 1 through 512 for source compatibility. Each nonempty batch dispatches once and verifies IDs afterward. The beam and plate methods also verify ordered incidence. A failed native operation or read-back can leave a partial change. Inspect the model before retrying, and save explicitly.

@@ -164,6 +164,7 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public IOSGeometry DeleteAllPlates(int nThreads) => throw new NotSupportedException();
             public IOSGeometry DeleteAllSolids(int nThreads) => throw new NotSupportedException();
             public IOSGeometry DeleteAllNodes(int nThreads) => throw new NotSupportedException();
+            public IOSGeometry DeleteExistingGeometry(int nThreads = 1) => throw new NotSupportedException();
             public bool SelectMultipleNodes(IEnumerable<Node> nodes) => throw new NotSupportedException();
             public bool SelectMultipleBeams(IEnumerable<Beam> beams) => throw new NotSupportedException();
             public bool RemoveParametricSurfaceMesh(int surfaceId) => throw new NotSupportedException();

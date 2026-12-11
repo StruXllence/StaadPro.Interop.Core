@@ -112,7 +112,7 @@ namespace StaadPro.Interop.Core.Tests.Services
                     "GetEntityGroupsAsync", "GetEntityGroupsAsync", "GetEntityGroupsAsync", "GetUniqueNodesFromPlateGroup",
                     "GetBeamsWithNoGroupAssignment", "GetPlatesWithNoGroupAssignment", "ClearNodeSelection", "ClearMemberSelection",
                     "ClearPlateSelection", "ClearSolidSelection", "ClearPhysicalMemberSelection", "ClearSurfaceSelection", "AnyItemsSelected", "SelectMultipleNodes", "SelectMultipleBeams", "SelectMultiplePlates",
-                    "SelectMultipleSolids", "SelectMultiplePhysicalMembers", "SelectMultipleNodes", "SelectMultipleBeams", "SelectMultiplePlates", "SelectMultiplePhysicalMembers", "DeleteAllBeams", "DeleteAllPlates", "DeleteAllSolids", "DeleteAllNodes" }));
+                    "SelectMultipleSolids", "SelectMultiplePhysicalMembers", "SelectMultipleNodes", "SelectMultipleBeams", "SelectMultiplePlates", "SelectMultiplePhysicalMembers", "DeleteAllBeams", "DeleteAllPlates", "DeleteAllSolids", "DeleteAllNodes", "DeleteExistingGeometry" }));
                 else Assert.That(operations, Is.Empty, contract.Name);
             }
         }

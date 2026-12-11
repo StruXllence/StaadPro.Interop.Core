@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261211 - 11 December 2026
+
+Added `DeleteExistingGeometry` with dependency-ordered deletion and a final check of all four analytical inventories. Added `StaadInput.BuildContact` to format one assumed sliding-contact state. [Geometry and contact examples](Geometry-Incidence.md#delete-existing-analytical-geometry).
+
 ## 1.0.0-preview.20261210.2 - 10 December 2026
 
 Added `DeleteAllNodes` with a verified empty node inventory and `ReadReactions` for six global support reaction values. [Node deletion](Geometry-Incidence.md#delete-analytical-nodes) ? [Support reaction arrays](Support-Reactions-and-Static-Checks.md#read-support-reaction-arrays).

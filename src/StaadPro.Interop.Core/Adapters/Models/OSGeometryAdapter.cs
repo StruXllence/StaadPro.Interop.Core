@@ -3325,37 +3325,71 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// <example><code>wrapper.Geometry.DeleteAllNodes(nThreads: 1);</code></example>
         public IOSGeometry DeleteAllNodes(int nThreads) => DeleteAll(GeometryReader.Entity.Nodes, nThreads);
 
-        private IOSGeometry DeleteAll(GeometryReader.Entity family, int nThreads)
+        /// <summary>Deletes the active model's solids, plates, analytical members and nodes in dependency order.</summary>
+        /// <param name="nThreads">Compatibility value from 1 through 512. All native calls run sequentially on the owning COM thread.</param>
+        /// <returns>The current Geometry adapter after all four native counts are verified as zero.</returns>
+        /// <remarks>Removes solids, plate elements and analytical members before their nodes. Each stage captures its IDs and verifies completion before the next stage. The method checks all four counts again before returning. This operation can leave partial model changes if a stage fails. Inspect the model before saving explicitly.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, a native inventory is malformed, or geometry remains.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native delete or count request fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired binding lacks a required native method.</exception>
+        /// <example><code>wrapper.Geometry.DeleteExistingGeometry();</code></example>
+        public IOSGeometry DeleteExistingGeometry(int nThreads = 1)
         {
             ValidateThreadCount(nThreads);
             return Wrapper.UseGeometryBinding<IOSGeometry>(this, wrapper =>
             {
                 object binding = wrapper.RawGeometry;
-                int[] ids = GeometryReader.ReadIds(binding, family);
-                if (ids.Length == 0)
-                    return this;
+                var families = new[] { GeometryReader.Entity.Solids, GeometryReader.Entity.Plates,
+                    GeometryReader.Entity.Beams, GeometryReader.Entity.Nodes };
+                foreach (var family in families)
+                    DeleteInventory(binding, family);
 
-                dynamic native = binding;
-                foreach (int id in ids)
-                {
-                    switch (family)
-                    {
-                        case GeometryReader.Entity.Beams: native.DeleteBeam(id); break;
-                        case GeometryReader.Entity.Plates: native.DeletePlate(id); break;
-                        case GeometryReader.Entity.Solids: native.DeleteSolid(id); break;
-                        case GeometryReader.Entity.Nodes: native.DeleteNode(id); break;
-                        default: throw new ArgumentOutOfRangeException(nameof(family));
-                    }
-                }
-
-                int remaining = GeometryReader.ReadCount(binding, family);
-                if (remaining != 0)
-                    throw new InvalidOperationException($"OpenSTAAD reports {remaining} remaining entities after deleting {family}.");
-
+                foreach (var family in families)
+                    VerifyEmptyInventory(binding, family);
                 return this;
             });
         }
 
+        private IOSGeometry DeleteAll(GeometryReader.Entity family, int nThreads)
+        {
+            ValidateThreadCount(nThreads);
+            return Wrapper.UseGeometryBinding<IOSGeometry>(this, wrapper =>
+            {
+                DeleteInventory(wrapper.RawGeometry, family);
+                return this;
+            });
+        }
+
+        private static void DeleteInventory(object binding, GeometryReader.Entity family)
+        {
+            int[] ids = GeometryReader.ReadIds(binding, family);
+            if (ids.Length == 0)
+                return;
+
+            dynamic native = binding;
+            foreach (int id in ids)
+            {
+                switch (family)
+                {
+                    case GeometryReader.Entity.Beams: native.DeleteBeam(id); break;
+                    case GeometryReader.Entity.Plates: native.DeletePlate(id); break;
+                    case GeometryReader.Entity.Solids: native.DeleteSolid(id); break;
+                    case GeometryReader.Entity.Nodes: native.DeleteNode(id); break;
+                    default: throw new ArgumentOutOfRangeException(nameof(family));
+                }
+            }
+
+            VerifyEmptyInventory(binding, family);
+        }
+
+        private static void VerifyEmptyInventory(object binding, GeometryReader.Entity family)
+        {
+            int remaining = GeometryReader.ReadCount(binding, family);
+            if (remaining != 0)
+                throw new InvalidOperationException($"OpenSTAAD reports {remaining} remaining entities after deleting {family}.");
+        }
 
         private static IEnumerable<int> EntitySelectionIds<T>(IEnumerable<T> entities, string parameterName) where T : class, IEntity
         {

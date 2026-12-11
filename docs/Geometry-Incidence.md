@@ -196,3 +196,11 @@ Pass physical-member objects to `SelectMultiplePhysicalMembers` when you already
 ## Delete analytical nodes
 
 `DeleteAllNodes(nThreads: 1)` captures the active model's node IDs and deletes them sequentially on the owning COM thread. The adapter returns after it verifies that the node count is zero. Remove dependent analytical elements before their nodes. Partial changes may remain if a deletion or verification fails, and saving is explicit.
+
+## Delete existing analytical geometry
+
+`DeleteExistingGeometry()` deletes solids, plates, analytical members and nodes in that order. Each stage verifies the inventory before advancing, and all four counts are checked at the end. OpenSTAAD calls stay on the owning thread. If a stage fails, earlier deletions may remain. Inspect the active model before saving.
+
+## Format a sliding contact state
+
+`StaadInput.BuildContact(slot, state, anchor)` prepares input for one assumed state. Open travel uses the released support. A rigid stop enforces the signed gap. An elastic stop uses an `AxialStopAnchor` to place an auxiliary truss member and yields its node as the reaction location. Supply consistent units and available auxiliary IDs. Insert the fragments with `ApplyToTemplate` and check the solved contact state separately.

@@ -728,6 +728,37 @@ namespace StaadPro.Interop.Core.Tests.Adapters
         }
 
 
+        [Test]
+        public void ExistingGeometryDeletesElementsBeforeNodesAndVerifiesEveryFamily()
+        {
+            var native = new GeometrySelectedEntityNative
+            {
+                ModelNodeIds = [11], ModelBeamIds = [42], ModelPlateIds = [7], ModelSolidIds = [91]
+            };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => geometry.DeleteExistingGeometry(0)).ParamName, Is.EqualTo("nThreads"));
+            Assert.That(native.Calls, Is.Empty);
+
+            Assert.That(geometry.DeleteExistingGeometry(), Is.SameAs(geometry));
+            Assert.That(native.Calls.Where(call => call.StartsWith("Delete", StringComparison.Ordinal)),
+                Is.EqualTo(new[] { "DeleteSolid:91", "DeletePlate:7", "DeleteBeam:42", "DeleteNode:11" }));
+            Assert.That(native.Calls.TakeLast(4), Is.EqualTo(new[] { "GetSolidCount", "GetPlateCount", "GetMemberCount", "GetNodeCount" }));
+            Assert.That(native.Threads, Is.All.EqualTo(Environment.CurrentManagedThreadId));
+        }
+
+        [Test]
+        public void ExistingGeometryStopsBeforeDeletingNodesIfAnElementCannotBeRemoved()
+        {
+            var native = new GeometrySelectedEntityNative { ModelSolidIds = [91], ModelPlateIds = [7], SkipDeleteId = 7 };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.DeleteExistingGeometry());
+            Assert.That(native.ModelSolidIds, Is.Empty);
+            Assert.That(native.ModelPlateIds, Is.EqualTo(new[] { 7 }));
+            Assert.That(native.Calls.Where(call => call.StartsWith("Delete", StringComparison.Ordinal)),
+                Is.EqualTo(new[] { "DeleteSolid:91", "DeletePlate:7" }));
+        }
+
         private static EntityGroup Group(string name, EntityType type, params int[] ids)
         {
             var group = new EntityGroup { GroupName = name, EntityType = type };

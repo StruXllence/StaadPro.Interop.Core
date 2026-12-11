@@ -2566,5 +2566,17 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired binding lacks a required native method.</exception>
         /// <example><code>wrapper.Geometry.DeleteAllNodes(nThreads: 1);</code></example>
         IOSGeometry DeleteAllNodes(int nThreads);
+
+        /// <summary>Deletes the active model's solids, plates, analytical members and nodes in dependency order.</summary>
+        /// <param name="nThreads">Compatibility value from 1 through 512. All native calls run sequentially on the owning COM thread.</param>
+        /// <returns>The current Geometry adapter after all four native counts are verified as zero.</returns>
+        /// <remarks>Removes solids, plate elements and analytical members before their nodes. Each stage captures its IDs and verifies completion before the next stage. The method checks all four counts again before returning. This operation can leave partial model changes if a stage fails. Inspect the model before saving explicitly.</remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The thread count is outside the supported range.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or thread is invalid, a native inventory is malformed, or geometry remains.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native delete or count request fails.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired binding lacks a required native method.</exception>
+        /// <example><code>wrapper.Geometry.DeleteExistingGeometry();</code></example>
+        IOSGeometry DeleteExistingGeometry(int nThreads = 1);
     }
 }

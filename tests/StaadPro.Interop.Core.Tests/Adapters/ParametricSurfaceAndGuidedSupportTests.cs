@@ -13,6 +13,47 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     [TestFixture, Apartment(ApartmentState.STA)]
     public sealed class ParametricSurfaceAndGuidedSupportTests
     {
+        [Test]
+        public void AssignsALinearSupportAndConfirmsItsDefinitionReference()
+        {
+            var native = new LinearSupportNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative(), native));
+            var definition = new SlotBaseRestraints(11, SlotDofRestraint.Released, SlotDofRestraint.Spring(35),
+                SlotDofRestraint.Fixed, SlotDofRestraint.Released, SlotDofRestraint.Spring(8), SlotDofRestraint.Fixed);
+
+            Assert.That(wrapper.Support.AssignNewLinearSupport(definition), Is.EqualTo(31));
+            Assert.Multiple(() =>
+            {
+                Assert.That(native.Releases, Is.EqualTo(new[] { 1d, 0, 0, 1, 0, 0 }));
+                Assert.That(native.Stiffnesses, Is.EqualTo(new[] { 0d, 35, 0, 0, 8, 0 }));
+                Assert.That(native.AssignedNodes, Is.EqualTo(new[] { 11 }));
+                Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportType", "CreateSupportFixedBut",
+                    "AssignSupportToNode", "GetSupportType", "GetSupportInformationEx" }));
+            });
+        }
+
+        [Test]
+        public void RejectsSupportOverwriteAndUnverifiedAssignments()
+        {
+            var native = new LinearSupportNative { Type = 3 };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative(), native));
+            var definition = SlotBaseRestraints.GuidedPin(11, GlobalAxis.X);
+            var missing = SlotBaseRestraints.GuidedPin(99, GlobalAxis.X);
+
+            Assert.Throws<InvalidOperationException>(() => wrapper.Support.AssignNewLinearSupport(missing));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Support.AssignNewLinearSupport(definition));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportType" }));
+
+            native.Type = 0;
+            native.AssignReply = false;
+            Assert.Throws<InvalidOperationException>(() => wrapper.Support.AssignNewLinearSupport(definition));
+            Assert.That(native.Calls, Has.No.Member("GetSupportInformationEx"));
+
+            native.AssignReply = 0;
+            native.ReadBackReference = 30;
+            Assert.Throws<InvalidOperationException>(() => wrapper.Support.AssignNewLinearSupport(definition));
+        }
         [TestCase(0, 1, ParametricSurfaceCommitStatus.AdditionRejected, 1)]
         [TestCase(1, 0, ParametricSurfaceCommitStatus.MeshCommitRejected, 2)]
         [TestCase(true, true, ParametricSurfaceCommitStatus.Committed, 2)]

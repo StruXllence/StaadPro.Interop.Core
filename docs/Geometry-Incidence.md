@@ -206,3 +206,19 @@ Pass physical-member objects to `SelectMultiplePhysicalMembers` when you already
 ## Format a sliding contact state
 
 `StaadInput.BuildContact(slot, state, anchor)` prepares input for one assumed state. Open travel uses the released support. A rigid stop enforces the signed gap. An elastic stop uses an `AxialStopAnchor` to place an auxiliary truss member and yields its node as the reaction location. Supply consistent units and available auxiliary IDs. Insert the fragments with `ApplyToTemplate` and check the solved contact state separately.
+
+## Merge existing nodes and assign a linear support
+
+Use `MergeNodesExtended` with the current `wrapper.Root`, a retained node, and the distinct nodes to merge, including the retained ID. The adapter checks the input IDs before the merge and verifies the node inventory after it. STAAD.Pro updates connectivity. Review the affected members, elements and assignments before saving.
+
+`AssignNewLinearSupport` takes the target node and six global restraints in `SlotBaseRestraints`. Use a node that has no support. Supply translational springs in force per length and rotational springs in moment per rotation, using the units expected by the model. The returned number is the definition reference OpenSTAAD reports on the target node. If assignment or verification fails, look for a definition created before the failure.
+
+~~~csharp
+var retained = wrapper.Geometry.GetNode(11);
+var redundant = wrapper.Geometry.GetNode(12);
+wrapper.Geometry.MergeNodesExtended(wrapper.Root, retained, new[] { retained, redundant });
+
+var pin = SlotBaseRestraints.GuidedPin(retained.Id, GlobalAxis.X);
+int supportReference = wrapper.Support.AssignNewLinearSupport(pin);
+Console.WriteLine(supportReference);
+~~~

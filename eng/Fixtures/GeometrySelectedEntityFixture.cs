@@ -61,6 +61,22 @@ public sealed class GeometrySelectedEntityNative
             ModelNodeIds = ModelNodeIds.Concat(ids).ToArray();
     }
 
+
+    public object MergeReply { get; set; } = 1;
+    public int? RetainedNodeId { get; private set; }
+    public int[] MergeNodeIds { get; private set; }
+    public bool OmitMergeChanges { get; set; }
+
+    public object MergeNodes(int retainedNodeId, int[] nodeIds)
+    {
+        Note(nameof(MergeNodes));
+        RetainedNodeId = retainedNodeId;
+        MergeNodeIds = (int[])nodeIds.Clone();
+        if ((Equals(MergeReply, 1) || Equals(MergeReply, true)) && !OmitMergeChanges)
+            ModelNodeIds = ModelNodeIds.Where(id => id == retainedNodeId || !nodeIds.Contains(id)).ToArray();
+        return MergeReply;
+    }
+
     public object DefinitionReply { get; set; } = 0;
     public object DensityPointReply { get; set; } = 0;
     public object[] DefinitionArguments { get; private set; }
@@ -506,8 +522,14 @@ public sealed class GeometrySelectedEntityNative
 
 public sealed class GeometrySelectedEntityRoot
 {
-    public GeometrySelectedEntityRoot(GeometrySelectedEntityNative geometry) { Geometry = geometry; }
+    public GeometrySelectedEntityRoot(GeometrySelectedEntityNative geometry, LinearSupportNative support = null)
+    {
+        Geometry = geometry;
+        Support = support;
+    }
+
     public GeometrySelectedEntityNative Geometry { get; }
+    public LinearSupportNative Support { get; }
     public object GetApplicationVersion(ref object major, ref object update, ref object revision, ref object build)
     { major = 26; update = 0; revision = 1; build = 491; return "26.0.1.491"; }
     public int GetBaseUnit() => 2;
@@ -516,8 +538,72 @@ public sealed class GeometrySelectedEntityRoot
     public int GetMainWindowHandle() => 12345;
 }
 
+
+public sealed class LinearSupportNative
+{
+    public List<string> Calls { get; } = new();
+    public int Type { get; set; }
+    public int? ReadBackReference { get; set; }
+    public object AssignReply { get; set; } = 0;
+    public double[] Releases { get; private set; }
+    public double[] Stiffnesses { get; private set; }
+    public int[] AssignedNodes { get; private set; }
+    public int AssignedReference { get; private set; }
+
+    public int GetSupportType(int node)
+    {
+        Calls.Add(nameof(GetSupportType));
+        return Type;
+    }
+
+    public int CreateSupportFixedBut(double[] releases, double[] springs)
+    {
+        Calls.Add(nameof(CreateSupportFixedBut));
+        Releases = (double[])releases.Clone();
+        Stiffnesses = (double[])springs.Clone();
+        return 31;
+    }
+
+    public object AssignSupportToNode(int[] nodes, int reference)
+    {
+        Calls.Add(nameof(AssignSupportToNode));
+        AssignedNodes = (int[])nodes.Clone();
+        AssignedReference = reference;
+        if (Equals(AssignReply, 0))
+            Type = 3;
+        return AssignReply;
+    }
+
+    public int GetSupportInformationEx(int node, ref object reference, ref object type, ref object states, ref object springs)
+    {
+        Calls.Add(nameof(GetSupportInformationEx));
+        reference = ReadBackReference ?? AssignedReference;
+        type = Type;
+        states = new int[6];
+        springs = new double[6];
+        return Type;
+    }
+}
+
 internal static class GeometrySelectedEntityFixture
 {
+
+    internal static void VerifyNodeMergeAndSupport()
+    {
+        var native = new GeometrySelectedEntityNative();
+        var support = new LinearSupportNative();
+        using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native, support));
+        var retain = wrapper.Geometry.GetNode(11);
+        var merge = wrapper.Geometry.GetNode(12);
+        var result = wrapper.Geometry.MergeNodesExtended(wrapper.Root, retain, new[] { retain, merge });
+        var definition = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(11, StaadPro.Interop.Core.Enums.GlobalAxis.X);
+        if (!ReferenceEquals(result, wrapper.Geometry) || native.RetainedNodeId != 11 ||
+            !native.ModelNodeIds.SequenceEqual(new[] { 11, 13, 14, 15 }) ||
+            wrapper.Support.AssignNewLinearSupport(definition) != 31 ||
+            !support.AssignedNodes.SequenceEqual(new[] { 11 }) || !support.Releases.SequenceEqual(new[] { 1d, 0, 0, 1, 1, 1 }))
+            throw new InvalidOperationException("Installed node merge or linear support assignment changed.");
+    }
+
     internal static void Verify()
     {
         var native = new GeometrySelectedEntityNative();

@@ -2221,6 +2221,72 @@ namespace StaadPro.Interop.Core.Adapters.Models
             });
         }
 
+        /// <summary>Merges existing analytical nodes into one retained node.</summary>
+        /// <param name="openStaad">The current Root adapter from the wrapper that owns this Geometry adapter.</param>
+        /// <param name="retain">The existing node whose positive ID remains in the model. Its coordinates are not used as inputs.</param>
+        /// <param name="nodesToMerge">A sequence of distinct existing positive node IDs that includes the retained ID once. At most 1,000,000 entries are accepted.</param>
+        /// <returns>The current Geometry adapter for fluent chaining. Passing only the retained ID makes no native calls.</returns>
+        /// <remarks>
+        /// Capture the nodes once in sequence order, verify their IDs in the active analytical model, and submit one native merge
+        /// on the wrapper's owning COM thread. Verify that the retained and unrelated node IDs still exist and the merged-away IDs are gone.
+        /// STAAD.Pro applies the connectivity changes. Inspect the model if the native operation or verification fails. Save changes explicitly.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">An argument or an entry in the sequence is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A supplied ID is nonpositive.</exception>
+        /// <exception cref="ArgumentException">The Root adapter is foreign or replaced, the retained ID is absent, an ID is repeated, or the batch is too large.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, an ID is absent from the model, or the native merge or read-back failed.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native operation failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The binding lacks a required native operation.</exception>
+        /// <example><code>
+        /// var retain = wrapper.Geometry.GetNode(11);
+        /// var merge = wrapper.Geometry.GetNode(12);
+        /// wrapper.Geometry.MergeNodesExtended(wrapper.Root, retain, new[] { retain, merge });
+        /// </code></example>
+        public IOSGeometry MergeNodesExtended(IOSRoot openStaad, Node retain, IEnumerable<Node> nodesToMerge)
+        {
+            ArgumentNullException.ThrowIfNull(openStaad);
+            ArgumentNullException.ThrowIfNull(retain);
+            ArgumentNullException.ThrowIfNull(nodesToMerge);
+            int retainedId = retain.Id;
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(retainedId, nameof(retain));
+
+            return Wrapper.UseGeometryBinding<IOSGeometry>(this, wrapper =>
+            {
+                if (!ReferenceEquals(openStaad, wrapper.Root))
+                    throw new ArgumentException("Use the current Root adapter from this Geometry adapter's wrapper.", nameof(openStaad));
+
+                var ids = new List<int>();
+                var requested = new HashSet<int>();
+                foreach (Node node in nodesToMerge)
+                {
+                    if (ids.Count == GeometryReader.MaximumInventorySize)
+                        throw new ArgumentException($"Supply at most {GeometryReader.MaximumInventorySize} nodes.", nameof(nodesToMerge));
+                    ids.Add(CaptureBatchId(node, requested, nameof(nodesToMerge)));
+                }
+
+                if (!requested.Contains(retainedId))
+                    throw new ArgumentException("Include the retained node ID in the sequence.", nameof(nodesToMerge));
+                if (ids.Count == 1)
+                    return this;
+
+                object geometry = wrapper.RawGeometry;
+                var expected = GeometryReader.ReadIds(geometry, GeometryReader.Entity.Nodes).ToHashSet();
+                if (!requested.IsSubsetOf(expected))
+                    throw new InvalidOperationException("Every node to merge must exist in the active analytical model.");
+
+                object reply = ((dynamic)geometry).MergeNodes(retainedId, ids.ToArray());
+                if (!NativeValues.ReadBoolean(reply, "MergeNodes status"))
+                    throw new InvalidOperationException($"OpenSTAAD rejected the merge into node {retainedId}.");
+
+                requested.Remove(retainedId);
+                expected.ExceptWith(requested);
+                if (!expected.SetEquals(GeometryReader.ReadIds(geometry, GeometryReader.Entity.Nodes)))
+                    throw new InvalidOperationException($"The node inventory does not match the requested merge into node {retainedId}.");
+                return this;
+            });
+        }
+
         /// <summary>Creates a batch of analytical beams between existing nodes.</summary>
         /// <param name="beams">Set of beams with distinct positive IDs. Each beam requires two distinct positive endpoint IDs, in start and end order. Other metadata is ignored.</param>
         /// <param name="nThreads">Source-compatible value from 1 through 512. Native dispatch uses one call on the wrapper's owning COM thread.</param>

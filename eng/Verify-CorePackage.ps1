@@ -67,7 +67,7 @@ try {
     if (@($metadata.dependencies.group.dependency).Where({ $null -ne $_ }).Count -ne 0 -or @($metadata.frameworkReferences.group.frameworkReference).Where({ $null -ne $_ }).Count -ne 0) { throw 'Unexpected runtime dependency.' }
     foreach ($name in @('LICENSE','NOTICE.md','LICENSES/MIT-legacy.txt','TRADEMARKS.md','CITATION.cff','docs/Licensing.md','docs/Wrapper-Foundation.md','docs/Geometry-Inventories.md','docs/Geometry-Node-Selection.md','docs/Geometry-Beam-Plate-Selection.md','docs/Geometry-Incidence.md','docs/Geometry-Selected-Entities.md','docs/Root-Creation-Views-and-Shutdown.md','docs/Root-View-Changes-and-Optional-Operations.md','docs/Static-Check-Batches-and-Plate-Center-Stresses.md','docs/Member-Force-Queries.md','docs/Load-Case-Metadata.md','docs/Load-Definitions.md','docs/Buckling-Results.md','docs/Root-Metadata.md','docs/Root-Observations.md','docs/Root-Path-Helpers.md','docs/Root-Model-Lifecycle.md','docs/Root-Job-Information-and-Windows.md','docs/Root-Model-Coordination.md','docs/Root-Analysis.md','docs/Root-Model-Edits.md','docs/Root-Job-Analysis-and-Projects.md','docs/Installation.md','docs/Publishing.md','docs/Release-Notes.md','images/symbol-only-logo.png','images/symbol-only-logo-core.png','images/logo-with-text-core.png','images/logo-with-text-core-400.png')) { if ($null -eq $archive.GetEntry($name)) { throw "Missing entry: $name" } }
     if ((Read-Entry 'LICENSE') -notmatch 'Apache License' -or (Read-Entry 'LICENSES/MIT-legacy.txt') -notmatch 'MIT License') { throw 'Missing licensing terms.' }
-    if ($readme -notmatch 'Geometry provides 138 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
+    if ($readme -notmatch 'Geometry provides 139 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
     if (!$readme.StartsWith('![StaadPro.Interop.Core](https://raw.githubusercontent.com/StruXllence/StaadPro.Interop.Core/staadpro-interop-core/docs/images/logo-with-text-core-400.png)')) { throw 'Unexpected banner.' }
     foreach ($badge in @(
         'https://github.com/StruXllence/StaadPro.Interop.Core/actions/workflows/build-and-test.yml/badge.svg?branch=staadpro-interop-core',
@@ -117,8 +117,8 @@ try {
     $gatewayContract = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot.Capabilities']")
     $gatewayConcrete = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Models.OSRootAdapter.Capabilities']")
     if ($null -eq $gatewayContract -or $null -eq $gatewayConcrete -or $gatewayContract.InnerXml -cne $gatewayConcrete.InnerXml) { throw 'Mismatched capability gateway IntelliSense.' }
-    $domainCounts = @{ Geometry = 138; Load = 19; Output = 88 }
-    foreach($domain in @('Geometry','Load','Output')) {
+    $domainCounts = @{ Geometry = 139; Load = 19; Output = 88; Support = 1 }
+    foreach($domain in @('Geometry','Load','Output','Support')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
         if ($contracts.Count -ne $domainCounts[$domain]) { throw "Unexpected $domain documentation count." }
@@ -176,6 +176,7 @@ try {
                 'AddNode(StaadPro.Interop.Core.Entities.Node)' = 'node'
                 'CreateMultipleNodes(System.Collections.Generic.HashSet{StaadPro.Interop.Core.Entities.Node},System.Int32)' = 'nodes,nThreads'
                 'CreateMultipleNodes(System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Node})' = 'nodes'
+                'MergeNodesExtended(StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot,StaadPro.Interop.Core.Entities.Node,System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Node})' = 'openStaad,retain,nodesToMerge'
                 'CreateMultipleBeams(System.Collections.Generic.HashSet{StaadPro.Interop.Core.Entities.Beam},System.Int32)' = 'beams,nThreads'
                 'CreateMultiplePlates(System.Collections.Generic.HashSet{StaadPro.Interop.Core.Entities.Plate},System.Int32)' = 'plates,nThreads'
                 'SetNodeCoordinate(System.Int32,System.Double,System.Double,System.Double)' = 'id,x,y,z'
@@ -274,6 +275,8 @@ try {
         }
         foreach($contract in $contracts){$id='M:StaadPro.Interop.Core.Adapters.Models.OS'+$domain+'Adapter.'+$contract.name.Substring($prefix.Length);$concrete=$documentation.SelectSingleNode("//member[@name='$id']");if($null -eq $concrete -or $concrete.InnerXml -cne $contract.InnerXml){throw 'Mismatched domain IntelliSense.'};foreach($tag in @('summary','returns','remarks','exception','example/code')){if($null -eq $contract.SelectSingleNode($tag)){throw 'Incomplete domain IntelliSense.'}}}
     }
+    $supportContract = $documentation.SelectSingleNode("//member[@name='M:StaadPro.Interop.Core.Adapters.Interfaces.IOSSupport.AssignNewLinearSupport(StaadPro.Interop.Core.Models.Support.SlotBaseRestraints)']")
+    if ($null -eq $supportContract -or $null -eq $supportContract.SelectSingleNode("param[@name='definition']")) { throw 'Missing linear support assignment IntelliSense.' }
     $examples = @($documentation.SelectNodes('//example/code'))
 }
 finally { $archive.Dispose() }
@@ -303,6 +306,7 @@ using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Enums.Root;
 using StaadPro.Interop.Core.Models.Root;
+using StaadPro.Interop.Core.Models.Support;
 using StaadPro.Interop.Core.Models;
 public class NativeRoot
 {
@@ -898,6 +902,7 @@ internal static class PackageSmoke
         GeometryInventoryFixture.Verify();
         GeometryIncidenceFixture.Verify();
         GeometrySelectedEntityFixture.Verify();
+        GeometrySelectedEntityFixture.VerifyNodeMergeAndSupport();
         foreach(Type definitionType in new[]{typeof(LoadEnvelopeDetail),typeof(ILoadEnvelopeDetail),typeof(LoadEnvelopType),typeof(StaadLoadCombination),typeof(StaadPro.Interop.Core.Base.LoadCombination),typeof(StaadPro.Interop.Core.Interfaces.ILoadCombination)})
         {
             if(!docs.Descendants("member").Any(item=>(string)item.Attribute("name")=="T:"+definitionType.FullName&&item.Element("summary")!=null))throw new Exception("New definition type XML missing.");
@@ -990,7 +995,7 @@ internal static class PackageSmoke
                     "AddCircularRegionToSurface", "AddCircularRegionToSurface", "AddCircularRegionToSurface", "CreateAnnularParametricSurface",
                     "CreateAnnularParametricSurface", "CreateAnnularParametricSurface", "CreateSolidCircularParametricSurface", "CreateSolidCircularParametricSurface",
                     "CreateAnnularParametricSurface", "CreateNode", "CreateBeam", "CreatePlate",
-                    "AddNode", "CreateMultipleNodes", "CreateMultipleNodes", "CreateMultipleBeams", "CreateMultiplePlates",
+                    "AddNode", "CreateMultipleNodes", "CreateMultipleNodes", "MergeNodesExtended", "CreateMultipleBeams", "CreateMultiplePlates",
                     "SetNodeCoordinate", "CreateGroupFrom", "CreateGroupFrom", "GetGroupNames",
                     "GetLastNodeNo", "GetLastBeamNo", "GetLastPlateNo", "GetAllGroupNames",
                     "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "GetEntitiesInGroup", "GetEntitiesInGroup",
@@ -1122,6 +1127,7 @@ internal static class PackageSmoke
                         "AddNode" => Match(typeof(int), new[] { typeof(Node) }, new[] { "node" }),
                         "CreateMultipleNodes" => Match(typeof(IOSGeometry), new[] { typeof(HashSet<Node>), typeof(int) }, new[] { "nodes", "nThreads" }) ||
                             Match(typeof(IOSGeometry), new[] { typeof(IEnumerable<Node>) }, new[] { "nodes" }),
+                        "MergeNodesExtended" => Match(typeof(IOSGeometry), new[] { typeof(IOSRoot), typeof(Node), typeof(IEnumerable<Node>) }, new[] { "openStaad", "retain", "nodesToMerge" }),
                         "CreateMultipleBeams" => Match(typeof(IOSGeometry), new[] { typeof(HashSet<Beam>), typeof(int) }, new[] { "beams", "nThreads" }),
                         "CreateMultiplePlates" => Match(typeof(IOSGeometry), new[] { typeof(HashSet<Plate>), typeof(int) }, new[] { "plates", "nThreads" }),
                         "SetNodeCoordinate" => Match(typeof(IOSGeometry), new[] { typeof(int), typeof(double), typeof(double), typeof(double) }, new[] { "id", "x", "y", "z" }),
@@ -1168,6 +1174,14 @@ internal static class PackageSmoke
                     };
                     if (!valid) throw new Exception("Unexpected Geometry signature for " + method.Name);
                 }
+            }
+            else if (contract == typeof(IOSSupport))
+            {
+                var method = methods.Single();
+                var parameter = method.GetParameters().Single();
+                if (method.Name != "AssignNewLinearSupport" || method.ReturnType != typeof(int) ||
+                    parameter.Name != "definition" || parameter.ParameterType != typeof(SlotBaseRestraints) || parameter.IsOptional)
+                    throw new Exception("Unexpected linear support assignment signature.");
             }
             else if (methods.Length != 0) throw new Exception("Unexpected domain operation: "+contract.Name);
         }
@@ -1327,12 +1341,16 @@ $incidenceCode = [regex]::Match($incidenceGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~')
 if ([string]::IsNullOrWhiteSpace($incidenceCode)) { throw 'Missing Geometry incidence guide example.' }
 [IO.File]::WriteAllText((Join-Path $consumer 'GeometryIncidenceExample.cs'),'using System; using StaadPro.Interop.Core.Models; internal static class GeometryIncidenceExample{static void Example(){using var wrapper = new OpenStaadWrapper(new GeometryIncidenceRoot(new GeometryIncidenceNative()));'+$incidenceCode+'}}')
 $controlExamples = [regex]::Matches($incidenceGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~')
-if ($controlExamples.Count -ne 3) { throw 'Expected three Geometry incidence and surface guide examples.' }
+if ($controlExamples.Count -ne 4) { throw 'Expected four Geometry incidence and editing guide examples.' }
 $controlCode = $controlExamples[2].Groups[1].Value
 [IO.File]::WriteAllText((Join-Path $consumer 'ParametricSurfaceControlExample.cs'),'using System; using StaadPro.Interop.Core.Entities; using StaadPro.Interop.Core.Enums; using StaadPro.Interop.Core.Models; internal static class ParametricSurfaceControlExample{static void Example(){using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative()));'+$controlCode+'}}')
 $connectivityCode = [regex]::Matches($incidenceGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~')[1].Groups[1].Value
 if ([string]::IsNullOrWhiteSpace($connectivityCode)) { throw 'Missing Geometry connectivity guide example.' }
 [IO.File]::WriteAllText((Join-Path $consumer 'GeometryConnectivityExample.cs'),'using System; using System.Linq; using StaadPro.Interop.Core.Models; internal static class GeometryConnectivityExample{static async System.Threading.Tasks.Task Example(){using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative()));'+$connectivityCode+'}}')
+
+$mergeSupportCode = $controlExamples[3].Groups[1].Value
+[IO.File]::WriteAllText((Join-Path $consumer 'NodeMergeAndSupportExample.cs'),'using System; using StaadPro.Interop.Core.Enums; using StaadPro.Interop.Core.Models; using StaadPro.Interop.Core.Models.Support; internal static class NodeMergeAndSupportExample{static void Example(){using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative(), new LinearSupportNative()));'+$mergeSupportCode+'}}')
+
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/GeometryIncidenceFixture.cs') -Destination (Join-Path $consumer 'GeometryIncidenceFixture.cs')
 $selectedEntityExamples = [regex]::Matches($selectedEntitiesGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~')
 if ($selectedEntityExamples.Count -ne 2) { throw 'Expected two selected-entity guide examples.' }
@@ -1369,4 +1387,4 @@ if ($LASTEXITCODE -ne 0) { throw "Consumer runtime failed for $ConsumerFramework
 Write-Output "PASS: Installed Core package restored, compiled and ran fixture checks on $ConsumerFramework."
 $restored = Join-Path $consumer "packages/staadpro.interop.core/$version/staadpro.interop.core.$version.nupkg"
 if ((Get-FileHash -LiteralPath $restored -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash) { throw 'Restored archive differs.' }
-Write-Output ("PASS: " + $examples.Count + ' XML examples, README and all thirty-seven Root/domain guide examples compiled without executing native examples.')
+Write-Output ("PASS: " + $examples.Count + ' XML examples, README and all thirty-eight Root/domain guide examples compiled without executing native examples.')

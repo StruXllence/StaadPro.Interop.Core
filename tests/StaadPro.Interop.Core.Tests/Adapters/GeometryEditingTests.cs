@@ -13,6 +13,59 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     [TestFixture, Apartment(ApartmentState.STA)]
     public sealed class GeometryEditingTests
     {
+
+        [Test]
+        public void MergesByIdWithOneDispatchAndVerifiesTheResultingInventory()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var retained = new Node(12, 0, 0, 0);
+            int enumerations = 0;
+            IEnumerable<Node> Sequence()
+            {
+                enumerations++;
+                yield return new Node(13, 0, 0, 0);
+                yield return new Node(12, 1, 2, 3);
+                yield return new Node(11, 0, 0, 0);
+            }
+
+            Assert.That(wrapper.Geometry.MergeNodesExtended(wrapper.Root, retained, Sequence()), Is.SameAs(wrapper.Geometry));
+            Assert.Multiple(() =>
+            {
+                Assert.That(enumerations, Is.EqualTo(1));
+                Assert.That(native.RetainedNodeId, Is.EqualTo(12));
+                Assert.That(native.MergeNodeIds, Is.EqualTo(new[] { 13, 12, 11 }));
+                Assert.That(native.ModelNodeIds, Is.EqualTo(new[] { 12, 14, 15 }));
+                Assert.That(native.Calls.Count(call => call == "MergeNodes"), Is.EqualTo(1));
+            });
+        }
+
+        [Test]
+        public void RejectsUnqualifiedMergeInputsBeforeWritingAndChecksNativeAcknowledgement()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            using var other = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative()));
+            var retained = new Node(11, 0, 0, 0);
+            var merged = new Node(12, 0, 0, 0);
+
+            Assert.That(wrapper.Geometry.MergeNodesExtended(wrapper.Root, retained, new[] { retained }), Is.SameAs(wrapper.Geometry));
+            Assert.Throws<ArgumentException>(() => wrapper.Geometry.MergeNodesExtended(other.Root, retained, new[] { retained, merged }));
+            Assert.Throws<ArgumentException>(() => wrapper.Geometry.MergeNodesExtended(wrapper.Root, retained, new[] { merged }));
+            Assert.Throws<ArgumentException>(() => wrapper.Geometry.MergeNodesExtended(wrapper.Root, retained, new[] { retained, retained }));
+            Assert.That(native.Calls, Is.Empty);
+
+            var missing = new Node(99, 0, 0, 0);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.MergeNodesExtended(wrapper.Root, retained, new[] { retained, missing }));
+            Assert.That(native.Calls, Has.No.Member("MergeNodes"));
+
+            native.MergeReply = 0;
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.MergeNodesExtended(wrapper.Root, retained, new[] { retained, merged }));
+            native.MergeReply = 1;
+            native.OmitMergeChanges = true;
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.MergeNodesExtended(wrapper.Root, retained, new[] { retained, merged }));
+        }
+
         [Test]
         public void MovesOnlyAnExistingNodeAndChecksWrittenCoordinates()
         {

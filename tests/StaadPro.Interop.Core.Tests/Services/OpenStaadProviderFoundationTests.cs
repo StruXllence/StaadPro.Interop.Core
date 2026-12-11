@@ -104,7 +104,7 @@ namespace StaadPro.Interop.Core.Tests.Services
                     "AddCircularRegionToSurface", "AddCircularRegionToSurface", "AddCircularRegionToSurface", "CreateAnnularParametricSurface",
                     "CreateAnnularParametricSurface", "CreateAnnularParametricSurface", "CreateSolidCircularParametricSurface", "CreateSolidCircularParametricSurface",
                     "CreateAnnularParametricSurface", "CreateNode", "CreateBeam", "CreatePlate",
-                    "AddNode", "CreateMultipleNodes", "CreateMultipleNodes", "CreateMultipleBeams", "CreateMultiplePlates",
+                    "AddNode", "CreateMultipleNodes", "CreateMultipleNodes", "MergeNodesExtended", "CreateMultipleBeams", "CreateMultiplePlates",
                     "SetNodeCoordinate", "CreateGroupFrom", "CreateGroupFrom", "GetGroupNames",
                     "GetLastNodeNo", "GetLastBeamNo", "GetLastPlateNo", "GetAllGroupNames",
                     "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "GetEntitiesInGroup", "GetEntitiesInGroup",
@@ -113,6 +113,8 @@ namespace StaadPro.Interop.Core.Tests.Services
                     "GetBeamsWithNoGroupAssignment", "GetPlatesWithNoGroupAssignment", "ClearNodeSelection", "ClearMemberSelection",
                     "ClearPlateSelection", "ClearSolidSelection", "ClearPhysicalMemberSelection", "ClearSurfaceSelection", "AnyItemsSelected", "SelectMultipleNodes", "SelectMultipleBeams", "SelectMultiplePlates",
                     "SelectMultipleSolids", "SelectMultiplePhysicalMembers", "SelectMultipleNodes", "SelectMultipleBeams", "SelectMultiplePlates", "SelectMultiplePhysicalMembers", "DeleteAllBeams", "DeleteAllPlates", "DeleteAllSolids", "DeleteAllNodes", "DeleteExistingGeometry" }));
+                else if (contract.Name == "IOSSupport")
+                    Assert.That(operations, Is.EqualTo(new[] { "AssignNewLinearSupport" }));
                 else Assert.That(operations, Is.Empty, contract.Name);
             }
         }

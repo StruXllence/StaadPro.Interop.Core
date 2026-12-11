@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261211.2 - 11 December 2026
+
+`MergeNodesExtended` merges existing nodes into a retained ID and verifies the resulting node inventory. `AssignNewLinearSupport` creates a six-degree linear support for an unsupported node and reads back its assigned definition reference. [Geometry and support example](Geometry-Incidence.md#merge-existing-nodes-and-assign-a-linear-support).
+
 ## 1.0.0-preview.20261211.1 - 11 December 2026
 
 Added an enumerable `CreateMultipleNodes` overload with ordered capture and ID read-back. Added `ReadSlidingDisplacement` for the signed translation at a configured sliding support. [Geometry examples](Geometry-Incidence.md#create-analytical-entities-in-batches) · [Displacement examples](Support-Reactions-and-Static-Checks.md#read-nodal-displacements).

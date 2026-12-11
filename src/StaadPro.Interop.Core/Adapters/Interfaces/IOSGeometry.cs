@@ -1780,6 +1780,30 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// </code></example>
         IOSGeometry CreateMultipleNodes(IEnumerable<Node> nodes);
 
+        /// <summary>Merges existing analytical nodes into one retained node.</summary>
+        /// <param name="openStaad">The current Root adapter from the wrapper that owns this Geometry adapter.</param>
+        /// <param name="retain">The existing node whose positive ID remains in the model. Its coordinates are not used as inputs.</param>
+        /// <param name="nodesToMerge">A sequence of distinct existing positive node IDs that includes the retained ID once. At most 1,000,000 entries are accepted.</param>
+        /// <returns>The current Geometry adapter for fluent chaining. Passing only the retained ID makes no native calls.</returns>
+        /// <remarks>
+        /// Capture the nodes once in sequence order, verify their IDs in the active analytical model, and submit one native merge
+        /// on the wrapper's owning COM thread. Verify that the retained and unrelated node IDs still exist and the merged-away IDs are gone.
+        /// STAAD.Pro applies the connectivity changes. Inspect the model if the native operation or verification fails. Save changes explicitly.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">An argument or an entry in the sequence is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A supplied ID is nonpositive.</exception>
+        /// <exception cref="ArgumentException">The Root adapter is foreign or replaced, the retained ID is absent, an ID is repeated, or the batch is too large.</exception>
+        /// <exception cref="InvalidOperationException">The binding is invalid, an ID is absent from the model, or the native merge or read-back failed.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">The native operation failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The binding lacks a required native operation.</exception>
+        /// <example><code>
+        /// var retain = wrapper.Geometry.GetNode(11);
+        /// var merge = wrapper.Geometry.GetNode(12);
+        /// wrapper.Geometry.MergeNodesExtended(wrapper.Root, retain, new[] { retain, merge });
+        /// </code></example>
+        IOSGeometry MergeNodesExtended(IOSRoot openStaad, Node retain, IEnumerable<Node> nodesToMerge);
+
         /// <summary>Creates a batch of analytical beams between existing nodes.</summary>
         /// <param name="beams">Set of beams with distinct positive IDs. Each beam requires two distinct positive endpoint IDs, in start and end order. Other metadata is ignored.</param>
         /// <param name="nThreads">Source-compatible value from 1 through 512. Native dispatch uses one call on the wrapper's owning COM thread.</param>

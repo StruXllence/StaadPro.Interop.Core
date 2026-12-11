@@ -289,6 +289,18 @@ namespace StaadPro.Interop.Core.Models
             }
         }
 
+
+        internal T UseSupportBinding<T>(OSSupportAdapter adapter, Func<OpenStaadWrapper, T> operation)
+        {
+            ThrowIfDisposed();
+            using (operationContext.Enter())
+            {
+                if (!ReferenceEquals(Support, adapter))
+                    throw new InvalidOperationException("This Support binding is not current; reacquire wrapper.Support.");
+                return operation(this);
+            }
+        }
+
         /// <summary>Clears this wrapper's native and managed bindings without closing STAAD or a model.</summary>
         /// <remarks>Idempotent. Leaves cached metadata and injected host services available. Does not call FinalReleaseComObject
         /// or dispose caller-owned services. An undisposed wrapper must be disposed on its constructing thread, outside a refresh.

@@ -107,7 +107,7 @@ namespace StaadPro.Interop.Core.Tests.Services
                     "AddNode", "CreateMultipleNodes", "CreateMultipleNodes", "CreateMultipleNodesExtended", "MergeNodesExtended", "CreateMultipleBeams", "CreateMultipleBeamsExtended", "CreateMultiplePlates",
                     "SetNodeCoordinate", "CreateGroupFrom", "CreateGroupFrom", "GetGroupNames",
                     "GetLastNodeNo", "GetLastBeamNo", "GetLastPlateNo", "GetAllGroupNames",
-                    "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "DistributeTorque", "GetEntitiesInGroup", "GetEntitiesInGroup",
+                    "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "DistributeTorque", "DistributeTorqueAsync", "GetEntitiesInGroup", "GetEntitiesInGroup",
                     "GetEntitiesInGroups", "GetEntityGroups", "GetEntityGroups", "GetEntityGroups", "GetEntityGroupsStartingWith", "GetEntitiesInGroupAsync", "GetEntitiesInGroupAsync", "GetEntitiesInGroupsAsync",
                     "GetEntityGroupsAsync", "GetEntityGroupsAsync", "GetEntityGroupsAsync", "GetUniqueNodesFromPlateGroup",
                     "GetBeamsWithNoGroupAssignment", "GetPlatesWithNoGroupAssignment", "ClearNodeSelection", "ClearMemberSelection",

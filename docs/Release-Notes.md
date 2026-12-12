@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261212.3 - 12 December 2026
+
+`DistributeTorqueAsync` gives task-based callers the same signed global Y torque distribution as `DistributeTorque`. `StaadInput.FormatSupportDisplacement` formats a signed global translation for a STAAD input load case. [Torque distribution](Geometry-Incidence.md#distribute-torque-over-a-node-group) and [Support displacement text](Geometry-Incidence.md#format-a-support-displacement-entry).
+
 ## 1.0.0-preview.20261212.2 - 12 December 2026
 
 `DistributeTorque` returns global X and Z forces for a node group using the right-hand global Y moment convention. The typed `SetOneWaySpring2026` overload accepts `OneWaySpringBehavior` through the existing guarded native path. [Torque distribution](Geometry-Incidence.md#distribute-torque-over-a-node-group) and [One-way springs](Geometry-Incidence.md#assign-one-way-spring-behavior).

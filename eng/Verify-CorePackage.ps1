@@ -67,7 +67,7 @@ try {
     if (@($metadata.dependencies.group.dependency).Where({ $null -ne $_ }).Count -ne 0 -or @($metadata.frameworkReferences.group.frameworkReference).Where({ $null -ne $_ }).Count -ne 0) { throw 'Unexpected runtime dependency.' }
     foreach ($name in @('LICENSE','NOTICE.md','LICENSES/MIT-legacy.txt','TRADEMARKS.md','CITATION.cff','docs/Licensing.md','docs/Wrapper-Foundation.md','docs/Geometry-Inventories.md','docs/Geometry-Node-Selection.md','docs/Geometry-Beam-Plate-Selection.md','docs/Geometry-Incidence.md','docs/Geometry-Selected-Entities.md','docs/Root-Creation-Views-and-Shutdown.md','docs/Root-View-Changes-and-Optional-Operations.md','docs/Static-Check-Batches-and-Plate-Center-Stresses.md','docs/Member-Force-Queries.md','docs/Load-Case-Metadata.md','docs/Load-Definitions.md','docs/Buckling-Results.md','docs/Root-Metadata.md','docs/Root-Observations.md','docs/Root-Path-Helpers.md','docs/Root-Model-Lifecycle.md','docs/Root-Job-Information-and-Windows.md','docs/Root-Model-Coordination.md','docs/Root-Analysis.md','docs/Root-Model-Edits.md','docs/Root-Job-Analysis-and-Projects.md','docs/Installation.md','docs/Publishing.md','docs/Release-Notes.md','images/symbol-only-logo.png','images/symbol-only-logo-core.png','images/logo-with-text-core.png','images/logo-with-text-core-400.png')) { if ($null -eq $archive.GetEntry($name)) { throw "Missing entry: $name" } }
     if ((Read-Entry 'LICENSE') -notmatch 'Apache License' -or (Read-Entry 'LICENSES/MIT-legacy.txt') -notmatch 'MIT License') { throw 'Missing licensing terms.' }
-    if ($readme -notmatch 'Geometry provides 142 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
+    if ($readme -notmatch 'Geometry provides 143 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
     if (!$readme.StartsWith('![StaadPro.Interop.Core](https://raw.githubusercontent.com/StruXllence/StaadPro.Interop.Core/staadpro-interop-core/docs/images/logo-with-text-core-400.png)')) { throw 'Unexpected banner.' }
     foreach ($badge in @(
         'https://github.com/StruXllence/StaadPro.Interop.Core/actions/workflows/build-and-test.yml/badge.svg?branch=staadpro-interop-core',
@@ -120,7 +120,7 @@ try {
     $displacementId = "M:StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad.$displacementSignature"
     $springId = 'M:StaadPro.Interop.Core.Adapters.Interfaces.IOSSupport.SetOneWaySpring2026(System.Int32,StaadPro.Interop.Core.Enums.GlobalAxis,System.Boolean)'
     $typedSpringId = 'M:StaadPro.Interop.Core.Adapters.Interfaces.IOSSupport.SetOneWaySpring2026(System.Int32,StaadPro.Interop.Core.Enums.GlobalAxis,StaadPro.Interop.Core.Models.Support.OneWaySpringBehavior)'
-    $domainCounts = @{ Geometry = 142; Load = 20; Output = 88; Support = 3 }
+    $domainCounts = @{ Geometry = 143; Load = 20; Output = 88; Support = 3 }
     foreach($domain in @('Geometry','Load','Output','Support')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -184,6 +184,7 @@ try {
                 'CreateMultipleBeams(System.Collections.Generic.HashSet{StaadPro.Interop.Core.Entities.Beam},System.Int32)' = 'beams,nThreads'
                 'CreateMultipleBeamsExtended(StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot,System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Beam})' = 'openStaad,beamCollection'
                 'DistributeTorque(System.String,System.Double,System.Int32)' = 'nodeGroupName,torqueToBeDistributed,nThreads'
+                'DistributeTorqueAsync(System.String,System.Double,System.Int32)' = 'nodeGroupName,torqueToBeDistributed,nThreads'
                 'CreateMultiplePlates(System.Collections.Generic.HashSet{StaadPro.Interop.Core.Entities.Plate},System.Int32)' = 'plates,nThreads'
                 'SetNodeCoordinate(System.Int32,System.Double,System.Double,System.Double)' = 'id,x,y,z'
                 'CreateGroupFrom(StaadPro.Interop.Core.Entities.EntityGroup)' = 'entityGroup'
@@ -307,6 +308,16 @@ try {
     if ($null -eq $typedSpringContract -or
         (@($typedSpringContract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'node,axis,behavior') {
         throw 'Incomplete typed one-way support spring parameters.'
+    }
+
+    $formatId = 'M:StaadPro.Interop.Core.Models.Support.StaadInput.FormatSupportDisplacement(System.Int32,StaadPro.Interop.Core.Enums.GlobalAxis,System.Double)'
+    $formatContract = $documentation.SelectSingleNode("//member[@name='$formatId']")
+    if ($null -eq $formatContract -or
+        (@($formatContract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'node,axis,displacement') {
+        throw 'Incomplete support displacement formatter parameters.'
+    }
+    foreach ($section in @('summary','returns','remarks','exception','example/code')) {
+        if ($null -eq $formatContract.SelectSingleNode($section)) { throw "Incomplete support displacement formatter IntelliSense: $section." }
     }
 
     $examples = @($documentation.SelectNodes('//example/code'))
@@ -1033,7 +1044,7 @@ internal static class PackageSmoke
                     "AddNode", "CreateMultipleNodes", "CreateMultipleNodes", "CreateMultipleNodesExtended", "MergeNodesExtended", "CreateMultipleBeams", "CreateMultipleBeamsExtended", "CreateMultiplePlates",
                     "SetNodeCoordinate", "CreateGroupFrom", "CreateGroupFrom", "GetGroupNames",
                     "GetLastNodeNo", "GetLastBeamNo", "GetLastPlateNo", "GetAllGroupNames",
-                    "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "DistributeTorque", "GetEntitiesInGroup", "GetEntitiesInGroup",
+                    "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "DistributeTorque", "DistributeTorqueAsync", "GetEntitiesInGroup", "GetEntitiesInGroup",
                     "GetEntitiesInGroups", "GetEntityGroups", "GetEntityGroups", "GetEntityGroups", "GetEntityGroupsStartingWith", "GetEntitiesInGroupAsync", "GetEntitiesInGroupAsync", "GetEntitiesInGroupsAsync",
                     "GetEntityGroupsAsync", "GetEntityGroupsAsync", "GetEntityGroupsAsync", "GetUniqueNodesFromPlateGroup",
                     "GetBeamsWithNoGroupAssignment", "GetPlatesWithNoGroupAssignment", "ClearNodeSelection", "ClearMemberSelection",
@@ -1166,6 +1177,7 @@ internal static class PackageSmoke
                         "MergeNodesExtended" => Match(typeof(IOSGeometry), new[] { typeof(IOSRoot), typeof(Node), typeof(IEnumerable<Node>) }, new[] { "openStaad", "retain", "nodesToMerge" }),
                         "CreateMultipleBeams" => Match(typeof(IOSGeometry), new[] { typeof(HashSet<Beam>), typeof(int) }, new[] { "beams", "nThreads" }),
                         "DistributeTorque" => Match(typeof(List<TorqueNodalForce>), new[] { typeof(string), typeof(double), typeof(int) }, new[] { "nodeGroupName", "torqueToBeDistributed", "nThreads" }),
+                        "DistributeTorqueAsync" => Match(typeof(System.Threading.Tasks.Task<List<TorqueNodalForce>>), new[] { typeof(string), typeof(double), typeof(int) }, new[] { "nodeGroupName", "torqueToBeDistributed", "nThreads" }),
                         "CreateMultipleBeamsExtended" => Match(typeof(IOSGeometry), new[] { typeof(IOSRoot), typeof(IEnumerable<Beam>) }, new[] { "openStaad", "beamCollection" }),
                         "CreateMultiplePlates" => Match(typeof(IOSGeometry), new[] { typeof(HashSet<Plate>), typeof(int) }, new[] { "plates", "nThreads" }),
                         "SetNodeCoordinate" => Match(typeof(IOSGeometry), new[] { typeof(int), typeof(double), typeof(double), typeof(double) }, new[] { "id", "x", "y", "z" }),

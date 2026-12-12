@@ -233,6 +233,12 @@ Use `wrapper.Geometry.DistributeTorque("_TORSION", 100.0, nThreads: 1)` to calcu
 
 Choose a group at a common elevation if you need the force system to produce only a global Y moment. The adapter reads geometry and returns force values for you to use. [Engineering Statics moment reference](https://engineeringstatics.org/pdf/statics.pdf#page=142).
 
+Use `await wrapper.Geometry.DistributeTorqueAsync("_TORSION", 100.0, nThreads: 1)` when composing task-based calls. The Geometry read and computation finish on the owning COM thread before the task is returned. Await the task to observe validation and native failures.
+
+## Format a support displacement entry
+
+`StaadInput.FormatSupportDisplacement(17, GlobalAxis.Y, -0.125)` returns `17 FY -0.125`. Place the fragment under the `SUPPORT DISPL` header in the intended primary load case. Use the active input length unit and a supported direction. Import `StaadPro.Interop.Core.Enums` and `StaadPro.Interop.Core.Models.Support`. [STAAD support joint displacement syntax](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/Commands_TechRef/r-stpst_Support_Joint_Displacement_Specification.html).
+
 ## Assign one-way spring behavior
 
 Use `wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.X, compressionOnly: true)` to apply compression-only behavior to the existing global X spring at node 11. Pass `false` for tension-only behavior. The method checks that the selected direction of an ordinary FIXED BUT support has positive finite stiffness and submits one axis flag. The call requires STAAD.Pro 2026.0.1 or later with the native setter available.

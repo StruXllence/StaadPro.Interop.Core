@@ -14,6 +14,48 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     public sealed class GeometryEditingTests
     {
 
+        [Test]
+        public void TorqueTaskUsesTheOwnerThreadAndTheSynchronousEquilibriumCalculation()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups["_TORSION"] = (1, [11, 12]);
+            native.SetNodeCoordinate(11, 0, 0, 0);
+            native.SetNodeCoordinate(12, 2, 0, 0);
+            native.Threads.Clear();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+            int ownerThread = Environment.CurrentManagedThreadId;
+
+            var task = geometry.DistributeTorqueAsync("_TORSION", 60, nThreads: 1);
+
+            Assert.That(task.IsCompletedSuccessfully, Is.True);
+            var forces = task.GetAwaiter().GetResult().ToDictionary(force => force.NodeId);
+            Assert.That(forces[11].Fz, Is.EqualTo(30));
+            Assert.That(forces[12].Fz, Is.EqualTo(-30));
+            Assert.That(native.Threads, Is.Not.Empty.And.All.EqualTo(ownerThread));
+        }
+
+        [Test]
+        public void TorqueTaskFaultsForInvalidInputWrongThreadAndStaleGeometry()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+
+            var invalid = geometry.DistributeTorqueAsync("_TORSION", double.NaN, nThreads: 1);
+            Assert.That(invalid.IsFaulted, Is.True);
+            Assert.Throws<ArgumentOutOfRangeException>(() => invalid.GetAwaiter().GetResult());
+
+            var wrongThread = System.Threading.Tasks.Task.Run(() => geometry.DistributeTorqueAsync("_TORSION", 60, nThreads: 1));
+            Assert.Throws<InvalidOperationException>(() => wrongThread.GetAwaiter().GetResult());
+
+            wrapper.RefreshComObjects();
+            var stale = geometry.DistributeTorqueAsync("_TORSION", 60, nThreads: 1);
+            Assert.That(stale.IsFaulted, Is.True);
+            Assert.Throws<InvalidOperationException>(() => stale.GetAwaiter().GetResult());
+            Assert.That(native.Calls, Is.Empty);
+        }
+
         [TestCase(96d)]
         [TestCase(-96d)]
         public void TorqueDistributionBalancesForcesAndRetainsTheSourceYAxisSign(double torque)

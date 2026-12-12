@@ -2687,6 +2687,33 @@ namespace StaadPro.Interop.Core.Adapters.Models
             });
         }
 
+        /// <summary>Distributes a signed global Y torque across an analytical node group and returns a settled task.</summary>
+        /// <param name="nodeGroupName">The name of a node group in the active model. Comparison ignores case and an optional leading underscore.</param>
+        /// <param name="torqueToBeDistributed">Finite force-times-model-length value. Positive torque uses the right-hand global Y convention.</param>
+        /// <param name="nThreads">Compatibility value from 1 through 512. The read and calculation finish on the wrapper's owning COM thread.</param>
+        /// <returns>A task containing detached nodal forces, with the node ID and global Fx and Fz for each member. An empty group yields an empty list. Zero torque yields zero forces.</returns>
+        /// <remarks>
+        /// Use this method when composing a task-based Geometry workflow. The caller must be on the wrapper's
+        /// owning COM thread. The method completes the native read and computation before returning.
+        /// It uses the same centroid, sign convention and equilibrium checks as <see cref="IOSGeometry.DistributeTorque(string, double, int)"/>.
+        /// Await the result to observe failures. Use a planar group at a common elevation when you need only
+        /// a global Y moment, and reacquire Geometry after refreshing the wrapper.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The group name is null. The task faults.</exception>
+        /// <exception cref="ArgumentException">The group name is blank or invalid. The task faults.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The torque is nonfinite or the compatibility thread count is out of range. The task faults.</exception>
+        /// <exception cref="InvalidOperationException">The calling thread, binding, group membership or coordinates are invalid, a nonzero torque has no X-Z lever arm, or a result is outside the supported finite range. The task faults.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed. The task faults.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A required native call failed. The task faults with its original exception.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Geometry binding lacks a required query. The task faults.</exception>
+        /// <example><code>
+        /// var forces = wrapper.Geometry.DistributeTorqueAsync("_TORSION", 100.0, nThreads: 1).GetAwaiter().GetResult();
+        /// foreach (var force in forces)
+        ///     Console.WriteLine($"{force.NodeId}: Fx={force.Fx}, Fz={force.Fz}");
+        /// </code></example>
+        public Task<List<TorqueNodalForce>> DistributeTorqueAsync(string nodeGroupName, double torqueToBeDistributed, int nThreads) =>
+            CompleteQuery(() => DistributeTorque(nodeGroupName, torqueToBeDistributed, nThreads));
+
         /// <summary>Hydrates entities from one node, beam or plate group in the active model.</summary>
         /// <typeparam name="T">The exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
         /// <param name="groupName">The name of a group in the requested analytical entity family.</param>

@@ -693,6 +693,16 @@ internal static class GeometrySelectedEntityFixture
         if (forces.Count != 2 || forces[11].Fz != 30 || forces[12].Fz != -30)
             throw new InvalidOperationException("Installed signed torque distribution changed.");
 
+        var torqueTask = wrapper.Geometry.DistributeTorqueAsync("_TORSION", 60, 1);
+        if (!torqueTask.IsCompletedSuccessfully || torqueTask.GetAwaiter().GetResult().Any(force =>
+            force.Fz != forces[force.NodeId].Fz || force.Fx != forces[force.NodeId].Fx))
+            throw new InvalidOperationException("Installed torque task changed the force projection.");
+
+        string entry = StaadPro.Interop.Core.Models.Support.StaadInput.FormatSupportDisplacement(
+            17, StaadPro.Interop.Core.Enums.GlobalAxis.Y, -0.125);
+        if (entry != "17 FY -0.125")
+            throw new InvalidOperationException("Installed support displacement formatter changed the signed translation.");
+
         wrapper.Support.SetOneWaySpring2026(11, StaadPro.Interop.Core.Enums.GlobalAxis.Y,
             StaadPro.Interop.Core.Models.Support.OneWaySpringBehavior.TensionOnly);
         if (support.Mode != 1 || !support.Nodes.SequenceEqual(new[] { 11 }) || !support.Axes.SequenceEqual(new[] { 0, 1, 0 }))

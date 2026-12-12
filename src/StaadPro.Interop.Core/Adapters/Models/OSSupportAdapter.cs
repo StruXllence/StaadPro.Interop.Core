@@ -44,11 +44,36 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// <example><code>
         /// wrapper.Support.SetOneWaySpring2026(node: 11, axis: StaadPro.Interop.Core.Enums.GlobalAxis.X, compressionOnly: true);
         /// </code></example>
-        public void SetOneWaySpring2026(int node, GlobalAxis axis, bool compressionOnly)
+        public void SetOneWaySpring2026(int node, GlobalAxis axis, bool compressionOnly) =>
+            SetOneWaySpring2026(node, axis, compressionOnly ? OneWaySpringBehavior.CompressionOnly : OneWaySpringBehavior.TensionOnly);
+
+        /// <summary>Sets the specified one-way behavior of an existing translational support spring.</summary>
+        /// <param name="node">Positive analytical node number with an ordinary FIXED BUT support.</param>
+        /// <param name="axis">Global X, Y or Z translation with an existing positive spring stiffness.</param>
+        /// <param name="behavior">The <see cref="OneWaySpringBehavior.CompressionOnly"/> or <see cref="OneWaySpringBehavior.TensionOnly"/> behavior to apply.</param>
+        /// <remarks>
+        /// Requires STAAD.Pro 2026.0.1 or later with the native spring behavior setter available. Validates the
+        /// selected spring and sends the node and one global-axis flag. Uses the current stiffness at zero clearance.
+        /// Native acknowledgement confirms command acceptance. Call on the wrapper's owning COM thread and
+        /// reacquire Support after refresh. Save and analyze separately, and inspect the model before retrying a failed dispatch.
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The node is nonpositive, or the axis or behavior is undefined.</exception>
+        /// <exception cref="NotSupportedException">The STAAD.Pro version is older or unknown, or the Support binding lacks the setter.</exception>
+        /// <exception cref="InvalidOperationException">The binding or selected spring is invalid, or the native response did not confirm acceptance.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A required native operation failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required support query is unavailable.</exception>
+        /// <example><code>
+        /// wrapper.Support.SetOneWaySpring2026(node: 11, axis: StaadPro.Interop.Core.Enums.GlobalAxis.X,
+        ///     behavior: StaadPro.Interop.Core.Models.Support.OneWaySpringBehavior.CompressionOnly);
+        /// </code></example>
+        public void SetOneWaySpring2026(int node, GlobalAxis axis, OneWaySpringBehavior behavior)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(node);
             if (axis is not (GlobalAxis.X or GlobalAxis.Y or GlobalAxis.Z))
                 throw new ArgumentOutOfRangeException(nameof(axis));
+            if (behavior is not (OneWaySpringBehavior.CompressionOnly or OneWaySpringBehavior.TensionOnly))
+                throw new ArgumentOutOfRangeException(nameof(behavior));
 
             Wrapper.UseSupportBinding(this, wrapper =>
             {
@@ -70,11 +95,10 @@ namespace StaadPro.Interop.Core.Adapters.Models
 
                 int[] flags = new int[3];
                 flags[index] = 1;
-                OneWaySpringBehavior mode = compressionOnly ? OneWaySpringBehavior.CompressionOnly : OneWaySpringBehavior.TensionOnly;
                 object result;
                 try
                 {
-                    result = support.SetSupportSpringBehavior((int)mode, new[] { node }, flags);
+                    result = support.SetSupportSpringBehavior((int)behavior, new[] { node }, flags);
                 }
                 catch (Exception error) when (error is RuntimeBinderException ||
                     error is COMException comError && BoundStaadModelServices.IsMissingMember(comError))

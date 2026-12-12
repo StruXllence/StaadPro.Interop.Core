@@ -2640,6 +2640,53 @@ namespace StaadPro.Interop.Core.Adapters.Models
             });
         }
 
+        /// <summary>Distributes signed torque into global X and Z nodal forces for one analytical node group.</summary>
+        /// <param name="nodeGroupName">The name of a node group in the active model. Matching is case-insensitive and accepts an optional leading underscore.</param>
+        /// <param name="torqueToBeDistributed">Finite torque in consistent force-times-model-length units. A positive value produces a right-hand moment about global Y.</param>
+        /// <param name="nThreads">Compatibility value from 1 through 512. Geometry is read on the wrapper's owning COM thread.</param>
+        /// <returns>A new list of node IDs and their global Fx and Fz values. An empty group returns an empty list. Zero torque yields zero forces.</returns>
+        /// <remarks>
+        /// Qualifies the node group and its full membership, then distributes forces tangentially about the arithmetic
+        /// center of the group in the global X-Z plane. The resultant X and Z forces balance, and the summed
+        /// scalar <c>(z - cz) * Fx - (x - cx) * Fz</c> equals the requested torque within floating-point precision.
+        /// The projection uses global X and Z for both model orientations. Use nodes at a common elevation for a
+        /// force system that produces only a global Y moment. The returned forces are detached from the model.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The group name is null.</exception>
+        /// <exception cref="ArgumentException">The group name is blank or invalid.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The torque is nonfinite or the compatibility thread count is out of range.</exception>
+        /// <exception cref="InvalidOperationException">The binding, group membership or coordinates cannot be qualified, a nonzero torque has no X-Z lever arm, or a result is outside the supported finite range.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A required native query failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native query is unavailable.</exception>
+        /// <example><code>
+        /// foreach (var force in wrapper.Geometry.DistributeTorque("_TORSION", 100.0, nThreads: 1))
+        ///     Console.WriteLine($"{force.NodeId}: Fx={force.Fx}, Fz={force.Fz}");
+        /// </code></example>
+        public List<TorqueNodalForce> DistributeTorque(string nodeGroupName, double torqueToBeDistributed, int nThreads)
+        {
+            GeometryGroups.ValidateName(nodeGroupName, nameof(nodeGroupName));
+            ValidateThreadCount(nThreads);
+            if (!double.IsFinite(torqueToBeDistributed))
+                throw new ArgumentOutOfRangeException(nameof(torqueToBeDistributed));
+
+            return Wrapper.UseGeometryBinding(this, wrapper =>
+            {
+                object geometry = wrapper.RawGeometry;
+                string nativeName = GeometryGroups.ReadFamilyName(geometry, GroupType.Nodes, nodeGroupName);
+                int[] ids = GeometryGroups.ReadMembers(geometry, nativeName);
+                if (ids.Length == 0)
+                    return new List<TorqueNodalForce>();
+
+                var available = GeometryReader.ReadIds(geometry, GeometryReader.Entity.Nodes).ToHashSet();
+                if (!ids.All(available.Contains))
+                    throw new InvalidOperationException("The node group contains IDs missing from the current analytical model.");
+
+                Node[] nodes = GeometryReader.ReadEntities<Node>(geometry, GeometryReader.Entity.Nodes, ids).ToArray();
+                return TorqueDistribution.Calculate(nodes, torqueToBeDistributed);
+            });
+        }
+
         /// <summary>Hydrates entities from one node, beam or plate group in the active model.</summary>
         /// <typeparam name="T">The exact <see cref="Node"/>, <see cref="Beam"/> or <see cref="Plate"/> type.</typeparam>
         /// <param name="groupName">The name of a group in the requested analytical entity family.</param>

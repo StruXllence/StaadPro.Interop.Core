@@ -680,6 +680,25 @@ public sealed class OneWaySpringNative : LinearSpringDefinitionNative
 internal static class GeometrySelectedEntityFixture
 {
 
+    internal static void VerifyTorqueDistributionAndTypedSpring()
+    {
+        var native = new GeometrySelectedEntityNative();
+        var support = new OneWaySpringNative();
+        native.Groups["_TORSION"] = (1, [11, 12]);
+        native.SetNodeCoordinate(11, 0, 0, 0);
+        native.SetNodeCoordinate(12, 2, 0, 0);
+        using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native, support));
+
+        var forces = wrapper.Geometry.DistributeTorque("_TORSION", 60, 1).ToDictionary(force => force.NodeId);
+        if (forces.Count != 2 || forces[11].Fz != 30 || forces[12].Fz != -30)
+            throw new InvalidOperationException("Installed signed torque distribution changed.");
+
+        wrapper.Support.SetOneWaySpring2026(11, StaadPro.Interop.Core.Enums.GlobalAxis.Y,
+            StaadPro.Interop.Core.Models.Support.OneWaySpringBehavior.TensionOnly);
+        if (support.Mode != 1 || !support.Nodes.SequenceEqual(new[] { 11 }) || !support.Axes.SequenceEqual(new[] { 0, 1, 0 }))
+            throw new InvalidOperationException("Installed typed spring behavior changed.");
+    }
+
     internal static void VerifyRootBoundBeamsAndOneWaySpring()
     {
         var geometry = new GeometrySelectedEntityNative();

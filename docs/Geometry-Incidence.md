@@ -227,8 +227,16 @@ int supportReference = wrapper.Support.AssignNewLinearSupport(pin);
 Console.WriteLine(supportReference);
 ~~~
 
+## Distribute torque over a node group
+
+Use `wrapper.Geometry.DistributeTorque("_TORSION", 100.0, nThreads: 1)` to calculate detached `TorqueNodalForce` values. Each result contains the node ID, `Fx`, and `Fz`. Supply torque in force-times-model-length units. A positive input produces a positive right-hand global Y moment. The calculation uses `z * Fx - x * Fz` relative to the X-Z centroid. Forces are tangential and weighted by distance from the centroid, so the X and Z forces balance even when the radii differ.
+
+Choose a group at a common elevation if you need the force system to produce only a global Y moment. The adapter reads geometry and returns force values for you to use. [Engineering Statics moment reference](https://engineeringstatics.org/pdf/statics.pdf#page=142).
+
 ## Assign one-way spring behavior
 
 Use `wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.X, compressionOnly: true)` to apply compression-only behavior to the existing global X spring at node 11. Pass `false` for tension-only behavior. The method checks that the selected direction of an ordinary FIXED BUT support has positive finite stiffness and submits one axis flag. The call requires STAAD.Pro 2026.0.1 or later with the native setter available.
 
 The setter uses the existing stiffness and acknowledges the requested behavior. Save and analyze separately. Check that the active model is suitable for one-way springs, including its interaction with multilinear springs. [Bentley one-way spring guidance](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.0/Help/en/topics/Modeling_Mode/t-stpst_Assign_Tension-Only_Compression-Only_Spring_Supports.html).
+
+The typed overload accepts `OneWaySpringBehavior.CompressionOnly` or `OneWaySpringBehavior.TensionOnly` as `behavior`. Both overloads use the same server version, spring stiffness and native acknowledgement checks.

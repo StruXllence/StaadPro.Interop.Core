@@ -107,14 +107,14 @@ namespace StaadPro.Interop.Core.Tests.Services
                     "AddNode", "CreateMultipleNodes", "CreateMultipleNodes", "CreateMultipleNodesExtended", "MergeNodesExtended", "CreateMultipleBeams", "CreateMultipleBeamsExtended", "CreateMultiplePlates",
                     "SetNodeCoordinate", "CreateGroupFrom", "CreateGroupFrom", "GetGroupNames",
                     "GetLastNodeNo", "GetLastBeamNo", "GetLastPlateNo", "GetAllGroupNames",
-                    "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "GetEntitiesInGroup", "GetEntitiesInGroup",
+                    "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "DistributeTorque", "GetEntitiesInGroup", "GetEntitiesInGroup",
                     "GetEntitiesInGroups", "GetEntityGroups", "GetEntityGroups", "GetEntityGroups", "GetEntityGroupsStartingWith", "GetEntitiesInGroupAsync", "GetEntitiesInGroupAsync", "GetEntitiesInGroupsAsync",
                     "GetEntityGroupsAsync", "GetEntityGroupsAsync", "GetEntityGroupsAsync", "GetUniqueNodesFromPlateGroup",
                     "GetBeamsWithNoGroupAssignment", "GetPlatesWithNoGroupAssignment", "ClearNodeSelection", "ClearMemberSelection",
                     "ClearPlateSelection", "ClearSolidSelection", "ClearPhysicalMemberSelection", "ClearSurfaceSelection", "AnyItemsSelected", "SelectMultipleNodes", "SelectMultipleBeams", "SelectMultiplePlates",
                     "SelectMultipleSolids", "SelectMultiplePhysicalMembers", "SelectMultipleNodes", "SelectMultipleBeams", "SelectMultiplePlates", "SelectMultiplePhysicalMembers", "DeleteAllBeams", "DeleteAllPlates", "DeleteAllSolids", "DeleteAllNodes", "DeleteExistingGeometry" }));
                 else if (contract.Name == "IOSSupport")
-                    Assert.That(operations, Is.EquivalentTo(new[] { "AssignNewLinearSupport", "SetOneWaySpring2026" }));
+                    Assert.That(operations, Is.EquivalentTo(new[] { "AssignNewLinearSupport", "SetOneWaySpring2026", "SetOneWaySpring2026" }));
                 else Assert.That(operations, Is.Empty, contract.Name);
             }
         }

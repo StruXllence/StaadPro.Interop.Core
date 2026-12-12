@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261212.2 - 12 December 2026
+
+`DistributeTorque` returns global X and Z forces for a node group using the right-hand global Y moment convention. The typed `SetOneWaySpring2026` overload accepts `OneWaySpringBehavior` through the existing guarded native path. [Torque distribution](Geometry-Incidence.md#distribute-torque-over-a-node-group) and [One-way springs](Geometry-Incidence.md#assign-one-way-spring-behavior).
+
 ## 1.0.0-preview.20261212.1 - 12 December 2026
 
 `CreateMultipleBeamsExtended` validates the supplied Root and verifies the ordered endpoints after a batch of analytical beams is created. `SetOneWaySpring2026` sets compression-only or tension-only behavior on an existing translational spring through a compatible OpenSTAAD binding. [Batch beam creation](Geometry-Incidence.md#create-analytical-entities-in-batches) and [One-way spring assignment](Geometry-Incidence.md#assign-one-way-spring-behavior).

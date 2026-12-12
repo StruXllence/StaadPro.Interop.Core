@@ -13,6 +13,33 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     [TestFixture, Apartment(ApartmentState.STA)]
     public sealed class ParametricSurfaceAndGuidedSupportTests
     {
+        [TestCase(OneWaySpringBehavior.CompressionOnly, 0)]
+        [TestCase(OneWaySpringBehavior.TensionOnly, 1)]
+        public void TypedOneWaySpringDispatchesTheSpecifiedBehavior(OneWaySpringBehavior behavior, int mode)
+        {
+            var native = new OneWaySpringNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative(), native));
+            wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.Y, behavior);
+
+            Assert.That(native.Mode, Is.EqualTo(mode));
+            Assert.That(native.Nodes, Is.EqualTo(new[] { 11 }));
+            Assert.That(native.Axes, Is.EqualTo(new[] { 0, 1, 0 }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportInformation", "SetSupportSpringBehavior" }));
+        }
+
+        [Test]
+        public void TypedOneWaySpringRejectsUndefinedBehaviorBeforeNativeAccess()
+        {
+            var native = new OneWaySpringNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative(), native));
+
+            var error = Assert.Throws<ArgumentOutOfRangeException>(() =>
+                wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.X, (OneWaySpringBehavior)2));
+
+            Assert.That(error.ParamName, Is.EqualTo("behavior"));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
         [TestCase(GlobalAxis.X, true, 0)]
         [TestCase(GlobalAxis.Y, false, 1)]
         [TestCase(GlobalAxis.Z, true, 0)]

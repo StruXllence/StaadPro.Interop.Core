@@ -14,6 +14,72 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     public sealed class GeometryEditingTests
     {
 
+        [TestCase(96d)]
+        [TestCase(-96d)]
+        public void TorqueDistributionBalancesForcesAndRetainsTheSourceYAxisSign(double torque)
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups["_TORSION"] = (1, [11, 12, 13]);
+            var positions = new Dictionary<int, (double X, double Z)>
+            {
+                [11] = (0, 0),
+                [12] = (2, 0),
+                [13] = (0, 5)
+            };
+            foreach (var point in positions)
+                native.SetNodeCoordinate(point.Key, point.Value.X, 0, point.Value.Z);
+            native.Calls.Clear();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            var forces = wrapper.Geometry.DistributeTorque("torsion", torque, nThreads: 1);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(forces.Select(force => force.NodeId), Is.EquivalentTo(positions.Keys));
+                Assert.That(forces.Sum(force => force.Fx), Is.EqualTo(0).Within(1e-12));
+                Assert.That(forces.Sum(force => force.Fz), Is.EqualTo(0).Within(1e-12));
+                Assert.That(forces.Sum(force => positions[force.NodeId].Z * force.Fx - positions[force.NodeId].X * force.Fz),
+                    Is.EqualTo(torque).Within(1e-12));
+                Assert.That(native.Calls, Has.No.Member("SetNodeCoordinate"));
+            });
+        }
+
+        [Test]
+        public void TorqueDistributionRetainsTheLeverArmFarFromTheOrigin()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups["_TORSION"] = (1, [11, 12]);
+            native.SetNodeCoordinate(11, 1e16, 0, 0);
+            native.SetNodeCoordinate(12, 1e16 + 2, 0, 0);
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+
+            var values = wrapper.Geometry.DistributeTorque("_TORSION", 100, 1).ToDictionary(force => force.NodeId);
+
+            Assert.That(values[11].Fz, Is.EqualTo(50d));
+            Assert.That(values[12].Fz, Is.EqualTo(-50d));
+        }
+
+        [Test]
+        public void TorqueDistributionRejectsIncompleteGroupsAndDegenerateNonzeroTorque()
+        {
+            var native = new GeometrySelectedEntityNative();
+            native.Groups["_TORSION"] = (1, [11, 99]);
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var geometry = wrapper.Geometry;
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => geometry.DistributeTorque("_TORSION", double.NaN, 1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => geometry.DistributeTorque("_TORSION", 1, 513));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => geometry.DistributeTorque("_TORSION", 1, 1));
+            Assert.That(native.Calls.Any(call => call.StartsWith("GetNodeCoordinates:")), Is.False);
+
+            native.Groups["_TORSION"] = (1, [11, 12]);
+            native.SetNodeCoordinate(11, 1, 0, 1);
+            native.SetNodeCoordinate(12, 1, 3, 1);
+            Assert.Throws<InvalidOperationException>(() => geometry.DistributeTorque("_TORSION", 1, 1));
+            Assert.That(geometry.DistributeTorque("_TORSION", 0, 1).Select(force => force.Fz), Is.EqualTo(new double[2]));
+        }
+
         [Test]
         public void RootBoundBeamBatchPreservesInputOrderAndIntegerIncidence()
         {

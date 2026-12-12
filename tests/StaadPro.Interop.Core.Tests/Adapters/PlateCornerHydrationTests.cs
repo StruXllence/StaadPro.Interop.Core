@@ -133,6 +133,7 @@ namespace StaadPro.Interop.Core.Tests.Adapters
 
             public IEnumerable<int> GetIdsOfEntitiesInGroup(string groupName) => throw new NotSupportedException();
             public IEnumerable<int> GetIdsOfEntitiesInGroups(IEnumerable<string> groupNames, int nThreads) => throw new NotSupportedException();
+            public List<TorqueNodalForce> DistributeTorque(string nodeGroupName, double torqueToBeDistributed, int nThreads) => throw new NotSupportedException();
             public HashSet<T> GetEntitiesInGroup<T>(string groupName, int nThreads) where T : class, IEntity => throw new NotSupportedException();
             public HashSet<T> GetEntitiesInGroup<T>(string groupName, HashSet<T> allEntities, int nThreads) where T : IEntity => throw new NotSupportedException();
 

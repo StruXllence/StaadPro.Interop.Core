@@ -67,7 +67,7 @@ try {
     if (@($metadata.dependencies.group.dependency).Where({ $null -ne $_ }).Count -ne 0 -or @($metadata.frameworkReferences.group.frameworkReference).Where({ $null -ne $_ }).Count -ne 0) { throw 'Unexpected runtime dependency.' }
     foreach ($name in @('LICENSE','NOTICE.md','LICENSES/MIT-legacy.txt','TRADEMARKS.md','CITATION.cff','docs/Licensing.md','docs/Wrapper-Foundation.md','docs/Geometry-Inventories.md','docs/Geometry-Node-Selection.md','docs/Geometry-Beam-Plate-Selection.md','docs/Geometry-Incidence.md','docs/Geometry-Selected-Entities.md','docs/Root-Creation-Views-and-Shutdown.md','docs/Root-View-Changes-and-Optional-Operations.md','docs/Static-Check-Batches-and-Plate-Center-Stresses.md','docs/Member-Force-Queries.md','docs/Load-Case-Metadata.md','docs/Load-Definitions.md','docs/Buckling-Results.md','docs/Root-Metadata.md','docs/Root-Observations.md','docs/Root-Path-Helpers.md','docs/Root-Model-Lifecycle.md','docs/Root-Job-Information-and-Windows.md','docs/Root-Model-Coordination.md','docs/Root-Analysis.md','docs/Root-Model-Edits.md','docs/Root-Job-Analysis-and-Projects.md','docs/Installation.md','docs/Publishing.md','docs/Release-Notes.md','images/symbol-only-logo.png','images/symbol-only-logo-core.png','images/logo-with-text-core.png','images/logo-with-text-core-400.png')) { if ($null -eq $archive.GetEntry($name)) { throw "Missing entry: $name" } }
     if ((Read-Entry 'LICENSE') -notmatch 'Apache License' -or (Read-Entry 'LICENSES/MIT-legacy.txt') -notmatch 'MIT License') { throw 'Missing licensing terms.' }
-    if ($readme -notmatch 'Geometry provides 141 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
+    if ($readme -notmatch 'Geometry provides 142 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
     if (!$readme.StartsWith('![StaadPro.Interop.Core](https://raw.githubusercontent.com/StruXllence/StaadPro.Interop.Core/staadpro-interop-core/docs/images/logo-with-text-core-400.png)')) { throw 'Unexpected banner.' }
     foreach ($badge in @(
         'https://github.com/StruXllence/StaadPro.Interop.Core/actions/workflows/build-and-test.yml/badge.svg?branch=staadpro-interop-core',
@@ -119,7 +119,8 @@ try {
     $displacementSignature = 'AddDisplacementToEnforcedSupport(System.Int32,System.Int32,StaadPro.Interop.Core.Enums.GlobalAxis,System.Double)'
     $displacementId = "M:StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad.$displacementSignature"
     $springId = 'M:StaadPro.Interop.Core.Adapters.Interfaces.IOSSupport.SetOneWaySpring2026(System.Int32,StaadPro.Interop.Core.Enums.GlobalAxis,System.Boolean)'
-    $domainCounts = @{ Geometry = 141; Load = 20; Output = 88; Support = 2 }
+    $typedSpringId = 'M:StaadPro.Interop.Core.Adapters.Interfaces.IOSSupport.SetOneWaySpring2026(System.Int32,StaadPro.Interop.Core.Enums.GlobalAxis,StaadPro.Interop.Core.Models.Support.OneWaySpringBehavior)'
+    $domainCounts = @{ Geometry = 142; Load = 20; Output = 88; Support = 3 }
     foreach($domain in @('Geometry','Load','Output','Support')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -182,6 +183,7 @@ try {
                 'MergeNodesExtended(StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot,StaadPro.Interop.Core.Entities.Node,System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Node})' = 'openStaad,retain,nodesToMerge'
                 'CreateMultipleBeams(System.Collections.Generic.HashSet{StaadPro.Interop.Core.Entities.Beam},System.Int32)' = 'beams,nThreads'
                 'CreateMultipleBeamsExtended(StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot,System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Beam})' = 'openStaad,beamCollection'
+                'DistributeTorque(System.String,System.Double,System.Int32)' = 'nodeGroupName,torqueToBeDistributed,nThreads'
                 'CreateMultiplePlates(System.Collections.Generic.HashSet{StaadPro.Interop.Core.Entities.Plate},System.Int32)' = 'plates,nThreads'
                 'SetNodeCoordinate(System.Int32,System.Double,System.Double,System.Double)' = 'id,x,y,z'
                 'CreateGroupFrom(StaadPro.Interop.Core.Entities.EntityGroup)' = 'entityGroup'
@@ -282,7 +284,7 @@ try {
             $concrete = $documentation.SelectSingleNode("//member[@name='$id']")
             if ($null -eq $concrete -or $concrete.InnerXml -cne $contract.InnerXml) { throw 'Mismatched domain IntelliSense.' }
             foreach ($tag in @('summary','returns','remarks','exception','example/code')) {
-                if ($tag -eq 'returns' -and $contract.name -in @($displacementId, $springId)) { continue }
+                if ($tag -eq 'returns' -and $contract.name -in @($displacementId, $springId, $typedSpringId)) { continue }
                 if ($null -eq $contract.SelectSingleNode($tag)) { throw "Incomplete $tag in $($contract.name)." }
             }
         }
@@ -299,6 +301,12 @@ try {
     if ($null -eq $springContract -or
         (@($springContract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'node,axis,compressionOnly') {
         throw 'Incomplete one-way support spring parameters.'
+    }
+
+    $typedSpringContract = $documentation.SelectSingleNode("//member[@name='$typedSpringId']")
+    if ($null -eq $typedSpringContract -or
+        (@($typedSpringContract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'node,axis,behavior') {
+        throw 'Incomplete typed one-way support spring parameters.'
     }
 
     $examples = @($documentation.SelectNodes('//example/code'))
@@ -929,6 +937,7 @@ internal static class PackageSmoke
         GeometrySelectedEntityFixture.VerifyNodeMergeAndSupport();
         GeometrySelectedEntityFixture.VerifyRootBoundNodesAndDisplacement();
         GeometrySelectedEntityFixture.VerifyRootBoundBeamsAndOneWaySpring();
+        GeometrySelectedEntityFixture.VerifyTorqueDistributionAndTypedSpring();
         foreach(Type definitionType in new[]{typeof(LoadEnvelopeDetail),typeof(ILoadEnvelopeDetail),typeof(LoadEnvelopType),typeof(StaadLoadCombination),typeof(StaadPro.Interop.Core.Base.LoadCombination),typeof(StaadPro.Interop.Core.Interfaces.ILoadCombination)})
         {
             if(!docs.Descendants("member").Any(item=>(string)item.Attribute("name")=="T:"+definitionType.FullName&&item.Element("summary")!=null))throw new Exception("New definition type XML missing.");
@@ -1024,7 +1033,7 @@ internal static class PackageSmoke
                     "AddNode", "CreateMultipleNodes", "CreateMultipleNodes", "CreateMultipleNodesExtended", "MergeNodesExtended", "CreateMultipleBeams", "CreateMultipleBeamsExtended", "CreateMultiplePlates",
                     "SetNodeCoordinate", "CreateGroupFrom", "CreateGroupFrom", "GetGroupNames",
                     "GetLastNodeNo", "GetLastBeamNo", "GetLastPlateNo", "GetAllGroupNames",
-                    "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "GetEntitiesInGroup", "GetEntitiesInGroup",
+                    "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "DistributeTorque", "GetEntitiesInGroup", "GetEntitiesInGroup",
                     "GetEntitiesInGroups", "GetEntityGroups", "GetEntityGroups", "GetEntityGroups", "GetEntityGroupsStartingWith", "GetEntitiesInGroupAsync", "GetEntitiesInGroupAsync", "GetEntitiesInGroupsAsync",
                     "GetEntityGroupsAsync", "GetEntityGroupsAsync", "GetEntityGroupsAsync", "GetUniqueNodesFromPlateGroup",
                     "GetBeamsWithNoGroupAssignment", "GetPlatesWithNoGroupAssignment", "ClearNodeSelection", "ClearMemberSelection",
@@ -1156,6 +1165,7 @@ internal static class PackageSmoke
                         "CreateMultipleNodesExtended" => Match(typeof(IOSGeometry), new[] { typeof(IOSRoot), typeof(IEnumerable<Node>) }, new[] { "openStaad", "nodeCollection" }),
                         "MergeNodesExtended" => Match(typeof(IOSGeometry), new[] { typeof(IOSRoot), typeof(Node), typeof(IEnumerable<Node>) }, new[] { "openStaad", "retain", "nodesToMerge" }),
                         "CreateMultipleBeams" => Match(typeof(IOSGeometry), new[] { typeof(HashSet<Beam>), typeof(int) }, new[] { "beams", "nThreads" }),
+                        "DistributeTorque" => Match(typeof(List<TorqueNodalForce>), new[] { typeof(string), typeof(double), typeof(int) }, new[] { "nodeGroupName", "torqueToBeDistributed", "nThreads" }),
                         "CreateMultipleBeamsExtended" => Match(typeof(IOSGeometry), new[] { typeof(IOSRoot), typeof(IEnumerable<Beam>) }, new[] { "openStaad", "beamCollection" }),
                         "CreateMultiplePlates" => Match(typeof(IOSGeometry), new[] { typeof(HashSet<Plate>), typeof(int) }, new[] { "plates", "nThreads" }),
                         "SetNodeCoordinate" => Match(typeof(IOSGeometry), new[] { typeof(int), typeof(double), typeof(double), typeof(double) }, new[] { "id", "x", "y", "z" }),
@@ -1205,19 +1215,23 @@ internal static class PackageSmoke
             }
             else if (contract == typeof(IOSSupport))
             {
-                if (methods.Length != 2) throw new Exception("Unexpected Support operations.");
+                if (methods.Length != 3) throw new Exception("Unexpected Support operations.");
                 var linearAssignment = methods.Single(method => method.Name == "AssignNewLinearSupport");
                 var definition = linearAssignment.GetParameters().Single();
                 if (linearAssignment.ReturnType != typeof(int) || definition.Name != "definition" ||
                     definition.ParameterType != typeof(SlotBaseRestraints) || definition.IsOptional)
                     throw new Exception("Unexpected linear support assignment signature.");
 
-                var spring = methods.Single(method => method.Name == "SetOneWaySpring2026");
-                var parameters = spring.GetParameters();
-                if (spring.ReturnType != typeof(void) || parameters.Any(p => p.IsOptional) ||
-                    !parameters.Select(p => p.Name).SequenceEqual(new[] { "node", "axis", "compressionOnly" }) ||
-                    !parameters.Select(p => p.ParameterType).SequenceEqual(new[] { typeof(int), typeof(GlobalAxis), typeof(bool) }))
-                    throw new Exception("Unexpected one-way support spring signature.");
+                foreach (var (behaviorType, parameterName) in new[]
+                {
+                    (typeof(bool), "compressionOnly"), (typeof(OneWaySpringBehavior), "behavior")
+                })
+                {
+                    var spring = contract.GetMethod("SetOneWaySpring2026", new[] { typeof(int), typeof(GlobalAxis), behaviorType });
+                    if (spring == null || spring.ReturnType != typeof(void) || spring.GetParameters().Any(p => p.IsOptional) ||
+                        !spring.GetParameters().Select(p => p.Name).SequenceEqual(new[] { "node", "axis", parameterName }))
+                        throw new Exception("Unexpected one-way support spring signature.");
+                }
             }
             else if (methods.Length != 0) throw new Exception("Unexpected domain operation: "+contract.Name);
         }

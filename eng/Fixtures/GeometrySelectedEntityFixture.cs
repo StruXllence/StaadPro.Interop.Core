@@ -680,6 +680,21 @@ public sealed class OneWaySpringNative : LinearSpringDefinitionNative
 internal static class GeometrySelectedEntityFixture
 {
 
+    internal static void VerifyPolygonMeshAndSpringPoint()
+    {
+        var native = new GeometrySelectedEntityNative();
+        using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+        var outline = new[] { new Node(1, 0, 0, 0), new Node(2, 4, 0, 0), new Node(3, 4, 0, 4), new Node(4, 0, 0, 4) };
+        var mesh = wrapper.Geometry.GeneratePolygonMesh(outline, 100, 200, maximumEdgeLength: 2.5);
+        if (!mesh.ReachedTargetQuality || mesh.Plates.Count < 3 || mesh.Plates[0].Id != 200 ||
+            !ReferenceEquals(mesh.BoundaryNodes[0], outline[0]) || mesh.InteriorNodes[0].Id != 100 || native.Calls.Count != 0)
+            throw new InvalidOperationException("Installed polygon mesh did not preserve the detached boundary and quality contract.");
+
+        string pair = StaadPro.Interop.Core.Models.Support.StaadInput.FormatMultilinearSpringPoint(-0.125, 2500.5);
+        if (pair != "-0.125 2500.5")
+            throw new InvalidOperationException("Installed multilinear spring pair did not preserve signed displacement and stiffness.");
+    }
+
     internal static void VerifyTorqueDistributionAndTypedSpring()
     {
         var native = new GeometrySelectedEntityNative();

@@ -227,6 +227,14 @@ int supportReference = wrapper.Support.AssignNewLinearSupport(pin);
 Console.WriteLine(supportReference);
 ~~~
 
+## Triangulate a planar boundary
+
+Pass 3 to 512 distinct nodes in contour order to `wrapper.Geometry.GeneratePolygonMesh(outline, 100, 200, maximumEdgeLength: 2.5)`. Use one simple polygon without holes, and omit the repeated closing node. The method measures coplanarity relative to the polygon's extent. It returns the supplied boundary node references in order and triangles with the same winding.
+
+Refinement preserves the original vertices. A new point that divides a boundary edge lies along the original segment and appears in `InteriorNodes`. The result assigns new node IDs from `startingNodeId` and plate IDs from `startingPlateId`. Confirm those IDs are available before creating native entities.
+
+`ReachedTargetQuality` reports whether the triangles met the requested angle and, when enabled, edge-length targets. `AchievedMinimumAngleDegrees` comes from the returned plate coordinates. The routine returns the best mesh it found within its insertion and precision limits. [Ruppert's refinement method](https://www.wias-berlin.de/people/si/course/files/Ruppert95.pdf).
+
 ## Distribute torque over a node group
 
 Use `wrapper.Geometry.DistributeTorque("_TORSION", 100.0, nThreads: 1)` to calculate detached `TorqueNodalForce` values. Each result contains the node ID, `Fx`, and `Fz`. Supply torque in force-times-model-length units. A positive input produces a positive right-hand global Y moment. The calculation uses `z * Fx - x * Fz` relative to the X-Z centroid. Forces are tangential and weighted by distance from the centroid, so the X and Z forces balance even when the radii differ.
@@ -234,6 +242,10 @@ Use `wrapper.Geometry.DistributeTorque("_TORSION", 100.0, nThreads: 1)` to calcu
 Choose a group at a common elevation if you need the force system to produce only a global Y moment. The adapter reads geometry and returns force values for you to use. [Engineering Statics moment reference](https://engineeringstatics.org/pdf/statics.pdf#page=142).
 
 Use `await wrapper.Geometry.DistributeTorqueAsync("_TORSION", 100.0, nThreads: 1)` when composing task-based calls. The Geometry read and computation finish on the owning COM thread before the task is returned. Await the task to observe validation and native failures.
+
+## Format a multilinear spring point
+
+`StaadInput.FormatMultilinearSpringPoint(-0.125, 2500)` returns `-0.125 2500`. Include the pair in the `SPRINGS` entry of a `MULTILINEAR SPRINGS` block. Use the active model units and supply at least two pairs ordered from smallest to largest displacement. Import `StaadPro.Interop.Core.Models.Support`. [Bentley multilinear spring syntax](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/STD_MULTILINEAR_SPRINGS.html).
 
 ## Format a support displacement entry
 

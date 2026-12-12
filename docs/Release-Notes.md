@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261212.4 - 12 December 2026
+
+`GeneratePolygonMesh` triangulates a planar boundary into detached plates and reports the achieved mesh quality. `StaadInput.FormatMultilinearSpringPoint` formats one displacement and stiffness pair for a STAAD spring curve. [Polygon meshing](Geometry-Incidence.md#triangulate-a-planar-boundary) and [Multilinear spring points](Geometry-Incidence.md#format-a-multilinear-spring-point).
+
 ## 1.0.0-preview.20261212.3 - 12 December 2026
 
 `DistributeTorqueAsync` gives task-based callers the same signed global Y torque distribution as `DistributeTorque`. `StaadInput.FormatSupportDisplacement` formats a signed global translation for a STAAD input load case. [Torque distribution](Geometry-Incidence.md#distribute-torque-over-a-node-group) and [Support displacement text](Geometry-Incidence.md#format-a-support-displacement-entry).

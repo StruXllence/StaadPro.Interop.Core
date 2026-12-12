@@ -67,7 +67,7 @@ try {
     if (@($metadata.dependencies.group.dependency).Where({ $null -ne $_ }).Count -ne 0 -or @($metadata.frameworkReferences.group.frameworkReference).Where({ $null -ne $_ }).Count -ne 0) { throw 'Unexpected runtime dependency.' }
     foreach ($name in @('LICENSE','NOTICE.md','LICENSES/MIT-legacy.txt','TRADEMARKS.md','CITATION.cff','docs/Licensing.md','docs/Wrapper-Foundation.md','docs/Geometry-Inventories.md','docs/Geometry-Node-Selection.md','docs/Geometry-Beam-Plate-Selection.md','docs/Geometry-Incidence.md','docs/Geometry-Selected-Entities.md','docs/Root-Creation-Views-and-Shutdown.md','docs/Root-View-Changes-and-Optional-Operations.md','docs/Static-Check-Batches-and-Plate-Center-Stresses.md','docs/Member-Force-Queries.md','docs/Load-Case-Metadata.md','docs/Load-Definitions.md','docs/Buckling-Results.md','docs/Root-Metadata.md','docs/Root-Observations.md','docs/Root-Path-Helpers.md','docs/Root-Model-Lifecycle.md','docs/Root-Job-Information-and-Windows.md','docs/Root-Model-Coordination.md','docs/Root-Analysis.md','docs/Root-Model-Edits.md','docs/Root-Job-Analysis-and-Projects.md','docs/Installation.md','docs/Publishing.md','docs/Release-Notes.md','images/symbol-only-logo.png','images/symbol-only-logo-core.png','images/logo-with-text-core.png','images/logo-with-text-core-400.png')) { if ($null -eq $archive.GetEntry($name)) { throw "Missing entry: $name" } }
     if ((Read-Entry 'LICENSE') -notmatch 'Apache License' -or (Read-Entry 'LICENSES/MIT-legacy.txt') -notmatch 'MIT License') { throw 'Missing licensing terms.' }
-    if ($readme -notmatch 'Geometry provides 143 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
+    if ($readme -notmatch 'Geometry provides 144 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
     if (!$readme.StartsWith('![StaadPro.Interop.Core](https://raw.githubusercontent.com/StruXllence/StaadPro.Interop.Core/staadpro-interop-core/docs/images/logo-with-text-core-400.png)')) { throw 'Unexpected banner.' }
     foreach ($badge in @(
         'https://github.com/StruXllence/StaadPro.Interop.Core/actions/workflows/build-and-test.yml/badge.svg?branch=staadpro-interop-core',
@@ -120,7 +120,7 @@ try {
     $displacementId = "M:StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad.$displacementSignature"
     $springId = 'M:StaadPro.Interop.Core.Adapters.Interfaces.IOSSupport.SetOneWaySpring2026(System.Int32,StaadPro.Interop.Core.Enums.GlobalAxis,System.Boolean)'
     $typedSpringId = 'M:StaadPro.Interop.Core.Adapters.Interfaces.IOSSupport.SetOneWaySpring2026(System.Int32,StaadPro.Interop.Core.Enums.GlobalAxis,StaadPro.Interop.Core.Models.Support.OneWaySpringBehavior)'
-    $domainCounts = @{ Geometry = 143; Load = 20; Output = 88; Support = 3 }
+    $domainCounts = @{ Geometry = 144; Load = 20; Output = 88; Support = 3 }
     foreach($domain in @('Geometry','Load','Output','Support')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -151,6 +151,7 @@ try {
                 'GetPlateIncidence(System.Int32)' = 'pId'
                 'IdentifyPhysicalMembers(System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Beam},System.Double)' = 'beams,angularToleranceDegrees'
                 'GroupPhysicalMembersByPlanAngle(System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Member},System.Double)' = 'members,angularToleranceDegrees'
+                'GeneratePolygonMesh(System.Collections.Generic.IReadOnlyList{StaadPro.Interop.Core.Entities.Node},System.Int32,System.Int32,System.Double,System.Double)' = 'boundaryNodes,startingNodeId,startingPlateId,minimumAngleDegrees,maximumEdgeLength'
                 'IsZUp' = ''
                 'GetGlobalVerticalAxis' = ''
                 'GetParametricSurfaceCount' = ''
@@ -318,6 +319,16 @@ try {
     }
     foreach ($section in @('summary','returns','remarks','exception','example/code')) {
         if ($null -eq $formatContract.SelectSingleNode($section)) { throw "Incomplete support displacement formatter IntelliSense: $section." }
+    }
+
+    $pointId = 'M:StaadPro.Interop.Core.Models.Support.StaadInput.FormatMultilinearSpringPoint(System.Double,System.Double)'
+    $point = $documentation.SelectSingleNode("//member[@name='$pointId']")
+    if ($null -eq $point -or
+        (@($point.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'displacement,stiffness') {
+        throw 'Incomplete multilinear spring point parameters.'
+    }
+    foreach ($section in @('summary','returns','remarks','exception','example/code')) {
+        if ($null -eq $point.SelectSingleNode($section)) { throw "Incomplete multilinear spring point IntelliSense: $section." }
     }
 
     $examples = @($documentation.SelectNodes('//example/code'))
@@ -949,6 +960,7 @@ internal static class PackageSmoke
         GeometrySelectedEntityFixture.VerifyRootBoundNodesAndDisplacement();
         GeometrySelectedEntityFixture.VerifyRootBoundBeamsAndOneWaySpring();
         GeometrySelectedEntityFixture.VerifyTorqueDistributionAndTypedSpring();
+        GeometrySelectedEntityFixture.VerifyPolygonMeshAndSpringPoint();
         foreach(Type definitionType in new[]{typeof(LoadEnvelopeDetail),typeof(ILoadEnvelopeDetail),typeof(LoadEnvelopType),typeof(StaadLoadCombination),typeof(StaadPro.Interop.Core.Base.LoadCombination),typeof(StaadPro.Interop.Core.Interfaces.ILoadCombination)})
         {
             if(!docs.Descendants("member").Any(item=>(string)item.Attribute("name")=="T:"+definitionType.FullName&&item.Element("summary")!=null))throw new Exception("New definition type XML missing.");
@@ -1033,7 +1045,7 @@ internal static class PackageSmoke
                     "GetAllEntitiesIds", "GetAllEntities", "GetEntities", "GetAllBeamsListAsync", "GetAllNodesListAsync", "GetAllPlatesListAsync", "GetAllSolidsListAsync", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode", "GetPlatesConnectedAtNode",
                     "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync", "GetPlatesConnectedAtNodeAsync",
                     "GetBeamsConnectedAtNode", "GetBeamsConnectedAtNode", "SegregateBeamsByConnectivity", "SegregateMembersByConnectivity", "SegregatePlatesByConnectivity",
-                    "IdentifyPhysicalMembers", "GroupPhysicalMembersByPlanAngle", "IsZUp", "GetGlobalVerticalAxis", "GetParametricSurfaceCount", "RemoveParametricSurfaceMesh", "AddParametricSurfaceToModel", "CommitParametricSurfaceMesh", "AddAndCommitParametricSurfaceToModel",
+                    "IdentifyPhysicalMembers", "GroupPhysicalMembersByPlanAngle", "GeneratePolygonMesh", "IsZUp", "GetGlobalVerticalAxis", "GetParametricSurfaceCount", "RemoveParametricSurfaceMesh", "AddParametricSurfaceToModel", "CommitParametricSurfaceMesh", "AddAndCommitParametricSurfaceToModel",
                     "DefineParametricSurface", "DefineParametricSurface", "DefineParametricSurface",
                     "AddDensityPointToSurface", "AddDensityPointToSurface",
                     "AddDensityLineToSurface", "AddDensityLineToSurface",
@@ -1146,6 +1158,7 @@ internal static class PackageSmoke
                             Match(typeof(IEnumerable<Plate>), new[] { typeof(Node), typeof(IEnumerable<Plate>) }, new[] { "node", "allPlates" }),
                         "IdentifyPhysicalMembers" => Match(typeof(PhysicalMemberIdentificationResult), new[] { typeof(IEnumerable<Beam>), typeof(double) }, new[] { "beams", "angularToleranceDegrees" }, 0.005),
                         "GroupPhysicalMembersByPlanAngle" => Match(typeof(IEnumerable<PhysicalMemberPlanAngleGroup>), new[] { typeof(IEnumerable<Member>), typeof(double) }, new[] { "members", "angularToleranceDegrees" }, 1e-3),
+                        "GeneratePolygonMesh" => Match(typeof(PolygonMeshResult), new[] { typeof(IReadOnlyList<Node>), typeof(int), typeof(int), typeof(double), typeof(double) }, new[] { "boundaryNodes", "startingNodeId", "startingPlateId", "minimumAngleDegrees", "maximumEdgeLength" }, 20d, 0d),
                         "IsZUp" => Match(typeof(bool), Type.EmptyTypes, Array.Empty<string>()),
                         "GetGlobalVerticalAxis" => Match(typeof(GlobalVerticalAxis), Type.EmptyTypes, Array.Empty<string>()),
                         "DefineParametricSurface" => Match(typeof(int), new[] { typeof(string), typeof(IEnumerable<Node>), typeof(SurfaceType), typeof(AutoGenerate) }, new[] { "surfaceName", "vertices", "type", "autoGenerate" }, new object[] { SurfaceType.None, AutoGenerate.No }) ||

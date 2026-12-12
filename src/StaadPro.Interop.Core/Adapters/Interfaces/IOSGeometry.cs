@@ -1120,6 +1120,39 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// </code></example>
         IEnumerable<PhysicalMemberPlanAngleGroup> GroupPhysicalMembersByPlanAngle(IEnumerable<Member> members, double angularToleranceDegrees = 1e-3);
 
+        /// <summary>Generates a triangular mesh for an ordered planar polygon in its own three-dimensional plane.</summary>
+        /// <param name="boundaryNodes">Ordered boundary of 3 to 512 nodes with unique positive IDs and distinct finite coordinates. Both windings are accepted. Omit a repeated closing node. Supply one simple, nonintersecting contour. Planarity tolerance is 1e-9 of the coordinate extent.</param>
+        /// <param name="startingNodeId">Positive first generated node ID, inclusive. The sequence must fit Int32 and avoid boundary IDs.</param>
+        /// <param name="startingPlateId">Positive first plate ID, inclusive. Subsequent plate IDs increase by one within Int32.</param>
+        /// <param name="minimumAngleDegrees">Requested minimum interior angle, strictly between 0 and 60 degrees. Defaults to 20.</param>
+        /// <param name="maximumEdgeLength">Finite maximum edge-length target in the supplied length units. Zero disables the length target.</param>
+        /// <returns>A managed mesh with the original boundary objects in order, generated nodes, triangular plates, measured minimum angle and a flag for meeting both quality targets. Plate incidence follows the input winding.</returns>
+        /// <remarks>
+        /// <para>The adapter triangulates the polygon in a normalized local plane, improves unconstrained edges,
+        /// and refines with at most 256 insertions. The result preserves original boundary objects and positions.
+        /// Refinement can split a boundary edge along its original segment. These split nodes appear in
+        /// <see cref="PolygonMeshResult.InteriorNodes"/> along with any strictly interior nodes.</para>
+        /// <para>Keep input IDs and coordinates stable during the call. Inspect <see cref="PolygonMeshResult.ReachedTargetQuality"/>
+        /// and <see cref="PolygonMeshResult.AchievedMinimumAngleDegrees"/> before using the result.
+        /// The operation calculates detached geometry. Verify available IDs before explicitly creating native entities.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The boundary is null.</exception>
+        /// <exception cref="ArgumentException">The boundary is invalid, too small or large, nonplanar, or cannot be triangulated at its coordinate precision. A generated node ID collides with a boundary ID.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A starting ID, angle, or edge-length target is outside its supported range.</exception>
+        /// <exception cref="OverflowException">A generated identifier would exceed Int32.MaxValue.</exception>
+        /// <exception cref="InvalidOperationException">The triangulation has an unresolved triangle or invalid topology at the supplied coordinate precision.</exception>
+        /// <example><code>
+        /// var outline = new[] {
+        ///     new StaadPro.Interop.Core.Entities.Node(1, 0, 0, 0),
+        ///     new StaadPro.Interop.Core.Entities.Node(2, 4, 0, 0),
+        ///     new StaadPro.Interop.Core.Entities.Node(3, 4, 0, 4),
+        ///     new StaadPro.Interop.Core.Entities.Node(4, 0, 0, 4)
+        /// };
+        /// var mesh = wrapper.Geometry.GeneratePolygonMesh(outline, startingNodeId: 100, startingPlateId: 200, maximumEdgeLength: 2.5);
+        /// Console.WriteLine(mesh.ReachedTargetQuality);
+        /// </code></example>
+        PolygonMeshResult GeneratePolygonMesh(IReadOnlyList<Node> boundaryNodes, int startingNodeId, int startingPlateId, double minimumAngleDegrees = 20.0, double maximumEdgeLength = 0.0);
+
         /// <summary>Determines whether global Z is upward in the active STAAD model.</summary>
         /// <returns>True for a Z-up model. False for a Y-up model.</returns>
         /// <remarks>

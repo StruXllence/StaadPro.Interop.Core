@@ -6,7 +6,7 @@ using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models.Root;
 namespace StaadPro.Interop.Core.Adapters.Interfaces
 {
-    /// <summary>Provides guarded load-case queries and prescribed support displacement assignments.</summary>
+    /// <summary>Provides guarded load-case activation, metadata and nodal load queries, and prescribed support displacement assignments.</summary>
     public interface IOSLoad : IOSBase
     {
         /// <summary>Gets the captured native Load object for advanced, apartment-aware interoperation.</summary>
@@ -35,6 +35,56 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         ///     axis: StaadPro.Interop.Core.Enums.GlobalAxis.X, displacement: -0.002);
         /// </code></example>
         void AddDisplacementToEnforcedSupport(int node, int primaryLoadCase, GlobalAxis axis, double displacement);
+
+        /// <summary>Activates an existing primary or reference load case in the current STAAD model.</summary>
+        /// <param name="lc">Load case with a positive ID and a primary or reference classification. The adapter uses the ID and case family.</param>
+        /// <returns>The current <see cref="IOSLoad"/> adapter for fluent calls.</returns>
+        /// <remarks>
+        /// Checks membership in the requested family, dispatches the matching native activation and verifies the
+        /// reported active number. Primary activation uses a Boolean acknowledgement. Reference activation must
+        /// return the requested ID. The family-specific call sets the family. The read-back confirms the number.
+        /// Use the owning COM thread and reacquire Load after refreshing the wrapper. Activation changes
+        /// shared session state, including when a later verification fails. Coordinate with other callers and the STAAD UI.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="lc"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The case ID is nonpositive.</exception>
+        /// <exception cref="NotSupportedException">The supplied case family is neither primary nor reference.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding, thread, case inventory, acknowledgement or active number cannot be qualified.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required method.</exception>
+        /// <example><code>
+        /// var lc = wrapper.Load.GetPrimaryLoadCaseFromId(7);
+        /// wrapper.Load.SetLoadCaseActive(lc);
+        /// </code></example>
+        IOSLoad SetLoadCaseActive(ILoadCase lc);
+
+        /// <summary>Reads the assigned global forces and moments for one node in an existing load case.</summary>
+        /// <param name="lc">Positive-ID primary or reference case from the current model. Every returned record retains this case object.</param>
+        /// <param name="nId">Positive analytical node number in the current model.</param>
+        /// <returns>An independent list with one <see cref="NodalLoad"/> for each native assignment in its reported order. A verified count of zero yields an empty list.</returns>
+        /// <remarks>
+        /// Activates the case and reads the bounded load count and six parallel Double arrays in Fx, Fy, Fz, Mx, My
+        /// and Mz order. Copies finite values, including their signs and repeated records, in the server's read-back units.
+        /// For solved support reactions use the Output adapter.
+        /// The wrapper checks the active number
+        /// before fetching components and rechecks both observations after the fetch. A recheck cannot detect all
+        /// external edits. Call on the owning COM thread and reacquire Load after refresh. The selected case stays
+        /// active after a successful switch, even if the remaining read fails.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="lc"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The case or node ID is nonpositive.</exception>
+        /// <exception cref="NotSupportedException">The supplied case family is neither primary nor reference.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding, thread, activation, native count or components cannot be qualified. The count must be between zero and 100,000.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required method.</exception>
+        /// <example><code>
+        /// var lc = wrapper.Load.GetPrimaryLoadCaseFromId(7);
+        /// foreach (var item in wrapper.Load.GetNodalLoads(lc, nId: 11))
+        ///     Console.WriteLine(item.Forces.Fy);
+        /// </code></example>
+        List<NodalLoad> GetNodalLoads(ILoadCase lc, int nId);
 
         /// <summary>Reads the title of one native load case without activating it.</summary>
         /// <param name="lcId">Positive native load-case ID; not a collection index.</param>

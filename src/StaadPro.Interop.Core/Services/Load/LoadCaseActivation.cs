@@ -1,0 +1,53 @@
+using System;
+using StaadPro.Interop.Core.Entities;
+using StaadPro.Interop.Core.Enums;
+using StaadPro.Interop.Core.Services.Interop;
+
+namespace StaadPro.Interop.Core.Services.Load
+{
+    internal static class LoadCaseActivation
+    {
+        internal static int Activate(object binding, ILoadCase lc)
+        {
+            ArgumentNullException.ThrowIfNull(lc);
+            int caseId = lc.Id;
+            LoadCaseType family = lc.CaseType;
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(caseId, nameof(lc));
+            if (family is not (LoadCaseType.PrimaryLoad or LoadCaseType.ReferenceLoad))
+                throw new NotSupportedException("Select a primary or reference load case.");
+
+            Activate(binding, caseId, family);
+            return caseId;
+        }
+
+        internal static void ActivatePrimary(object binding, int caseId) =>
+            Activate(binding, caseId, LoadCaseType.PrimaryLoad);
+
+        private static void Activate(object binding, int caseId, LoadCaseType family)
+        {
+            bool isPrimary = family == LoadCaseType.PrimaryLoad;
+            string name = isPrimary ? "primary" : "reference";
+            if (Array.IndexOf(LoadCaseMetadataReader.ReadIds(binding, family), caseId) < 0)
+                throw new InvalidOperationException($"OpenSTAAD has no {name} load case {caseId}.");
+
+            dynamic load = binding;
+            bool acknowledged;
+            if (isPrimary)
+            {
+                object status = load.SetLoadActive(caseId);
+                acknowledged = status is bool flag ? flag : NativeValues.ReadInt32(status, "SetLoadActive result") is 1 or -1;
+            }
+            else
+            {
+                object status = load.SetReferenceLoadActive(caseId);
+                acknowledged = NativeValues.ReadInt32(status, "SetReferenceLoadActive result") == caseId;
+            }
+
+            if (!acknowledged || ReadActiveCase(binding) != caseId)
+                throw new InvalidOperationException($"OpenSTAAD could not activate {name} load case {caseId}.");
+        }
+
+        internal static int ReadActiveCase(object binding) =>
+            NativeValues.ReadInt32((object)((dynamic)binding).GetActiveLoad(), "active case number");
+    }
+}

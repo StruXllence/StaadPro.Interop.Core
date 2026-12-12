@@ -9,5 +9,6 @@
     <Compile Include="../../eng/Fixtures/GeometryInventoryFixture.cs" Link="Fixtures/GeometryInventoryFixture.cs" />
     <Compile Include="../../eng/Fixtures/GeometryIncidenceFixture.cs" Link="Fixtures/GeometryIncidenceFixture.cs" />
     <Compile Include="../../eng/Fixtures/GeometrySelectedEntityFixture.cs" Link="Fixtures/GeometrySelectedEntityFixture.cs" />
+    <Compile Include="../../eng/Fixtures/NodalLoadFixture.cs" Link="Fixtures/NodalLoadFixture.cs" />
   </ItemGroup>
 </Project>

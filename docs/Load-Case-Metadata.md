@@ -70,6 +70,14 @@ Results are eager and independently owned. Re-enumeration makes no native calls,
 
 A successful response must provide exactly the reported number of positive, distinct, written Int32 IDs in one array dimension. Replacement buffers and nonzero lower bounds are supported. The method rechecks the count after validating the buffer and throws if it changed. Count rechecking cannot detect every external model edit. The returned HashSet owns independent storage and has unspecified iteration order. Envelope identifiers have their own namespace; this method does not retrieve classifications, case membership or factors. A valid empty inventory returns an empty set, while malformed outputs and native failures throw.
 
+## Activate a case and read nodal loads
+
+Call `SetLoadCaseActive(lc)` to explicitly activate a primary or reference case by positive ID. It checks the ID in the requested family, uses that family's activation method and confirms the active number. The method returns the current Load adapter. The requested case remains active after a successful switch. [Bentley OpenSTAAD reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/OpenSTAAD/General/t-stpst_OpenSTAAD_API_Documentation.html).
+
+Call `GetNodalLoads(lc, nId)` with the positive analytical node number. It activates the case as part of the call and reads assigned loads in native record order. Each `NodalLoad` retains the supplied case reference and owns six editable global force and moment components. Values preserve native signs and read-back units. For solved reactions use the Output adapter.
+
+The adapter checks the active number and assignment count around a positive fetch. A zero assignment count returns an empty list. The component fetch requires integral status zero and six complete finite Double arrays. The query keeps the activated case when a later read fails. Serialize access to the shared STAAD session on the owning COM thread.
+
 ## C# example
 
 ~~~csharp
@@ -100,13 +108,18 @@ var filtered = load.GetLoadCasesFromIds(new[] { 7, 3, 7 }, StaadPro.Interop.Core
 var listed = load.GetLoadCasesOfType(StaadPro.Interop.Core.Enums.LoadCaseType.ReferenceLoad);
 Console.WriteLine(System.Linq.Enumerable.Count(ranged) + System.Linq.Enumerable.Count(filtered) + listed.Count);
 foreach (int id in load.GetEnvelopeIds()) Console.WriteLine("Envelope " + id);
+
+var currentCase = load.GetPrimaryLoadCaseFromId(7);
+load.SetLoadCaseActive(currentCase);
+foreach (var assignment in load.GetNodalLoads(currentCase, nId: 11))
+    Console.WriteLine(assignment.Forces.Fy);
 ~~~
 
 ## Lifetime, failures and validation limits
 
 Each call runs on the constructing COM thread under one current Load lease spanning enumeration, input validation, inventory/membership checks, dispatch and output qualification. Disposed wrappers, stale adapters retained after refresh, manually constructed noncurrent adapters, other threads and reentrant Root/Load/Output/refresh/disposal calls are rejected before native work. Reacquire `wrapper.Load` after `RefreshComObjects()`.
 
-The guard cannot coordinate raw native access, other wrappers or the STAAD.Pro UI. Coordinate shared-session edits. Synchronous calls can block. Native errors retain their original exceptions/HRESULTs, with no retry or fallback instance. The methods do not analyze, activate, save, convert units, hydrate assignments or mutate STAAD.
+The guard cannot coordinate raw native access, other wrappers or the STAAD.Pro UI. Coordinate shared-session edits. Synchronous calls can block. Native errors retain their original exceptions/HRESULTs, with no retry or fallback instance. The metadata methods only observe the session. Case activation and nodal assignment reads change its active case.
 
 Offline tests and the installed-package consumer verify Boolean/count separation, malformed inventories, membership, ordered references versus deduplicated combinations, independent records, exact signatures/defaults, expanded matching XML and examples. The installed 2024/2025/2026 help declares matching combination count/number signatures, but this is not native runtime or engineering qualification. No live metadata retrieval or model mutation was performed for this increment.
 

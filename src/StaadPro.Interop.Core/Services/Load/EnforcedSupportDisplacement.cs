@@ -18,18 +18,13 @@ namespace StaadPro.Interop.Core.Services.Load
                 throw new InvalidOperationException("The Support binding is unavailable.");
 
             ValidateSupport(supportBinding, node, axis);
-            if (Array.IndexOf(LoadCaseMetadataReader.ReadIds(loadBinding, LoadCaseType.PrimaryLoad), primaryLoadCase) < 0)
-                throw new InvalidOperationException($"OpenSTAAD has no primary load case {primaryLoadCase}.");
+            LoadCaseActivation.ActivatePrimary(loadBinding, primaryLoadCase);
 
             dynamic load = loadBinding;
-            object activation = load.SetLoadActive(primaryLoadCase);
-            bool active = activation is bool flag ? flag : NativeValues.ReadInt32(activation, "SetLoadActive result") is 1 or -1;
-            if (!active || NativeValues.ReadInt32((object)load.GetActiveLoad(), "active case number") != primaryLoadCase)
-                throw new InvalidOperationException($"OpenSTAAD could not activate primary load case {primaryLoadCase}.");
 
             object reply = load.AddSupportDisplacement(new[] { node }, (int)axis + 1, displacement);
             int status = NativeValues.ReadInt32(reply, "AddSupportDisplacement status");
-            int currentCase = NativeValues.ReadInt32((object)load.GetActiveLoad(), "active case number");
+            int currentCase = LoadCaseActivation.ReadActiveCase(loadBinding);
             if (status != 0 || currentCase != primaryLoadCase)
                 throw new InvalidOperationException($"OpenSTAAD could not confirm the support displacement in primary load case {primaryLoadCase}. Inspect the active model before retrying.");
         }

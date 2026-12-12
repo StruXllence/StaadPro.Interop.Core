@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261212.5 - 12 December 2026
+
+`SetLoadCaseActive` activates a primary or reference case and verifies the active number. `GetNodalLoads` returns the six signed force and moment components for each assignment at a node in the supplied case. [Load activation and nodal assignments](Load-Case-Metadata.md#activate-a-case-and-read-nodal-loads).
+
 ## 1.0.0-preview.20261212.4 - 12 December 2026
 
 `GeneratePolygonMesh` triangulates a planar boundary into detached plates and reports the achieved mesh quality. `StaadInput.FormatMultilinearSpringPoint` formats one displacement and stiffness pair for a STAAD spring curve. [Polygon meshing](Geometry-Incidence.md#triangulate-a-planar-boundary) and [Multilinear spring points](Geometry-Incidence.md#format-a-multilinear-spring-point).

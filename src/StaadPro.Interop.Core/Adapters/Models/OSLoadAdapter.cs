@@ -9,7 +9,7 @@ using StaadPro.Interop.Core.Adapters.Interfaces;
 using StaadPro.Interop.Core.Models;
 namespace StaadPro.Interop.Core.Adapters.Models
 {
-    /// <summary>Provides guarded load-case metadata queries over the owning wrapper's captured Load binding.</summary>
+    /// <summary>Provides guarded load-case queries and prescribed support displacement assignments.</summary>
     public sealed class OSLoadAdapter : OSBaseAdapter, IOSLoad
     {
         /// <summary>Captures the native Load object from the supplied wrapper.</summary>
@@ -22,6 +22,36 @@ namespace StaadPro.Interop.Core.Adapters.Models
         }
         /// <summary>Gets the native object captured when this adapter was constructed.</summary>
         public dynamic ComObject { get; }
+
+        /// <summary>Adds a prescribed global translation at an enforced support in an existing primary load case.</summary>
+        /// <param name="node">Positive analytical node number with an Enforced or Enforced But support.</param>
+        /// <param name="primaryLoadCase">Positive number of an existing primary case to activate for the load item.</param>
+        /// <param name="axis">Global X, Y or Z translation that is enforced at the support.</param>
+        /// <param name="displacement">Finite signed translation in the current model's input length units. Zero is allowed.</param>
+        /// <remarks>
+        /// Use this method when the imposed support movement belongs to an existing primary load case.
+        /// Verifies the support type and the selected axis for Enforced But, then checks the primary load-case inventory.
+        /// Activates the requested case and checks its active number before and after adding the displacement.
+        /// The requested case remains active after an accepted activation. Call on the wrapper's owning COM thread and reacquire Load after refresh.
+        /// Save and analyze explicitly. An error after dispatch can leave a load item in the model. Inspect the active model before retrying.
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">An ID is nonpositive, the global axis is undefined, or the displacement is nonfinite.</exception>
+        /// <exception cref="InvalidOperationException">The binding, support, selected degree or primary case cannot be qualified, activation failed, or OpenSTAAD did not confirm the write and active case.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+        /// <example><code>
+        /// wrapper.Load.AddDisplacementToEnforcedSupport(node: 11, primaryLoadCase: 17,
+        ///     axis: StaadPro.Interop.Core.Enums.GlobalAxis.X, displacement: -0.002);
+        /// </code></example>
+        public void AddDisplacementToEnforcedSupport(int node, int primaryLoadCase, GlobalAxis axis, double displacement)
+        {
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                EnforcedSupportDisplacement.Add((object)wrapper.RawLoad, (object)wrapper.RawSupport, node, primaryLoadCase, axis, displacement);
+                return true;
+            });
+        }
 
         /// <summary>Reads the title of one native load case without activating it.</summary>
         /// <param name="lcId">Positive native load-case ID; not a collection index.</param>

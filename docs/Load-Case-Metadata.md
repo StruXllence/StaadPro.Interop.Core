@@ -111,3 +111,9 @@ The guard cannot coordinate raw native access, other wrappers or the STAAD.Pro U
 Offline tests and the installed-package consumer verify Boolean/count separation, malformed inventories, membership, ordered references versus deduplicated combinations, independent records, exact signatures/defaults, expanded matching XML and examples. The installed 2024/2025/2026 help declares matching combination count/number signatures, but this is not native runtime or engineering qualification. No live metadata retrieval or model mutation was performed for this increment.
 
 Envelope classification/membership and ordinary combination coefficients are covered by the [load definitions guide](Load-Definitions.md).
+
+## Prescribe an enforced support displacement
+
+Call `wrapper.Load.AddDisplacementToEnforcedSupport(11, 17, GlobalAxis.X, -0.002)` to add a prescribed global X translation at node 11 in existing primary case 17. Use the active model's input length units and a node with an Enforced or Enforced But support. For Enforced But, the chosen translation must be enforced.
+
+The adapter verifies the support and primary-case inventory and checks the active case before and after assignment. The target remains active after activation. Inspect the active model before retrying after a dispatch or verification failure. Save and analyze separately. [Bentley support displacement specification](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/STD_SUPPORT_DISPLACEMENT.html).

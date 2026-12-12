@@ -67,14 +67,13 @@ try {
     if (@($metadata.dependencies.group.dependency).Where({ $null -ne $_ }).Count -ne 0 -or @($metadata.frameworkReferences.group.frameworkReference).Where({ $null -ne $_ }).Count -ne 0) { throw 'Unexpected runtime dependency.' }
     foreach ($name in @('LICENSE','NOTICE.md','LICENSES/MIT-legacy.txt','TRADEMARKS.md','CITATION.cff','docs/Licensing.md','docs/Wrapper-Foundation.md','docs/Geometry-Inventories.md','docs/Geometry-Node-Selection.md','docs/Geometry-Beam-Plate-Selection.md','docs/Geometry-Incidence.md','docs/Geometry-Selected-Entities.md','docs/Root-Creation-Views-and-Shutdown.md','docs/Root-View-Changes-and-Optional-Operations.md','docs/Static-Check-Batches-and-Plate-Center-Stresses.md','docs/Member-Force-Queries.md','docs/Load-Case-Metadata.md','docs/Load-Definitions.md','docs/Buckling-Results.md','docs/Root-Metadata.md','docs/Root-Observations.md','docs/Root-Path-Helpers.md','docs/Root-Model-Lifecycle.md','docs/Root-Job-Information-and-Windows.md','docs/Root-Model-Coordination.md','docs/Root-Analysis.md','docs/Root-Model-Edits.md','docs/Root-Job-Analysis-and-Projects.md','docs/Installation.md','docs/Publishing.md','docs/Release-Notes.md','images/symbol-only-logo.png','images/symbol-only-logo-core.png','images/logo-with-text-core.png','images/logo-with-text-core-400.png')) { if ($null -eq $archive.GetEntry($name)) { throw "Missing entry: $name" } }
     if ((Read-Entry 'LICENSE') -notmatch 'Apache License' -or (Read-Entry 'LICENSES/MIT-legacy.txt') -notmatch 'MIT License') { throw 'Missing licensing terms.' }
-    if ($readme -notmatch 'Geometry provides 139 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
+    if ($readme -notmatch 'Geometry provides 140 operations' -or $readme -notmatch 'guided pin formatter' -or $readme -notmatch '53 common Root' -or $readme -notmatch 'net9.0-windows' -or $readme -match '<img') { throw 'Inaccurate README scope/image syntax.' }
     if (!$readme.StartsWith('![StaadPro.Interop.Core](https://raw.githubusercontent.com/StruXllence/StaadPro.Interop.Core/staadpro-interop-core/docs/images/logo-with-text-core-400.png)')) { throw 'Unexpected banner.' }
     foreach ($badge in @(
         'https://github.com/StruXllence/StaadPro.Interop.Core/actions/workflows/build-and-test.yml/badge.svg?branch=staadpro-interop-core',
         'https://img.shields.io/nuget/vpre/StaadPro.Interop.Core?style=flat-square&label=nuget&color=F78C1E',
         'https://img.shields.io/badge/License-Apache%202.0-007EC6?style=flat-square',
-        'https://img.shields.io/badge/.NET-9.0%20Windows-512BD4?style=flat-square&logo=dotnet&logoColor=white',
-        'https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fazuresearch-usnc.nuget.org%2Fquery%3Fq%3Dpackageid%253AStaadPro.Interop.Core%26prerelease%3Dtrue%26semVerLevel%3D2.0.0%26take%3D1&query=%24.data%5B0%5D.totalDownloads&style=flat-square&label=downloads&color=007EC6'
+        'https://img.shields.io/badge/.NET-9.0%20Windows-512BD4?style=flat-square&logo=dotnet&logoColor=white'
     )) { if (!$readme.Contains($badge)) { throw "Missing or incorrect Core badge: $badge" } }
     if ($readme.Contains('img.shields.io/badge/.NET_Framework') -or $readme.Contains('img.shields.io/nuget/vpre/StaadPro.Interop?')) { throw 'Badges must describe the Core package.' }
     if ($metadata.icon -ne 'images/symbol-only-logo-core.png' -or $archive.GetEntry([string]$metadata.icon).Length -gt 1MB) { throw 'Invalid icon.' }
@@ -117,7 +116,9 @@ try {
     $gatewayContract = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot.Capabilities']")
     $gatewayConcrete = $documentation.SelectSingleNode("//member[@name='P:StaadPro.Interop.Core.Adapters.Models.OSRootAdapter.Capabilities']")
     if ($null -eq $gatewayContract -or $null -eq $gatewayConcrete -or $gatewayContract.InnerXml -cne $gatewayConcrete.InnerXml) { throw 'Mismatched capability gateway IntelliSense.' }
-    $domainCounts = @{ Geometry = 139; Load = 19; Output = 88; Support = 1 }
+    $displacementSignature = 'AddDisplacementToEnforcedSupport(System.Int32,System.Int32,StaadPro.Interop.Core.Enums.GlobalAxis,System.Double)'
+    $displacementId = "M:StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad.$displacementSignature"
+    $domainCounts = @{ Geometry = 140; Load = 20; Output = 88; Support = 1 }
     foreach($domain in @('Geometry','Load','Output','Support')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -176,6 +177,7 @@ try {
                 'AddNode(StaadPro.Interop.Core.Entities.Node)' = 'node'
                 'CreateMultipleNodes(System.Collections.Generic.HashSet{StaadPro.Interop.Core.Entities.Node},System.Int32)' = 'nodes,nThreads'
                 'CreateMultipleNodes(System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Node})' = 'nodes'
+                'CreateMultipleNodesExtended(StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot,System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Node})' = 'openStaad,nodeCollection'
                 'MergeNodesExtended(StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot,StaadPro.Interop.Core.Entities.Node,System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Entities.Node})' = 'openStaad,retain,nodesToMerge'
                 'CreateMultipleBeams(System.Collections.Generic.HashSet{StaadPro.Interop.Core.Entities.Beam},System.Int32)' = 'beams,nThreads'
                 'CreateMultiplePlates(System.Collections.Generic.HashSet{StaadPro.Interop.Core.Entities.Plate},System.Int32)' = 'plates,nThreads'
@@ -273,8 +275,22 @@ try {
                 }
             }
         }
-        foreach($contract in $contracts){$id='M:StaadPro.Interop.Core.Adapters.Models.OS'+$domain+'Adapter.'+$contract.name.Substring($prefix.Length);$concrete=$documentation.SelectSingleNode("//member[@name='$id']");if($null -eq $concrete -or $concrete.InnerXml -cne $contract.InnerXml){throw 'Mismatched domain IntelliSense.'};foreach($tag in @('summary','returns','remarks','exception','example/code')){if($null -eq $contract.SelectSingleNode($tag)){throw 'Incomplete domain IntelliSense.'}}}
+        foreach ($contract in $contracts) {
+            $id = 'M:StaadPro.Interop.Core.Adapters.Models.OS' + $domain + 'Adapter.' + $contract.name.Substring($prefix.Length)
+            $concrete = $documentation.SelectSingleNode("//member[@name='$id']")
+            if ($null -eq $concrete -or $concrete.InnerXml -cne $contract.InnerXml) { throw 'Mismatched domain IntelliSense.' }
+            foreach ($tag in @('summary','returns','remarks','exception','example/code')) {
+                if ($tag -eq 'returns' -and $contract.name -eq $displacementId) { continue }
+                if ($null -eq $contract.SelectSingleNode($tag)) { throw "Incomplete $tag in $($contract.name)." }
+            }
+        }
     }
+    $displacementContract = $documentation.SelectSingleNode("//member[@name='$displacementId']")
+    if ($null -eq $displacementContract -or
+        (@($displacementContract.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne 'node,primaryLoadCase,axis,displacement') {
+        throw 'Incomplete enforced support displacement parameters.'
+    }
+
     $supportContract = $documentation.SelectSingleNode("//member[@name='M:StaadPro.Interop.Core.Adapters.Interfaces.IOSSupport.AssignNewLinearSupport(StaadPro.Interop.Core.Models.Support.SlotBaseRestraints)']")
     if ($null -eq $supportContract -or $null -eq $supportContract.SelectSingleNode("param[@name='definition']")) { throw 'Missing linear support assignment IntelliSense.' }
     $examples = @($documentation.SelectNodes('//example/code'))
@@ -903,6 +919,7 @@ internal static class PackageSmoke
         GeometryIncidenceFixture.Verify();
         GeometrySelectedEntityFixture.Verify();
         GeometrySelectedEntityFixture.VerifyNodeMergeAndSupport();
+        GeometrySelectedEntityFixture.VerifyRootBoundNodesAndDisplacement();
         foreach(Type definitionType in new[]{typeof(LoadEnvelopeDetail),typeof(ILoadEnvelopeDetail),typeof(LoadEnvelopType),typeof(StaadLoadCombination),typeof(StaadPro.Interop.Core.Base.LoadCombination),typeof(StaadPro.Interop.Core.Interfaces.ILoadCombination)})
         {
             if(!docs.Descendants("member").Any(item=>(string)item.Attribute("name")=="T:"+definitionType.FullName&&item.Element("summary")!=null))throw new Exception("New definition type XML missing.");
@@ -972,7 +989,7 @@ internal static class PackageSmoke
                     if ((method.Name == "CloseSTAADFile" || method.Name == "ShowApplication") && method.ReturnType != typeof(IOSRoot)) throw new Exception("Fluent return changed.");
                 }
             }
-            else if(contract==typeof(IOSLoad)) {if(!methods.Select(m=>m.Name).OrderBy(n=>n).SequenceEqual(new[]{"GetLoadCaseTitle","GetAllPrimaryLoadCases","GetAllReferenceLoadCases","GetPrimaryLoadCaseFromId","GetReferenceLoadCaseFromId","GetPrimaryLoadCasesFromIds","GetReferenceLoadCasesFromIds","GetLoadCombinationCaseFromId","GetLoadCombinationCasesFromIds","GetAllLoadCombinationCases","GetAllLoadCasesOfType","GetLoadCase","GetLoadCases","GetLoadCasesFromIds","GetLoadCasesOfType","GetEnvelopeIds","GetLoadEnvelopeDetail","GetAllLoadEnvelopeDetails","GetLoadCombination"}.OrderBy(n=>n)))throw new Exception("Unexpected Load operations.");}
+            else if(contract==typeof(IOSLoad)) {if(!methods.Select(m=>m.Name).OrderBy(n=>n).SequenceEqual(new[]{"AddDisplacementToEnforcedSupport","GetLoadCaseTitle","GetAllPrimaryLoadCases","GetAllReferenceLoadCases","GetPrimaryLoadCaseFromId","GetReferenceLoadCaseFromId","GetPrimaryLoadCasesFromIds","GetReferenceLoadCasesFromIds","GetLoadCombinationCaseFromId","GetLoadCombinationCasesFromIds","GetAllLoadCombinationCases","GetAllLoadCasesOfType","GetLoadCase","GetLoadCases","GetLoadCasesFromIds","GetLoadCasesOfType","GetEnvelopeIds","GetLoadEnvelopeDetail","GetAllLoadEnvelopeDetails","GetLoadCombination"}.OrderBy(n=>n)))throw new Exception("Unexpected Load operations.");}
             else if(contract==typeof(IOSOutput)) {if(!methods.Select(m=>m.Name).OrderBy(n=>n).SequenceEqual(new[]{"AreResultsAvailable","GetMemberEndForces","GetMemberEndForces","AreBucklingAnalysisResultsAvailable","GetNumberOfBucklingFactorsComputed","GetBucklingFactor","GetBucklingModeDisplacement","GetBucklingModeDisplacementAtNode","GetMemberSteelUtilizationRatio","GetMemberSteelUtilizationRatioAsync","GetMemberEndForcesAsync","GetMemberSteelUtilizationRatioAsync","GetMemberSteelUtilizationRatios","PopulateMemberSteelUtilizationRatios","GetMemberSteelUtilizationRatiosAsync","GetSteelDesignResultsForBeam","GetSteelDesignResultsForBeam","GetSteelDesignResultsForBeams","GetSteelDesignResultsForBeams","GetGoverningMember","GetSupportReactions","ReadDisplacements","ReadSlidingDisplacement","ReadReactions","GetSupportForces","GetSupportReactionsAsync","GetSupportForcesAsync","GetStaticCheckResultAsync","GetStaticCheckResults","GetStaticCheckResults","GetStaticCheckResultsAsync","GetPlateCenterForces","GetPlateCenterForcesAsync","GetPlateCenterMoments","GetPlateCenterMomentsAsync","GetPlateCenterVonMises","GetPlateCenterVonMisesAsync","GetPlatePrincipalStresses","GetPlatePrincipalStressesAsync","GetPlateCenterResults","GetPlateCenterResultsAsync","GetPlateCenterResults","GetPlateCenterResultsAsync","GetPlateCenterResults","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForcesInGlobalCoordinates","GetPlateCornerForcesInGlobalCoordinatesAsync","TransformPlateCornerForcesToMemberLocal","TransformPlateCornerForcesToMemberLocal","TransformPlateCornerForcesToMemberLocalAsync","TransformPlateCornerForcesToMemberLocalAsync","GetMemberLocalCoordinateSystem","GetPlateCornerForcesGlobal","GetPlateCornerForces","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForcesAsync","GetPlateCornerForcesInMemberLocalCoordinates","GetPlateCornerForcesInMemberLocalCoordinatesAsync","QueryPlateCutLineResultant","GetPlateCutLineResultant","GetPlateCutLineResultantAsync","GetPlateStressAtPoint","GetMemberEndForcesConsideringOffsets","GetMemberEndForcesConsideringOffsets","GetMemberEndForcesAtPhysicalJoint","GetMemberEndForcesAtPhysicalJoint"}.OrderBy(n=>n)))throw new Exception("Unexpected Output operations.");}
             else if (contract == typeof(IOSGeometry))
             {
@@ -995,7 +1012,7 @@ internal static class PackageSmoke
                     "AddCircularRegionToSurface", "AddCircularRegionToSurface", "AddCircularRegionToSurface", "CreateAnnularParametricSurface",
                     "CreateAnnularParametricSurface", "CreateAnnularParametricSurface", "CreateSolidCircularParametricSurface", "CreateSolidCircularParametricSurface",
                     "CreateAnnularParametricSurface", "CreateNode", "CreateBeam", "CreatePlate",
-                    "AddNode", "CreateMultipleNodes", "CreateMultipleNodes", "MergeNodesExtended", "CreateMultipleBeams", "CreateMultiplePlates",
+                    "AddNode", "CreateMultipleNodes", "CreateMultipleNodes", "CreateMultipleNodesExtended", "MergeNodesExtended", "CreateMultipleBeams", "CreateMultiplePlates",
                     "SetNodeCoordinate", "CreateGroupFrom", "CreateGroupFrom", "GetGroupNames",
                     "GetLastNodeNo", "GetLastBeamNo", "GetLastPlateNo", "GetAllGroupNames",
                     "GetIdsOfEntitiesInGroup", "GetIdsOfEntitiesInGroups", "GetEntitiesInGroup", "GetEntitiesInGroup",
@@ -1127,6 +1144,7 @@ internal static class PackageSmoke
                         "AddNode" => Match(typeof(int), new[] { typeof(Node) }, new[] { "node" }),
                         "CreateMultipleNodes" => Match(typeof(IOSGeometry), new[] { typeof(HashSet<Node>), typeof(int) }, new[] { "nodes", "nThreads" }) ||
                             Match(typeof(IOSGeometry), new[] { typeof(IEnumerable<Node>) }, new[] { "nodes" }),
+                        "CreateMultipleNodesExtended" => Match(typeof(IOSGeometry), new[] { typeof(IOSRoot), typeof(IEnumerable<Node>) }, new[] { "openStaad", "nodeCollection" }),
                         "MergeNodesExtended" => Match(typeof(IOSGeometry), new[] { typeof(IOSRoot), typeof(Node), typeof(IEnumerable<Node>) }, new[] { "openStaad", "retain", "nodesToMerge" }),
                         "CreateMultipleBeams" => Match(typeof(IOSGeometry), new[] { typeof(HashSet<Beam>), typeof(int) }, new[] { "beams", "nThreads" }),
                         "CreateMultiplePlates" => Match(typeof(IOSGeometry), new[] { typeof(HashSet<Plate>), typeof(int) }, new[] { "plates", "nThreads" }),

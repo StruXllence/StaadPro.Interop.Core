@@ -522,14 +522,15 @@ public sealed class GeometrySelectedEntityNative
 
 public sealed class GeometrySelectedEntityRoot
 {
-    public GeometrySelectedEntityRoot(GeometrySelectedEntityNative geometry, LinearSupportNative support = null)
+    public GeometrySelectedEntityRoot(GeometrySelectedEntityNative geometry, object support = null)
     {
         Geometry = geometry;
         Support = support;
     }
 
     public GeometrySelectedEntityNative Geometry { get; }
-    public LinearSupportNative Support { get; }
+    public object Support { get; }
+    public object Load { get; init; }
     public object GetApplicationVersion(ref object major, ref object update, ref object revision, ref object build)
     { major = 26; update = 0; revision = 1; build = 491; return "26.0.1.491"; }
     public int GetBaseUnit() => 2;
@@ -585,8 +586,80 @@ public sealed class LinearSupportNative
     }
 }
 
+public sealed class PrescribedDisplacementNative
+{
+    public List<string> Calls { get; } = new();
+    public int[] PrimaryIds { get; set; } = [17];
+    public int SupportType { get; set; } = 5;
+    public int[] Degrees { get; set; } = [0, 1, 0, 0, 0, 0];
+    public object ActivationResult { get; set; } = true;
+    public object AddResult { get; set; } = 0;
+    public int? ActiveOverride { get; set; }
+    public bool SwitchAfterWrite { get; set; }
+    public int ActiveCase { get; private set; }
+    public int[] Nodes { get; private set; }
+    public int Direction { get; private set; }
+    public double Displacement { get; private set; }
+
+    public int GetSupportType(int node)
+    {
+        Calls.Add(nameof(GetSupportType));
+        return SupportType;
+    }
+
+    public int GetSupportInformation(int node, ref object states, ref object springs)
+    {
+        Calls.Add(nameof(GetSupportInformation));
+        states = (int[])Degrees.Clone();
+        springs = new double[6];
+        return SupportType;
+    }
+
+    public int GetPrimaryLoadCaseCount() => PrimaryIds.Length;
+    public bool GetPrimaryLoadCaseNumbers(ref object ids)
+    {
+        ids = (int[])PrimaryIds.Clone();
+        return true;
+    }
+
+    public object SetLoadActive(int id)
+    {
+        Calls.Add(nameof(SetLoadActive));
+        ActiveCase = ActiveOverride ?? id;
+        return ActivationResult;
+    }
+    public int GetActiveLoad() => ActiveCase;
+
+    public object AddSupportDisplacement(int[] nodes, int direction, double displacement)
+    {
+        Calls.Add(nameof(AddSupportDisplacement));
+        Nodes = (int[])nodes.Clone();
+        Direction = direction;
+        Displacement = displacement;
+        if (SwitchAfterWrite)
+            ActiveCase++;
+        return AddResult;
+    }
+}
+
 internal static class GeometrySelectedEntityFixture
 {
+
+    internal static void VerifyRootBoundNodesAndDisplacement()
+    {
+        var geometry = new GeometrySelectedEntityNative();
+        var native = new PrescribedDisplacementNative();
+        using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(geometry, native) { Load = native });
+        var node = new Node(100, 0, 0, 0);
+        if (!ReferenceEquals(wrapper.Geometry.CreateMultipleNodesExtended(wrapper.Root, new[] { node }), wrapper.Geometry) ||
+            !geometry.ModelNodeIds.Contains(100))
+            throw new InvalidOperationException("Installed Root-bound node creation changed.");
+
+        wrapper.Load.AddDisplacementToEnforcedSupport(11, 17, StaadPro.Interop.Core.Enums.GlobalAxis.X, -0.002);
+        if (native.ActiveCase != 17 || !native.Nodes.SequenceEqual(new[] { 11 }) ||
+            native.Direction != 1 || native.Displacement != -0.002)
+            throw new InvalidOperationException("Installed enforced support displacement changed.");
+    }
 
     internal static void VerifyNodeMergeAndSupport()
     {

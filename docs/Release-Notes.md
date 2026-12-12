@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261212 - 12 December 2026
+
+`CreateMultipleNodesExtended` validates the supplied Root and creates an ordered batch of analytical nodes. `AddDisplacementToEnforcedSupport` adds a signed global translation to an existing primary case after qualifying the support and load-case activation. [Batch node creation](Geometry-Incidence.md#create-analytical-entities-in-batches) and [Prescribed support displacement](Load-Case-Metadata.md#prescribe-an-enforced-support-displacement).
+
 ## 1.0.0-preview.20261211.2 - 11 December 2026
 
 `MergeNodesExtended` merges existing nodes into a retained ID and verifies the resulting node inventory. `AssignNewLinearSupport` creates a six-degree linear support for an unsupported node and reads back its assigned definition reference. [Geometry and support example](Geometry-Incidence.md#merge-existing-nodes-and-assign-a-linear-support).

@@ -149,7 +149,7 @@ namespace StaadPro.Interop.Core.Services.Load
             return ids;
         }
 
-        private static int[] ReadIds(object load, LoadCaseType family)
+        internal static int[] ReadIds(object load, LoadCaseType family)
         {
             int count = Count(load, family);
             if (count == 0) return [];

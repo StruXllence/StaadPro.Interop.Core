@@ -28,6 +28,54 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public object GetLoadType(int id){Step("pType:"+id);return TypeCode;}
             public object GetReferenceLoadType(int id){Step("rType:"+id);return TypeCode;}
         }
+        [TestCase(GlobalAxis.X, 1)]
+        [TestCase(GlobalAxis.Y, 2)]
+        [TestCase(GlobalAxis.Z, 3)]
+        public void PrescribedDisplacementUsesNativeAxisAndPreservesSignedModelUnits(GlobalAxis axis, int nativeDirection)
+        {
+            var native = new PrescribedDisplacementNative { Degrees = new int[6], ActivationResult = -1 };
+            using var wrapper = WrapDisplacement(native);
+            wrapper.Load.AddDisplacementToEnforcedSupport(11, 17, axis, -2.5);
+
+            Assert.That(native.Nodes, Is.EqualTo(new[] { 11 }));
+            Assert.That(native.Direction, Is.EqualTo(nativeDirection));
+            Assert.That(native.Displacement, Is.EqualTo(-2.5));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportType", "GetSupportInformation", "SetLoadActive", "AddSupportDisplacement" }));
+            Assert.That(native.ActiveCase, Is.EqualTo(17));
+        }
+
+        [Test]
+        public void PrescribedDisplacementRejectsUnqualifiedSupportsCasesAndActivation()
+        {
+            var native = new PrescribedDisplacementNative();
+            using var wrapper = WrapDisplacement(native);
+            var load = wrapper.Load;
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.AddDisplacementToEnforcedSupport(11, 17, GlobalAxis.X, double.NaN));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => load.AddDisplacementToEnforcedSupport(11, 17, GlobalAxis.Y, 0));
+            Assert.Throws<InvalidOperationException>(() => load.AddDisplacementToEnforcedSupport(11, 99, GlobalAxis.X, 0));
+            Assert.That(native.Calls, Has.No.Member("SetLoadActive"));
+
+            native.ActiveOverride = 21;
+            Assert.Throws<InvalidOperationException>(() => load.AddDisplacementToEnforcedSupport(11, 17, GlobalAxis.X, 0));
+            Assert.That(native.Calls, Has.No.Member("AddSupportDisplacement"));
+        }
+
+        [Test]
+        public void PrescribedDisplacementSeparatesNumericAcknowledgementAndActiveCaseReadBack()
+        {
+            var native = new PrescribedDisplacementNative { SupportType = 4, AddResult = false };
+            using var wrapper = WrapDisplacement(native);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.AddDisplacementToEnforcedSupport(11, 17, GlobalAxis.X, 0));
+            native.AddResult = 0;
+            native.SwitchAfterWrite = true;
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.AddDisplacementToEnforcedSupport(11, 17, GlobalAxis.X, 0));
+            Assert.That(native.Calls.Count(call => call == "AddSupportDisplacement"), Is.EqualTo(2));
+        }
+
+        private static OpenStaadWrapper WrapDisplacement(PrescribedDisplacementNative native) =>
+            new(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative(), native) { Load = native });
+
         private static OpenStaadWrapper Wrap(Native native)=>new(new Root{Load=native});
         private static readonly string[] Ops=["allPrimary","allReference","primary","reference","list"];
         private static Action Capture(OpenStaadWrapper w,string op)

@@ -1780,6 +1780,29 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// </code></example>
         IOSGeometry CreateMultipleNodes(IEnumerable<Node> nodes);
 
+        /// <summary>Creates analytical nodes through the explicit Root binding of this wrapper.</summary>
+        /// <param name="openStaad">The current Root adapter from the wrapper that owns this Geometry adapter.</param>
+        /// <param name="nodeCollection">An ordered sequence of up to 1,000,000 nodes. Each needs a distinct positive ID and finite X, Y and Z coordinates in model length units.</param>
+        /// <returns>The current Geometry adapter after OpenSTAAD reports all requested IDs. An empty sequence completes without native calls.</returns>
+        /// <remarks>
+        /// Call on the owning COM thread. Capture the sequence once after validating the Root and Geometry bindings,
+        /// then check that the IDs are available and submit a single batch. Prepare the nodes before calling when coordinates
+        /// require native queries. The current node inventory is read again after dispatch. If a dispatch or read-back fails,
+        /// inspect the active model for partial changes before retrying. Save changes explicitly.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">An argument or item in the sequence is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A node ID is nonpositive or a coordinate is nonfinite.</exception>
+        /// <exception cref="ArgumentException">The Root binding is foreign or replaced, a node ID is repeated, or the sequence is too large.</exception>
+        /// <exception cref="InvalidOperationException">The Geometry binding is invalid, a node ID is occupied, or the resulting inventory cannot be verified.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+        /// <example><code>
+        /// var nodes = new[] { new StaadPro.Interop.Core.Entities.Node(100, 0, 0, 0), new StaadPro.Interop.Core.Entities.Node(101, 2, 0, 0) };
+        /// wrapper.Geometry.CreateMultipleNodesExtended(wrapper.Root, nodes);
+        /// </code></example>
+        IOSGeometry CreateMultipleNodesExtended(IOSRoot openStaad, IEnumerable<Node> nodeCollection);
+
         /// <summary>Merges existing analytical nodes into one retained node.</summary>
         /// <param name="openStaad">The current Root adapter from the wrapper that owns this Geometry adapter.</param>
         /// <param name="retain">The existing node whose positive ID remains in the model. Its coordinates are not used as inputs.</param>

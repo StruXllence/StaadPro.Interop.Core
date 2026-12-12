@@ -15,6 +15,44 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     {
 
         [Test]
+        public void RootBoundBatchCapturesOnceInOrderAndVerifiesTheCreatedIds()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            int captures = 0;
+            IEnumerable<Node> Nodes()
+            {
+                captures++;
+                yield return new Node(107, 3, 2, 1);
+                yield return new Node(103, 1, 2, 3);
+            }
+
+            Assert.That(wrapper.Geometry.CreateMultipleNodesExtended(wrapper.Root, Nodes()), Is.SameAs(wrapper.Geometry));
+            Assert.That(captures, Is.EqualTo(1));
+            Assert.That(native.CreatedIds, Is.EqualTo(new[] { 107, 103 }));
+            Assert.That(native.CreatedCoordinates[0, 0], Is.EqualTo(3d));
+            Assert.That(native.ModelNodeIds, Has.Member(107).And.Member(103));
+        }
+
+        [Test]
+        public void RootBoundBatchRejectsForeignRootBeforeCaptureAndRequiresNativeReadBack()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            using var foreign = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative()));
+            var empty = Array.Empty<Node>();
+            var nodes = new[] { new Node(50, 0, 0, 0) };
+            var unneeded = nodes.Select<Node, Node>(_ => throw new AssertionException("Foreign Root must be rejected before enumeration."));
+
+            Assert.Throws<ArgumentException>(() => wrapper.Geometry.CreateMultipleNodesExtended(foreign.Root, unneeded));
+            Assert.That(wrapper.Geometry.CreateMultipleNodesExtended(wrapper.Root, empty), Is.SameAs(wrapper.Geometry));
+            Assert.That(native.Calls, Is.Empty);
+            native.RejectGeneratedNodes = true;
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.CreateMultipleNodesExtended(wrapper.Root, nodes));
+            Assert.That(native.Calls.Count(call => call == "CreateMultipleNodes"), Is.EqualTo(1));
+        }
+
+        [Test]
         public void MergesByIdWithOneDispatchAndVerifiesTheResultingInventory()
         {
             var native = new GeometrySelectedEntityNative();

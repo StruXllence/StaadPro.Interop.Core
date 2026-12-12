@@ -122,6 +122,8 @@ Use `AddNode` to let OpenSTAAD choose the node number from finite global coordin
 
 `CreateMultipleNodes`, `CreateMultipleBeams` and `CreateMultiplePlates` each take a set with caller-assigned IDs. Validate coordinates or incidence for the complete batch, then submit it on the owning COM thread. The `nThreads` argument accepts 1 through 512 for source compatibility. Each nonempty batch dispatches once and verifies IDs afterward. The beam and plate methods also verify ordered incidence. A failed native operation or read-back can leave a partial change. Inspect the model before retrying, and save explicitly.
 
+`CreateMultipleNodesExtended(wrapper.Root, nodes)` uses the same batch checks and explicitly validates the current Root adapter. Supply nodes whose IDs are available in the model. Prepare the sequence before the call if it reads geometry through OpenSTAAD.
+
 ## Edit node coordinates and groups
 
 `SetNodeCoordinate` takes a positive existing node ID and three finite global coordinates in the model's input length units. It verifies the coordinates after the edit. Save explicitly when you want to keep the change.

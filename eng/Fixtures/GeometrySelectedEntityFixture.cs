@@ -531,8 +531,10 @@ public sealed class GeometrySelectedEntityRoot
     public GeometrySelectedEntityNative Geometry { get; }
     public object Support { get; }
     public object Load { get; init; }
+    public int Major { get; init; } = 26;
+    public int Revision { get; init; } = 1;
     public object GetApplicationVersion(ref object major, ref object update, ref object revision, ref object build)
-    { major = 26; update = 0; revision = 1; build = 491; return "26.0.1.491"; }
+    { major = Major; update = 0; revision = Revision; build = 491; return $"{Major}.0.{Revision}.491"; }
     public int GetBaseUnit() => 2;
     public int GetInputUnitForForce(ref object text) { text = "kN"; return 5; }
     public int GetInputUnitForLength(ref object text) { text = "m"; return 4; }
@@ -642,8 +644,56 @@ public sealed class PrescribedDisplacementNative
     }
 }
 
+public class LinearSpringDefinitionNative
+{
+    public List<string> Calls { get; } = new();
+    public int Type { get; set; } = 3;
+    public int[] States { get; set; } = [-1, -1, -1, 0, 0, 0];
+    public double[] Stiffnesses { get; set; } = [25, 40, 55, 0, 0, 0];
+
+    public int GetSupportInformation(int node, ref object states, ref object stiffnesses)
+    {
+        Calls.Add(nameof(GetSupportInformation));
+        states = (int[])States.Clone();
+        stiffnesses = (double[])Stiffnesses.Clone();
+        return Type;
+    }
+}
+
+public sealed class OneWaySpringNative : LinearSpringDefinitionNative
+{
+    public object Reply { get; set; } = 0;
+    public int Mode { get; private set; }
+    public int[] Nodes { get; private set; }
+    public int[] Axes { get; private set; }
+
+    public object SetSupportSpringBehavior(int mode, int[] nodes, int[] axes)
+    {
+        Calls.Add(nameof(SetSupportSpringBehavior));
+        Mode = mode;
+        Nodes = (int[])nodes.Clone();
+        Axes = (int[])axes.Clone();
+        return Reply;
+    }
+}
+
 internal static class GeometrySelectedEntityFixture
 {
+
+    internal static void VerifyRootBoundBeamsAndOneWaySpring()
+    {
+        var geometry = new GeometrySelectedEntityNative();
+        var support = new OneWaySpringNative();
+        using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(geometry, support));
+        var beam = new Beam(102, new Node { Id = 11 }, new Node { Id = 12 });
+        if (!ReferenceEquals(wrapper.Geometry.CreateMultipleBeamsExtended(wrapper.Root, new[] { beam }), wrapper.Geometry) ||
+            !geometry.ModelBeamIds.Contains(102) || !geometry.BeamIncidence[102].SequenceEqual(new object[] { 11, 12 }))
+            throw new InvalidOperationException("Installed Root-bound beam creation changed.");
+
+        wrapper.Support.SetOneWaySpring2026(11, StaadPro.Interop.Core.Enums.GlobalAxis.X, compressionOnly: true);
+        if (support.Mode != 0 || !support.Nodes.SequenceEqual(new[] { 11 }) || !support.Axes.SequenceEqual(new[] { 1, 0, 0 }))
+            throw new InvalidOperationException("Installed one-way spring assignment changed.");
+    }
 
     internal static void VerifyRootBoundNodesAndDisplacement()
     {

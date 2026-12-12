@@ -11,13 +11,13 @@
     <PackageId>StaadPro.Interop.Core</PackageId>
     <Title>StaadPro.Interop.Core - OpenSTAAD C# API for STAAD.Pro (.NET 9)</Title>
     <Version>1.0.0</Version>
-    <ReleaseDocumentationVersion>1.0.0-preview.20261212</ReleaseDocumentationVersion>
+    <ReleaseDocumentationVersion>1.0.0-preview.20261212.1</ReleaseDocumentationVersion>
     <PackageVersion>$(ReleaseDocumentationVersion)</PackageVersion>
     <Authors>Srinivasa Rao Masanam</Authors>
     <Company>StruXllence</Company>
     <Copyright>Copyright (c) 2026 StruXllence</Copyright>
     <Description>C# OpenSTAAD wrapper for Bentley STAAD.Pro automation on Windows. Attach to a model, edit analytical geometry, read load cases, and query analysis results with typed APIs and XML IntelliSense. Ships a net9.0-windows library and is verified with .NET 10 Windows consumers.</Description>
-    <PackageReleaseNotes>Added Root-bound analytical node batches and prescribed displacement assignments at enforced supports.</PackageReleaseNotes>
+    <PackageReleaseNotes>Added Root-bound analytical beam batches and guarded one-way behavior for existing translational support springs.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageTags>staad;staadpro;staad-pro;openstaad;openstaad-api;bentley;csharp;dotnet;dotnet-core;dotnet9;windows;com-interop;structural-engineering;structural-analysis;engineering-automation;session-management;model-metadata;intellisense;struxllence</PackageTags>
     <RepositoryType>git</RepositoryType>

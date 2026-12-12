@@ -13,6 +13,60 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     [TestFixture, Apartment(ApartmentState.STA)]
     public sealed class ParametricSurfaceAndGuidedSupportTests
     {
+        [TestCase(GlobalAxis.X, true, 0)]
+        [TestCase(GlobalAxis.Y, false, 1)]
+        [TestCase(GlobalAxis.Z, true, 0)]
+        public void SetsOneWaySpringWithOneAxisFlagAndTheRequestedNativeMode(GlobalAxis axis, bool compressionOnly, int mode)
+        {
+            var native = new OneWaySpringNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative(), native));
+            wrapper.Support.SetOneWaySpring2026(11, axis, compressionOnly);
+
+            var flags = new int[3];
+            flags[(int)axis] = 1;
+            Assert.That(native.Nodes, Is.EqualTo(new[] { 11 }));
+            Assert.That(native.Axes, Is.EqualTo(flags));
+            Assert.That(native.Mode, Is.EqualTo(mode));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportInformation", "SetSupportSpringBehavior" }));
+        }
+
+        [TestCase(25, 1)]
+        [TestCase(26, 0)]
+        public void RejectsOlderServersBeforeNativeSpringCalls(int major, int revision)
+        {
+            var native = new OneWaySpringNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative(), native)
+                { Major = major, Revision = revision });
+            Assert.Throws<NotSupportedException>(() => wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.X, true));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void ReportsUnavailableSpringSetterOnARecognizedVersion()
+        {
+            var native = new LinearSpringDefinitionNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative(), native));
+            Assert.Throws<NotSupportedException>(() => wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.X, true));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "GetSupportInformation" }));
+        }
+
+        [Test]
+        public void RequiresAQualifiedSpringAndAValidNativeAcknowledgement()
+        {
+            var native = new OneWaySpringNative { Type = 2 };
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative(), native));
+            var support = wrapper.Support;
+            Assert.Throws<ArgumentOutOfRangeException>(() => support.SetOneWaySpring2026(0, GlobalAxis.X, true));
+            Assert.Throws<ArgumentOutOfRangeException>(() => support.SetOneWaySpring2026(11, (GlobalAxis)3, true));
+            Assert.Throws<InvalidOperationException>(() => support.SetOneWaySpring2026(11, GlobalAxis.Z, true));
+            native.Type = 3;
+            native.Stiffnesses[2] = double.NaN;
+            Assert.Throws<InvalidOperationException>(() => support.SetOneWaySpring2026(11, GlobalAxis.Z, true));
+            Assert.That(native.Calls, Has.No.Member("SetSupportSpringBehavior"));
+            native.Reply = false;
+            Assert.Throws<InvalidOperationException>(() => support.SetOneWaySpring2026(11, GlobalAxis.X, false));
+        }
+
         [Test]
         public void AssignsALinearSupportAndConfirmsItsDefinitionReference()
         {

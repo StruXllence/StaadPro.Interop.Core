@@ -2324,17 +2324,45 @@ namespace StaadPro.Interop.Core.Adapters.Models
         public IOSGeometry CreateMultipleBeams(HashSet<Beam> beams, int nThreads)
         {
             ValidateBatchInput(beams, nThreads, nameof(beams));
-            int[] ids = new int[beams.Count];
-            var incidence = new int[ids.Length, 2];
-            var requested = new HashSet<int>();
-            int row = 0;
-            foreach (Beam beam in beams)
-            {
-                ids[row] = CaptureBatchId(beam, requested, nameof(beams));
-                (incidence[row, 0], incidence[row, 1]) = CaptureBeamIncidence(beam, nameof(beams));
-                row++;
-            }
+            var (ids, incidence) = CaptureBeamBatch(beams, nameof(beams));
             return CreateElementBatch(ids, incidence, GeometryReader.Entity.Beams);
+        }
+
+        /// <summary>Creates analytical beams through an explicit Root binding and verifies their ordered endpoints.</summary>
+        /// <param name="openStaad">The current Root adapter from the wrapper that owns this Geometry adapter.</param>
+        /// <param name="beamCollection">An ordered sequence of up to 1,000,000 beams. Each beam needs a distinct positive ID and two distinct existing endpoint IDs.</param>
+        /// <returns>The current Geometry adapter after the created IDs and ordered incidence are verified. An empty sequence completes without native calls.</returns>
+        /// <remarks>
+        /// Call on the wrapper's owning COM thread. Validates the Root and Geometry bindings before enumerating
+        /// the supplied beams once. Prepare detached beam objects first if their incidence requires native queries.
+        /// Checks endpoint availability and number collisions with beams, plates and solids before submitting
+        /// a native batch with two integer incidence columns. Inspect the model if dispatch or read-back fails,
+        /// since a partial edit can remain. Save changes explicitly.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">An argument or a beam in the sequence is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A beam ID is nonpositive.</exception>
+        /// <exception cref="ArgumentException">The Root binding is foreign or replaced, the batch is too large, or beam IDs or incidence are invalid.</exception>
+        /// <exception cref="InvalidOperationException">The Geometry binding is invalid, an ID is occupied, an endpoint is missing, or read-back failed.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+        /// <example><code>
+        /// var start = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+        /// var end = new StaadPro.Interop.Core.Entities.Node { Id = 12 };
+        /// var beams = new[] { new StaadPro.Interop.Core.Entities.Beam(102, start, end) };
+        /// wrapper.Geometry.CreateMultipleBeamsExtended(wrapper.Root, beams);
+        /// </code></example>
+        public IOSGeometry CreateMultipleBeamsExtended(IOSRoot openStaad, IEnumerable<Beam> beamCollection)
+        {
+            ArgumentNullException.ThrowIfNull(openStaad);
+            return Wrapper.UseGeometryBinding<IOSGeometry>(this, wrapper =>
+            {
+                if (!ReferenceEquals(openStaad, wrapper.Root))
+                    throw new ArgumentException("Use the current Root adapter from this Geometry adapter's wrapper.", nameof(openStaad));
+
+                var (ids, incidence) = CaptureBeamBatch(beamCollection, nameof(beamCollection));
+                return SubmitElementBatch((object)wrapper.RawGeometry, ids, incidence, GeometryReader.Entity.Beams);
+            });
         }
 
         /// <summary>Creates a batch of triangular or quadrilateral analytical plates between existing nodes.</summary>
@@ -3653,35 +3681,59 @@ namespace StaadPro.Interop.Core.Adapters.Models
 
         private IOSGeometry CreateElementBatch(int[] ids, int[,] incidence, GeometryReader.Entity family) =>
             Wrapper.UseGeometryBinding<IOSGeometry>(this, wrapper =>
-            {
-                if (ids.Length == 0)
-                    return this;
+                SubmitElementBatch((object)wrapper.RawGeometry, ids, incidence, family));
 
-                object geometry = wrapper.RawGeometry;
-                ValidateElementCreation(geometry, ids, incidence.Cast<int>(), family);
-                var nativeIds = (int[])ids.Clone();
-                var nativeIncidence = (int[,])incidence.Clone();
-                dynamic native = geometry;
-                bool beams = family == GeometryReader.Entity.Beams;
-                if (beams)
-                    native.CreateMultipleBeams(nativeIds, nativeIncidence);
-                else
-                    native.CreateMultiplePlates(nativeIds, nativeIncidence);
-
-                var observed = GeometryReader.ReadIds(geometry, family).ToHashSet();
-                for (int row = 0; row < ids.Length; row++)
-                {
-                    int id = ids[row];
-                    if (!observed.Contains(id))
-                        throw new InvalidOperationException($"OpenSTAAD did not report the created {family} ID {id}.");
-                    int a = incidence[row, 0], b = incidence[row, 1];
-                    if (beams)
-                        VerifyBeamIncidence(geometry, id, a, b);
-                    else
-                        VerifyPlateIncidence(geometry, id, a, b, incidence[row, 2], incidence[row, 3]);
-                }
+        private IOSGeometry SubmitElementBatch(object geometry, int[] ids, int[,] incidence, GeometryReader.Entity family)
+        {
+            if (ids.Length == 0)
                 return this;
-            });
+
+            ValidateElementCreation(geometry, ids, incidence.Cast<int>(), family);
+            var nativeIds = (int[])ids.Clone();
+            var nativeIncidence = (int[,])incidence.Clone();
+            dynamic native = geometry;
+            bool beams = family == GeometryReader.Entity.Beams;
+            if (beams)
+                native.CreateMultipleBeams(nativeIds, nativeIncidence);
+            else
+                native.CreateMultiplePlates(nativeIds, nativeIncidence);
+
+            var observed = GeometryReader.ReadIds(geometry, family).ToHashSet();
+            for (int row = 0; row < ids.Length; row++)
+            {
+                int id = ids[row];
+                if (!observed.Contains(id))
+                    throw new InvalidOperationException($"OpenSTAAD did not report the created {family} ID {id}.");
+                int a = incidence[row, 0], b = incidence[row, 1];
+                if (beams)
+                    VerifyBeamIncidence(geometry, id, a, b);
+                else
+                    VerifyPlateIncidence(geometry, id, a, b, incidence[row, 2], incidence[row, 3]);
+            }
+            return this;
+        }
+
+        private static (int[] Ids, int[,] Incidence) CaptureBeamBatch(IEnumerable<Beam> beams, string parameterName)
+        {
+            ArgumentNullException.ThrowIfNull(beams, parameterName);
+            var batch = new List<(int Id, int Start, int End)>();
+            var requested = new HashSet<int>();
+            foreach (Beam beam in beams)
+            {
+                if (batch.Count == GeometryReader.MaximumInventorySize)
+                    throw new ArgumentException($"Supply at most {GeometryReader.MaximumInventorySize} beams.", parameterName);
+
+                int id = CaptureBatchId(beam, requested, parameterName);
+                var (start, end) = CaptureBeamIncidence(beam, parameterName);
+                batch.Add((id, start, end));
+            }
+
+            var ids = new int[batch.Count];
+            var incidence = new int[batch.Count, 2];
+            for (int row = 0; row < batch.Count; row++)
+                (ids[row], incidence[row, 0], incidence[row, 1]) = batch[row];
+            return (ids, incidence);
+        }
 
         private static (int Start, int End) CaptureBeamIncidence(Beam beam, string parameterName)
         {

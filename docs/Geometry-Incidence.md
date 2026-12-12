@@ -124,6 +124,8 @@ Use `AddNode` to let OpenSTAAD choose the node number from finite global coordin
 
 `CreateMultipleNodesExtended(wrapper.Root, nodes)` uses the same batch checks and explicitly validates the current Root adapter. Supply nodes whose IDs are available in the model. Prepare the sequence before the call if it reads geometry through OpenSTAAD.
 
+`CreateMultipleBeamsExtended(wrapper.Root, beamCollection)` accepts an ordered sequence of beams and checks the supplied Root binding explicitly. It uses the same integer incidence and read-back checks as `CreateMultipleBeams`. Materialize coordinates and endpoint IDs before calling if they require OpenSTAAD queries.
+
 ## Edit node coordinates and groups
 
 `SetNodeCoordinate` takes a positive existing node ID and three finite global coordinates in the model's input length units. It verifies the coordinates after the edit. Save explicitly when you want to keep the change.
@@ -224,3 +226,9 @@ var pin = SlotBaseRestraints.GuidedPin(retained.Id, GlobalAxis.X);
 int supportReference = wrapper.Support.AssignNewLinearSupport(pin);
 Console.WriteLine(supportReference);
 ~~~
+
+## Assign one-way spring behavior
+
+Use `wrapper.Support.SetOneWaySpring2026(11, GlobalAxis.X, compressionOnly: true)` to apply compression-only behavior to the existing global X spring at node 11. Pass `false` for tension-only behavior. The method checks that the selected direction of an ordinary FIXED BUT support has positive finite stiffness and submits one axis flag. The call requires STAAD.Pro 2026.0.1 or later with the native setter available.
+
+The setter uses the existing stiffness and acknowledges the requested behavior. Save and analyze separately. Check that the active model is suitable for one-way springs, including its interaction with multilinear springs. [Bentley one-way spring guidance](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.0/Help/en/topics/Modeling_Mode/t-stpst_Assign_Tension-Only_Compression-Only_Spring_Supports.html).

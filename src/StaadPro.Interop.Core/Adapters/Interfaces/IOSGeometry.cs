@@ -1847,6 +1847,32 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// </code></example>
         IOSGeometry CreateMultipleBeams(HashSet<Beam> beams, int nThreads);
 
+        /// <summary>Creates analytical beams through an explicit Root binding and verifies their ordered endpoints.</summary>
+        /// <param name="openStaad">The current Root adapter from the wrapper that owns this Geometry adapter.</param>
+        /// <param name="beamCollection">An ordered sequence of up to 1,000,000 beams. Each beam needs a distinct positive ID and two distinct existing endpoint IDs.</param>
+        /// <returns>The current Geometry adapter after the created IDs and ordered incidence are verified. An empty sequence completes without native calls.</returns>
+        /// <remarks>
+        /// Call on the wrapper's owning COM thread. Validates the Root and Geometry bindings before enumerating
+        /// the supplied beams once. Prepare detached beam objects first if their incidence requires native queries.
+        /// Checks endpoint availability and number collisions with beams, plates and solids before submitting
+        /// a native batch with two integer incidence columns. Inspect the model if dispatch or read-back fails,
+        /// since a partial edit can remain. Save changes explicitly.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">An argument or a beam in the sequence is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A beam ID is nonpositive.</exception>
+        /// <exception cref="ArgumentException">The Root binding is foreign or replaced, the batch is too large, or beam IDs or incidence are invalid.</exception>
+        /// <exception cref="InvalidOperationException">The Geometry binding is invalid, an ID is occupied, an endpoint is missing, or read-back failed.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">Native dispatch failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+        /// <example><code>
+        /// var start = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+        /// var end = new StaadPro.Interop.Core.Entities.Node { Id = 12 };
+        /// var beams = new[] { new StaadPro.Interop.Core.Entities.Beam(102, start, end) };
+        /// wrapper.Geometry.CreateMultipleBeamsExtended(wrapper.Root, beams);
+        /// </code></example>
+        IOSGeometry CreateMultipleBeamsExtended(IOSRoot openStaad, IEnumerable<Beam> beamCollection);
+
         /// <summary>Creates a batch of triangular or quadrilateral analytical plates between existing nodes.</summary>
         /// <param name="plates">Set of plates with distinct positive IDs. Each requires three distinct positive corner IDs and can supply a fourth. A missing or repeated fourth corner means a triangle.</param>
         /// <param name="nThreads">Source-compatible value from 1 through 512. Native dispatch uses one call on the wrapper's owning COM thread.</param>

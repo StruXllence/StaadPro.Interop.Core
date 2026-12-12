@@ -15,6 +15,51 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     {
 
         [Test]
+        public void RootBoundBeamBatchPreservesInputOrderAndIntegerIncidence()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            var start = new Node { Id = 12 };
+            var end = new Node { Id = 11 };
+            int enumerations = 0;
+            IEnumerable<Beam> Beams()
+            {
+                enumerations++;
+                yield return new Beam(105, start, end);
+                yield return new Beam(103, end, start);
+            }
+
+            Assert.That(wrapper.Geometry.CreateMultipleBeamsExtended(wrapper.Root, Beams()), Is.SameAs(wrapper.Geometry));
+            Assert.That(enumerations, Is.EqualTo(1));
+            Assert.That(native.CreatedIds, Is.EqualTo(new[] { 105, 103 }));
+            Assert.That(native.CreatedIncidences, Is.EqualTo(new[,] { { 12, 11 }, { 11, 12 } }));
+            Assert.That(native.Calls.Count(call => call == "CreateMultipleBeams"), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void RootBoundBeamBatchRejectsForeignRootMissingEndpointsAndIncorrectReadBack()
+        {
+            var native = new GeometrySelectedEntityNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(native));
+            using var foreign = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative()));
+            var beam = new Beam(102, new Node { Id = 11 }, new Node { Id = 12 });
+            var beams = new[] { beam };
+            var unexpected = beams.Select<Beam, Beam>(_ => throw new AssertionException("A foreign Root must be rejected before enumeration."));
+
+            Assert.Throws<ArgumentException>(() => wrapper.Geometry.CreateMultipleBeamsExtended(foreign.Root, unexpected));
+            Assert.That(wrapper.Geometry.CreateMultipleBeamsExtended(wrapper.Root, Array.Empty<Beam>()), Is.SameAs(wrapper.Geometry));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<ArgumentException>(() => wrapper.Geometry.CreateMultipleBeamsExtended(wrapper.Root, new[] { beam, beam }));
+            var missing = new Beam(102, new Node { Id = 11 }, new Node { Id = 999 });
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.CreateMultipleBeamsExtended(wrapper.Root, new[] { missing }));
+            Assert.That(native.Calls, Has.No.Member("CreateMultipleBeams"));
+
+            native.ReverseNewBeamIncidence = true;
+            Assert.Throws<InvalidOperationException>(() => wrapper.Geometry.CreateMultipleBeamsExtended(wrapper.Root, beams));
+            Assert.That(native.Calls.Count(call => call == "CreateMultipleBeams"), Is.EqualTo(1));
+        }
+
+        [Test]
         public void RootBoundBatchCapturesOnceInOrderAndVerifiesTheCreatedIds()
         {
             var native = new GeometrySelectedEntityNative();

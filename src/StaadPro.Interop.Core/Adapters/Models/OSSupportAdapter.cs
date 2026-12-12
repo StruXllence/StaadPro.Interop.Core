@@ -1,9 +1,13 @@
 using System;
+using System.Runtime.InteropServices;
+using Microsoft.CSharp.RuntimeBinder;
 using StaadPro.Interop.Core.Adapters.Interfaces;
+using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models;
 using StaadPro.Interop.Core.Models.Support;
 using StaadPro.Interop.Core.Services.Geometry;
 using StaadPro.Interop.Core.Services.Interop;
+using StaadPro.Interop.Core.Services.Wrapper;
 
 namespace StaadPro.Interop.Core.Adapters.Models
 {
@@ -20,6 +24,77 @@ namespace StaadPro.Interop.Core.Adapters.Models
         }
         /// <summary>Gets the native object captured when this adapter was constructed.</summary>
         public dynamic ComObject { get; }
+
+        /// <summary>Sets the one-way behavior of an existing translational support spring.</summary>
+        /// <param name="node">Positive analytical node number with an ordinary FIXED BUT support.</param>
+        /// <param name="axis">Global X, Y or Z translation with a positive existing spring stiffness.</param>
+        /// <param name="compressionOnly">Use true for compression-only behavior or false for tension-only behavior.</param>
+        /// <remarks>
+        /// Requires a STAAD.Pro server reporting version 2026.0.1 or later and exposing the native spring behavior setter.
+        /// Validates the selected spring before sending the node and one global-axis flag. The command uses the
+        /// existing stiffness and applies zero-clearance behavior. Native acknowledgement confirms command acceptance.
+        /// Use a model compatible with one-way springs. Call on the wrapper's owning COM thread.
+        /// Reacquire Support after refresh. Save and analyze explicitly, and inspect the model before retrying a failed dispatch.
+        /// </remarks>
+        /// <exception cref="ArgumentOutOfRangeException">The node is nonpositive or the axis is undefined.</exception>
+        /// <exception cref="NotSupportedException">The STAAD.Pro version is older or unknown, or its binding lacks the setter.</exception>
+        /// <exception cref="InvalidOperationException">The binding or selected spring is invalid, or the native response did not confirm acceptance.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+        /// <example><code>
+        /// wrapper.Support.SetOneWaySpring2026(node: 11, axis: StaadPro.Interop.Core.Enums.GlobalAxis.X, compressionOnly: true);
+        /// </code></example>
+        public void SetOneWaySpring2026(int node, GlobalAxis axis, bool compressionOnly)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(node);
+            if (axis is not (GlobalAxis.X or GlobalAxis.Y or GlobalAxis.Z))
+                throw new ArgumentOutOfRangeException(nameof(axis));
+
+            Wrapper.UseSupportBinding(this, wrapper =>
+            {
+                const string requirement = "SetOneWaySpring2026 requires STAAD.Pro 2026.0.1 or later with the native SetSupportSpringBehavior member.";
+                ApplicationVersion version = wrapper.StaadVersion;
+                if (version == null || new Version(version.Major, version.Update, version.Revision) < new Version(26, 0, 1))
+                    throw new NotSupportedException(requirement);
+
+                dynamic support = wrapper.RawSupport;
+                object states = new int[6], stiffnesses = new double[6];
+                object info = support.GetSupportInformation(node, ref states, ref stiffnesses);
+                int index = (int)axis;
+                if (NativeValues.ReadInt32(info, "GetSupportInformation type") != 3 ||
+                    ReadDegree<int>(states, index) != -1)
+                    throw new InvalidOperationException($"Node {node} must have an ordinary FIXED BUT spring along global {axis}.");
+                double stiffness = ReadDegree<double>(stiffnesses, index);
+                if (!double.IsFinite(stiffness) || stiffness <= 0)
+                    throw new InvalidOperationException($"Node {node} must have a positive finite spring stiffness along global {axis}.");
+
+                int[] flags = new int[3];
+                flags[index] = 1;
+                OneWaySpringBehavior mode = compressionOnly ? OneWaySpringBehavior.CompressionOnly : OneWaySpringBehavior.TensionOnly;
+                object result;
+                try
+                {
+                    result = support.SetSupportSpringBehavior((int)mode, new[] { node }, flags);
+                }
+                catch (Exception error) when (error is RuntimeBinderException ||
+                    error is COMException comError && BoundStaadModelServices.IsMissingMember(comError))
+                {
+                    throw new NotSupportedException(requirement, error);
+                }
+
+                bool accepted = result is bool flag ? flag : NativeValues.ReadInt32(result, "SetSupportSpringBehavior status") == 0;
+                if (!accepted)
+                    throw new InvalidOperationException($"OpenSTAAD did not accept the requested global {axis} spring behavior on node {node}.");
+                return true;
+            });
+        }
+
+        private static T ReadDegree<T>(object buffer, int index)
+        {
+            if (buffer is not Array array || array.Rank != 1 || array.Length != 6 || array.GetType().GetElementType() != typeof(T))
+                throw new InvalidOperationException("OpenSTAAD returned an invalid six-degree support array.");
+            return (T)array.GetValue(array.GetLowerBound(0) + index);
+        }
 
         /// <summary>Creates an ordinary linear support and assigns it to one unsupported analytical node.</summary>
         /// <param name="definition">The existing target node and six global restraints in FX, FY, FZ, MX, MY and MZ order. Supply spring stiffnesses in force per length for translations and moment per rotation for rotations, using the active model's units.</param>

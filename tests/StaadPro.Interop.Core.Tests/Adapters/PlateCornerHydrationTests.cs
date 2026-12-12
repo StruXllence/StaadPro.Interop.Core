@@ -120,6 +120,7 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             public IOSGeometry CreateMultipleNodesExtended(IOSRoot openStaad, IEnumerable<Node> nodeCollection) => throw new NotSupportedException();
             public IOSGeometry MergeNodesExtended(IOSRoot openStaad, Node retain, IEnumerable<Node> nodesToMerge) => throw new NotSupportedException();
             public IOSGeometry CreateMultipleBeams(HashSet<Beam> beams, int nThreads) => throw new NotSupportedException();
+            public IOSGeometry CreateMultipleBeamsExtended(IOSRoot openStaad, IEnumerable<Beam> beamCollection) => throw new NotSupportedException();
             public IOSGeometry CreateMultiplePlates(HashSet<Plate> plates, int nThreads) => throw new NotSupportedException();
             public IOSGeometry SetNodeCoordinate(int id, double x, double y, double z) => throw new NotSupportedException();
             public IOSGeometry CreateGroupFrom(EntityGroup entityGroup) => throw new NotSupportedException();

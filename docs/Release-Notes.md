@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261212.1 - 12 December 2026
+
+`CreateMultipleBeamsExtended` validates the supplied Root and verifies the ordered endpoints after a batch of analytical beams is created. `SetOneWaySpring2026` sets compression-only or tension-only behavior on an existing translational spring through a compatible OpenSTAAD binding. [Batch beam creation](Geometry-Incidence.md#create-analytical-entities-in-batches) and [One-way spring assignment](Geometry-Incidence.md#assign-one-way-spring-behavior).
+
 ## 1.0.0-preview.20261212 - 12 December 2026
 
 `CreateMultipleNodesExtended` validates the supplied Root and creates an ordered batch of analytical nodes. `AddDisplacementToEnforcedSupport` adds a signed global translation to an existing primary case after qualifying the support and load-case activation. [Batch node creation](Geometry-Incidence.md#create-analytical-entities-in-batches) and [Prescribed support displacement](Load-Case-Metadata.md#prescribe-an-enforced-support-displacement).

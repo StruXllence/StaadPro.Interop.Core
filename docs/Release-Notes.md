@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261213.1 - 13 December 2026
+
+Added `GetMemberLinearVaryingLoads` and `GetMemberTrapezoidalLoads` for primary and reference cases. The linear query maps native start, end and midspan intensities to the corresponding managed properties. The trapezoidal query preserves endpoint intensities, span distances and full-span zero markers. [Distributed member loads](Load-Case-Metadata.md#read-distributed-member-loads).
+
 ## 1.0.0-preview.20261213 - 13 December 2026
 
 Added `GetMemberConcentratedLoads` and `GetMemberConcentratedMoments` for existing primary and reference cases. They preserve native direction, signed magnitude, position and eccentricity in detached assignment records, with the requested case left active. [Concentrated member loads](Load-Case-Metadata.md#read-concentrated-member-loads).

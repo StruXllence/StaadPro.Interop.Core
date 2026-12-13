@@ -119,6 +119,14 @@ namespace StaadPro.Interop.Core.Adapters.Models
         public List<MemberConcentratedMoment> GetMemberConcentratedMoments(ILoadCase lc, int mId) =>
             Wrapper.UseLoadBinding(this, wrapper => ConcentratedMemberLoadReader.ReadMoments((object)wrapper.RawLoad, lc, mId));
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetMemberLinearVaryingLoads']/*" />
+        public List<MemberLinearVaryingLoad> GetMemberLinearVaryingLoads(ILoadCase lc, int mId) =>
+            Wrapper.UseLoadBinding(this, wrapper => DistributedMemberLoadReader.ReadLinearVarying((object)wrapper.RawLoad, lc, mId));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetMemberTrapezoidalLoads']/*" />
+        public List<MemberTrapezoidalLoad> GetMemberTrapezoidalLoads(ILoadCase lc, int mId) =>
+            Wrapper.UseLoadBinding(this, wrapper => DistributedMemberLoadReader.ReadTrapezoidal((object)wrapper.RawLoad, lc, mId));
+
         /// <summary>Reads the title of one native load case without activating it.</summary>
         /// <param name="lcId">Positive native load-case ID; not a collection index.</param>
         /// <returns>The exact native string, including an explicitly empty title. Non-string/null outputs throw.</returns>

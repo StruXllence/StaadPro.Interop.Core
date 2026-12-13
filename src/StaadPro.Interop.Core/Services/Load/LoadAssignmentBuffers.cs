@@ -1,10 +1,20 @@
 using System;
+using StaadPro.Interop.Core.Enums;
+using StaadPro.Interop.Core.Services.Interop;
 
 namespace StaadPro.Interop.Core.Services.Load
 {
     internal static class LoadAssignmentBuffers
     {
         internal const int MaximumCount = 100_000;
+
+        internal static int ReadMemberCount(object value, string assignment, int member)
+        {
+            int count = NativeValues.ReadInt32(value, assignment + " count");
+            if (count < 0 || count > MaximumCount)
+                throw new InvalidOperationException($"OpenSTAAD returned an invalid {assignment} count ({count}) for member {member}.");
+            return count;
+        }
 
         internal static double[] NewDoubleColumn(int count)
         {
@@ -34,6 +44,22 @@ namespace StaadPro.Interop.Core.Services.Load
                 copy[i] = entry;
             }
             return copy;
+        }
+
+        internal static LoadDirection[] ReadDirectionColumn(object value, int count, string assignment, int member)
+        {
+            Array array = RequireColumn<int>(value, count, "Direction");
+            var directions = new LoadDirection[count];
+            int lowerBound = array.GetLowerBound(0);
+            for (int i = 0; i < count; i++)
+            {
+                int code = (int)array.GetValue(lowerBound + i);
+                var direction = (LoadDirection)code;
+                if (!Enum.IsDefined(direction))
+                    throw new InvalidOperationException($"OpenSTAAD returned an invalid {assignment} direction ({code}) for member {member}.");
+                directions[i] = direction;
+            }
+            return directions;
         }
     }
 }

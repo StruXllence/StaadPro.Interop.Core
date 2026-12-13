@@ -120,7 +120,7 @@ try {
     $displacementId = "M:StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad.$displacementSignature"
     $springId = 'M:StaadPro.Interop.Core.Adapters.Interfaces.IOSSupport.SetOneWaySpring2026(System.Int32,StaadPro.Interop.Core.Enums.GlobalAxis,System.Boolean)'
     $typedSpringId = 'M:StaadPro.Interop.Core.Adapters.Interfaces.IOSSupport.SetOneWaySpring2026(System.Int32,StaadPro.Interop.Core.Enums.GlobalAxis,StaadPro.Interop.Core.Models.Support.OneWaySpringBehavior)'
-    $domainCounts = @{ Geometry = 144; Load = 24; Output = 88; Support = 3 }
+    $domainCounts = @{ Geometry = 144; Load = 26; Output = 88; Support = 3 }
     foreach($domain in @('Geometry','Load','Output','Support')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -302,6 +302,8 @@ try {
         'GetNodalLoads(StaadPro.Interop.Core.Entities.ILoadCase,System.Int32)' = 'lc,nId'
         'GetMemberConcentratedLoads(StaadPro.Interop.Core.Entities.ILoadCase,System.Int32)' = 'lc,mId'
         'GetMemberConcentratedMoments(StaadPro.Interop.Core.Entities.ILoadCase,System.Int32)' = 'lc,mId'
+        'GetMemberLinearVaryingLoads(StaadPro.Interop.Core.Entities.ILoadCase,System.Int32)' = 'lc,mId'
+        'GetMemberTrapezoidalLoads(StaadPro.Interop.Core.Entities.ILoadCase,System.Int32)' = 'lc,mId'
     }
     foreach ($signature in $assignmentParameters.Keys) {
         $member = $documentation.SelectSingleNode("//member[@name='M:StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad.$signature']")
@@ -977,6 +979,7 @@ internal static class PackageSmoke
         GeometrySelectedEntityFixture.VerifyPolygonMeshAndSpringPoint();
         NodalLoadFixture.Verify();
         ConcentratedMemberLoadFixture.Verify();
+        DistributedMemberLoadFixture.Verify();
         foreach(Type definitionType in new[]{typeof(LoadEnvelopeDetail),typeof(ILoadEnvelopeDetail),typeof(LoadEnvelopType),typeof(StaadLoadCombination),typeof(StaadPro.Interop.Core.Base.LoadCombination),typeof(StaadPro.Interop.Core.Interfaces.ILoadCombination)})
         {
             if(!docs.Descendants("member").Any(item=>(string)item.Attribute("name")=="T:"+definitionType.FullName&&item.Element("summary")!=null))throw new Exception("New definition type XML missing.");
@@ -1046,7 +1049,7 @@ internal static class PackageSmoke
                     if ((method.Name == "CloseSTAADFile" || method.Name == "ShowApplication") && method.ReturnType != typeof(IOSRoot)) throw new Exception("Fluent return changed.");
                 }
             }
-            else if(contract==typeof(IOSLoad)) {if(!methods.Select(m=>m.Name).OrderBy(n=>n).SequenceEqual(new[]{"AddDisplacementToEnforcedSupport","SetLoadCaseActive","GetNodalLoads","GetMemberConcentratedLoads","GetMemberConcentratedMoments","GetLoadCaseTitle","GetAllPrimaryLoadCases","GetAllReferenceLoadCases","GetPrimaryLoadCaseFromId","GetReferenceLoadCaseFromId","GetPrimaryLoadCasesFromIds","GetReferenceLoadCasesFromIds","GetLoadCombinationCaseFromId","GetLoadCombinationCasesFromIds","GetAllLoadCombinationCases","GetAllLoadCasesOfType","GetLoadCase","GetLoadCases","GetLoadCasesFromIds","GetLoadCasesOfType","GetEnvelopeIds","GetLoadEnvelopeDetail","GetAllLoadEnvelopeDetails","GetLoadCombination"}.OrderBy(n=>n)))throw new Exception("Unexpected Load operations.");}
+            else if(contract==typeof(IOSLoad)) {if(!methods.Select(m=>m.Name).OrderBy(n=>n).SequenceEqual(new[]{"AddDisplacementToEnforcedSupport","SetLoadCaseActive","GetNodalLoads","GetMemberConcentratedLoads","GetMemberConcentratedMoments","GetMemberLinearVaryingLoads","GetMemberTrapezoidalLoads","GetLoadCaseTitle","GetAllPrimaryLoadCases","GetAllReferenceLoadCases","GetPrimaryLoadCaseFromId","GetReferenceLoadCaseFromId","GetPrimaryLoadCasesFromIds","GetReferenceLoadCasesFromIds","GetLoadCombinationCaseFromId","GetLoadCombinationCasesFromIds","GetAllLoadCombinationCases","GetAllLoadCasesOfType","GetLoadCase","GetLoadCases","GetLoadCasesFromIds","GetLoadCasesOfType","GetEnvelopeIds","GetLoadEnvelopeDetail","GetAllLoadEnvelopeDetails","GetLoadCombination"}.OrderBy(n=>n)))throw new Exception("Unexpected Load operations.");}
             else if(contract==typeof(IOSOutput)) {if(!methods.Select(m=>m.Name).OrderBy(n=>n).SequenceEqual(new[]{"AreResultsAvailable","GetMemberEndForces","GetMemberEndForces","AreBucklingAnalysisResultsAvailable","GetNumberOfBucklingFactorsComputed","GetBucklingFactor","GetBucklingModeDisplacement","GetBucklingModeDisplacementAtNode","GetMemberSteelUtilizationRatio","GetMemberSteelUtilizationRatioAsync","GetMemberEndForcesAsync","GetMemberSteelUtilizationRatioAsync","GetMemberSteelUtilizationRatios","PopulateMemberSteelUtilizationRatios","GetMemberSteelUtilizationRatiosAsync","GetSteelDesignResultsForBeam","GetSteelDesignResultsForBeam","GetSteelDesignResultsForBeams","GetSteelDesignResultsForBeams","GetGoverningMember","GetSupportReactions","ReadDisplacements","ReadSlidingDisplacement","ReadReactions","GetSupportForces","GetSupportReactionsAsync","GetSupportForcesAsync","GetStaticCheckResultAsync","GetStaticCheckResults","GetStaticCheckResults","GetStaticCheckResultsAsync","GetPlateCenterForces","GetPlateCenterForcesAsync","GetPlateCenterMoments","GetPlateCenterMomentsAsync","GetPlateCenterVonMises","GetPlateCenterVonMisesAsync","GetPlatePrincipalStresses","GetPlatePrincipalStressesAsync","GetPlateCenterResults","GetPlateCenterResultsAsync","GetPlateCenterResults","GetPlateCenterResultsAsync","GetPlateCenterResults","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForcesInGlobalCoordinates","GetPlateCornerForcesInGlobalCoordinatesAsync","TransformPlateCornerForcesToMemberLocal","TransformPlateCornerForcesToMemberLocal","TransformPlateCornerForcesToMemberLocalAsync","TransformPlateCornerForcesToMemberLocalAsync","GetMemberLocalCoordinateSystem","GetPlateCornerForcesGlobal","GetPlateCornerForces","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForcesAsync","GetPlateCornerForcesInMemberLocalCoordinates","GetPlateCornerForcesInMemberLocalCoordinatesAsync","QueryPlateCutLineResultant","GetPlateCutLineResultant","GetPlateCutLineResultantAsync","GetPlateStressAtPoint","GetMemberEndForcesConsideringOffsets","GetMemberEndForcesConsideringOffsets","GetMemberEndForcesAtPhysicalJoint","GetMemberEndForcesAtPhysicalJoint"}.OrderBy(n=>n)))throw new Exception("Unexpected Output operations.");}
             else if (contract == typeof(IOSGeometry))
             {
@@ -1453,6 +1456,7 @@ for ($index = 0; $index -lt $selectedEntityExamples.Count; $index++) {
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/GeometrySelectedEntityFixture.cs') -Destination (Join-Path $consumer 'GeometrySelectedEntityFixture.cs')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/NodalLoadFixture.cs') -Destination (Join-Path $consumer 'NodalLoadFixture.cs')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/ConcentratedMemberLoadFixture.cs') -Destination (Join-Path $consumer 'ConcentratedMemberLoadFixture.cs')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixtures/DistributedMemberLoadFixture.cs') -Destination (Join-Path $consumer 'DistributedMemberLoadFixture.cs')
 $exampleCode = 'using System; using StaadPro.Interop.Core.Models; using StaadPro.Interop.Core.Services; internal static class XmlExamples {'
 for ($index = 0; $index -lt $examples.Count; $index++) {
     $snippet = $examples[$index].InnerText

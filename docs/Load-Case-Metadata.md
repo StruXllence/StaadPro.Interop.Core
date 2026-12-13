@@ -84,6 +84,12 @@ Call `GetMemberConcentratedLoads(lc, mId)` for assigned concentrated forces or `
 
 Direction codes 1 through 6 map to the local and global axes. The adapter also preserves the defined projected direction codes 7 through 9 when a binding reports them. A zero count yields an empty list. A positive count requires integral status zero and complete direction, magnitude, position and eccentricity arrays. The adapter rechecks the count and active case after fetching the arrays. The selected case remains active after activation, including if the fetch fails. For solved member forces use the Output adapter.
 
+## Read distributed member loads
+
+Use `GetMemberLinearVaryingLoads(lc, mId)` for a linearly varying or triangular distribution along the member. OpenSTAAD returns the signed start, end and midspan intensities as `W1`, `W2` and `W3`. Read those values from `WStart`, `WEnd` and `WMiddle`, respectively. For a trapezoidal distribution, `GetMemberTrapezoidalLoads(lc, mId)` returns `WStart` and `WEnd` at the loading limits and `SPosition` and `EPosition` for the associated distances along the member. Both distances start at the member's starting end or start offset. Zero distance markers for full-span loads are preserved. [Bentley member load specification](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/Commands_TechRef/r-stpst_Member_Load_Specification.html).
+
+Supply an existing primary or reference case and a positive analytical member number. The queries retain the supplied case, all returned signs and defined direction codes, and the native force-per-length and length units. Each query returns detached records in native assignment order and leaves the supplied case active. A zero count returns an empty list. A positive count requires integral status zero, complete arrays and matching count and active number at read-back.
+
 ## C# example
 
 ~~~csharp
@@ -126,6 +132,12 @@ foreach (var force in load.GetMemberConcentratedLoads(currentCase, mId: 13))
 var referenceCase = load.GetReferenceLoadCaseFromId(17);
 foreach (var moment in load.GetMemberConcentratedMoments(referenceCase, mId: 13))
     Console.WriteLine($"{moment.Direction} {moment.Magnitude} at {moment.Position}, offset {moment.Eccentricity}");
+
+foreach (var varying in load.GetMemberLinearVaryingLoads(currentCase, mId: 13))
+    Console.WriteLine($"{varying.Direction} {varying.WStart}, {varying.WMiddle}, {varying.WEnd}");
+
+foreach (var trapezoidal in load.GetMemberTrapezoidalLoads(referenceCase, mId: 13))
+    Console.WriteLine($"{trapezoidal.Direction} {trapezoidal.WStart} at {trapezoidal.SPosition}, {trapezoidal.WEnd} at {trapezoidal.EPosition}");
 ~~~
 
 ## Lifetime, failures and validation limits

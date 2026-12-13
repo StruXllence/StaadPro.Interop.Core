@@ -44,19 +44,14 @@ namespace StaadPro.Interop.Core.Services.Load
                 throw new InvalidOperationException($"The {assignment} count changed during retrieval for member {mId}.");
             LoadCaseActivation.RequireActiveCase(binding, caseId, query);
 
-            Array axes = LoadAssignmentBuffers.RequireColumn<int>(directions, count, "Direction");
-            int lowerBound = axes.GetLowerBound(0);
             double[] values = LoadAssignmentBuffers.ReadDoubleColumn(magnitudes, count, "Magnitude");
             double[] distances = LoadAssignmentBuffers.ReadDoubleColumn(positions, count, "Position");
             double[] offsets = LoadAssignmentBuffers.ReadDoubleColumn(eccentricities, count, "Eccentricity");
+            LoadDirection[] axes = LoadAssignmentBuffers.ReadDirectionColumn(directions, count, assignment, mId);
             var result = new List<T>(count);
             for (int i = 0; i < count; i++)
             {
-                int axis = (int)axes.GetValue(lowerBound + i);
-                if (axis is < (int)LoadDirection.LocalX or > (int)LoadDirection.ProjectedZ)
-                    throw new InvalidOperationException($"OpenSTAAD returned an invalid {assignment} direction ({axis}) for member {mId}.");
-
-                T item = create((LoadDirection)axis, values[i], distances[i], offsets[i]);
+                T item = create(axes[i], values[i], distances[i], offsets[i]);
                 item.LoadCase = lc;
                 result.Add(item);
             }
@@ -67,10 +62,7 @@ namespace StaadPro.Interop.Core.Services.Load
         {
             dynamic load = binding;
             object value = moments ? load.GetConcMomentCount(member) : load.GetConcForceCount(member);
-            int count = NativeValues.ReadInt32(value, assignment + " count");
-            if (count < 0 || count > LoadAssignmentBuffers.MaximumCount)
-                throw new InvalidOperationException($"OpenSTAAD returned an invalid {assignment} count ({count}) for member {member}.");
-            return count;
+            return LoadAssignmentBuffers.ReadMemberCount(value, assignment, member);
         }
     }
 }

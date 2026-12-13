@@ -46,5 +46,49 @@ foreach (var moment in wrapper.Load.GetMemberConcentratedMoments(lc, mId: 13))
     Console.WriteLine($"{moment.Direction} {moment.Magnitude} at {moment.Position}, offset {moment.Eccentricity}");
       </code></example>
     </member>
+    <member name="GetMemberLinearVaryingLoads">
+      <summary>Reads the assigned linear and triangular force distributions of an analytical member in an existing load case.</summary>
+      <param name="lc">Primary or reference load case from the current model with a positive ID. Returned records retain this case object.</param>
+      <param name="mId">Positive analytical member number in the current model.</param>
+      <returns>A new list of <see cref="MemberLinearVaryingLoad"/> records in native assignment order. A verified zero count yields an empty list.</returns>
+      <remarks>
+        <para>OpenSTAAD returns the signed start, end and midspan intensities in that order. The adapter maps them to <see cref="MemberLinearVaryingLoad.WStart"/>, <see cref="MemberLinearVaryingLoad.WEnd"/> and <see cref="MemberLinearVaryingLoad.WMiddle"/>, preserving supplied zeros, repeated records and the server's force-per-length units. The midspan field describes the peak of a triangular definition. The adapter preserves any defined <see cref="LoadDirection"/> code returned by the binding.</para>
+        <para>The wrapper activates the specified case, verifies its active number and rechecks the count and active number after fetching the arrays. The selected case stays active after successful activation, including if a later fetch fails. Coordinate external access to the shared STAAD.Pro session. Call on the owning COM thread and reacquire Load after refresh. Edits to returned assignments affect the managed records.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="lc"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The case ID or <paramref name="mId"/> is nonpositive.</exception>
+      <exception cref="NotSupportedException">The case family is outside the primary and reference families.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, thread, activation, native status, count or assignment data could not be verified. The count must be between zero and 100,000.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var lc = wrapper.Load.GetPrimaryLoadCaseFromId(7);
+foreach (var force in wrapper.Load.GetMemberLinearVaryingLoads(lc, mId: 13))
+    Console.WriteLine($"{force.Direction} {force.WStart}, {force.WMiddle}, {force.WEnd}");
+      </code></example>
+    </member>
+    <member name="GetMemberTrapezoidalLoads">
+      <summary>Reads the assigned trapezoidal force distributions of an analytical member in an existing load case.</summary>
+      <param name="lc">Primary or reference load case from the current model with a positive ID. Returned records retain this case object.</param>
+      <param name="mId">Positive analytical member number in the current model.</param>
+      <returns>A new list of <see cref="MemberTrapezoidalLoad"/> records in native assignment order. A verified zero count yields an empty list.</returns>
+      <remarks>
+        <para>Each record contains the native local, global or projected direction, signed start and end intensities in force-per-length units, and start and end distances in length units. Distances are measured along the member from its starting end or its start offset when present. The adapter retains the server's units and zero distance markers for full-span assignments.</para>
+        <para>The wrapper activates the specified case, verifies its active number and rechecks the count and active number after fetching the arrays. The selected case stays active after successful activation, including if a later fetch fails. Coordinate external access to the shared STAAD.Pro session. Call on the owning COM thread and reacquire Load after refresh. Edits to returned assignments affect the managed records.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="lc"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The case ID or <paramref name="mId"/> is nonpositive.</exception>
+      <exception cref="NotSupportedException">The case family is outside the primary and reference families.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, thread, activation, native status, count or assignment data could not be verified. The count must be between zero and 100,000.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var lc = wrapper.Load.GetReferenceLoadCaseFromId(17);
+foreach (var force in wrapper.Load.GetMemberTrapezoidalLoads(lc, mId: 13))
+    Console.WriteLine($"{force.Direction} {force.WStart} at {force.SPosition}, {force.WEnd} at {force.EPosition}");
+      </code></example>
+    </member>
   </members>
 </doc>

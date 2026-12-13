@@ -49,5 +49,11 @@ namespace StaadPro.Interop.Core.Services.Load
 
         internal static int ReadActiveCase(object binding) =>
             NativeValues.ReadInt32((object)((dynamic)binding).GetActiveLoad(), "active case number");
+
+        internal static void RequireActiveCase(object binding, int id, string operation)
+        {
+            if (ReadActiveCase(binding) != id)
+                throw new InvalidOperationException($"Load case {id} is no longer active during the {operation}.");
+        }
     }
 }

@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261213 - 13 December 2026
+
+Added `GetMemberConcentratedLoads` and `GetMemberConcentratedMoments` for existing primary and reference cases. They preserve native direction, signed magnitude, position and eccentricity in detached assignment records, with the requested case left active. [Concentrated member loads](Load-Case-Metadata.md#read-concentrated-member-loads).
+
 ## 1.0.0-preview.20261212.5 - 12 December 2026
 
 `SetLoadCaseActive` activates a primary or reference case and verifies the active number. `GetNodalLoads` returns the six signed force and moment components for each assignment at a node in the supplied case. [Load activation and nodal assignments](Load-Case-Metadata.md#activate-a-case-and-read-nodal-loads).

@@ -78,6 +78,12 @@ Call `GetNodalLoads(lc, nId)` with the positive analytical node number. It activ
 
 The adapter checks the active number and assignment count around a positive fetch. A zero assignment count returns an empty list. The component fetch requires integral status zero and six complete finite Double arrays. The query keeps the activated case when a later read fails. Serialize access to the shared STAAD session on the owning COM thread.
 
+## Read concentrated member loads
+
+Call `GetMemberConcentratedLoads(lc, mId)` for assigned concentrated forces or `GetMemberConcentratedMoments(lc, mId)` for assigned concentrated moments. Supply the positive analytical member number and an existing primary or reference case. Each call activates that case and returns a new list in the order reported by OpenSTAAD. Each record retains the supplied case object and preserves the direction, signed magnitude, position along the member from its starting end, and perpendicular shear-center offset. The adapter retains the units returned by OpenSTAAD. [Bentley member load specification](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/Commands_TechRef/r-stpst_Member_Load_Specification.html).
+
+Direction codes 1 through 6 map to the local and global axes. The adapter also preserves the defined projected direction codes 7 through 9 when a binding reports them. A zero count yields an empty list. A positive count requires integral status zero and complete direction, magnitude, position and eccentricity arrays. The adapter rechecks the count and active case after fetching the arrays. The selected case remains active after activation, including if the fetch fails. For solved member forces use the Output adapter.
+
 ## C# example
 
 ~~~csharp
@@ -113,13 +119,20 @@ var currentCase = load.GetPrimaryLoadCaseFromId(7);
 load.SetLoadCaseActive(currentCase);
 foreach (var assignment in load.GetNodalLoads(currentCase, nId: 11))
     Console.WriteLine(assignment.Forces.Fy);
+
+foreach (var force in load.GetMemberConcentratedLoads(currentCase, mId: 13))
+    Console.WriteLine($"{force.Direction} {force.Magnitude} at {force.Position}, offset {force.Eccentricity}");
+
+var referenceCase = load.GetReferenceLoadCaseFromId(17);
+foreach (var moment in load.GetMemberConcentratedMoments(referenceCase, mId: 13))
+    Console.WriteLine($"{moment.Direction} {moment.Magnitude} at {moment.Position}, offset {moment.Eccentricity}");
 ~~~
 
 ## Lifetime, failures and validation limits
 
 Each call runs on the constructing COM thread under one current Load lease spanning enumeration, input validation, inventory/membership checks, dispatch and output qualification. Disposed wrappers, stale adapters retained after refresh, manually constructed noncurrent adapters, other threads and reentrant Root/Load/Output/refresh/disposal calls are rejected before native work. Reacquire `wrapper.Load` after `RefreshComObjects()`.
 
-The guard cannot coordinate raw native access, other wrappers or the STAAD.Pro UI. Coordinate shared-session edits. Synchronous calls can block. Native errors retain their original exceptions/HRESULTs, with no retry or fallback instance. The metadata methods only observe the session. Case activation and nodal assignment reads change its active case.
+The guard cannot coordinate raw native access, other wrappers or the STAAD.Pro UI. Coordinate shared-session edits. Synchronous calls can block. Native errors retain their original exceptions/HRESULTs, with no retry or fallback instance. The metadata methods only observe the session. Case activation and assignment reads change its active case.
 
 Offline tests and the installed-package consumer verify Boolean/count separation, malformed inventories, membership, ordered references versus deduplicated combinations, independent records, exact signatures/defaults, expanded matching XML and examples. The installed 2024/2025/2026 help declares matching combination count/number signatures, but this is not native runtime or engineering qualification. No live metadata retrieval or model mutation was performed for this increment.
 

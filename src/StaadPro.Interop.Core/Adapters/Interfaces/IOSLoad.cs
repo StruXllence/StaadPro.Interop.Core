@@ -6,7 +6,7 @@ using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models.Root;
 namespace StaadPro.Interop.Core.Adapters.Interfaces
 {
-    /// <summary>Provides guarded load-case activation, metadata and nodal load queries, and prescribed support displacement assignments.</summary>
+    /// <summary>Provides guarded load-case activation, metadata, nodal and member load queries, and prescribed support displacement assignments.</summary>
     public interface IOSLoad : IOSBase
     {
         /// <summary>Gets the captured native Load object for advanced, apartment-aware interoperation.</summary>
@@ -85,6 +85,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         ///     Console.WriteLine(item.Forces.Fy);
         /// </code></example>
         List<NodalLoad> GetNodalLoads(ILoadCase lc, int nId);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetMemberConcentratedLoads']/*" />
+        List<MemberConcentratedLoad> GetMemberConcentratedLoads(ILoadCase lc, int mId);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetMemberConcentratedMoments']/*" />
+        List<MemberConcentratedMoment> GetMemberConcentratedMoments(ILoadCase lc, int mId);
 
         /// <summary>Reads the title of one native load case without activating it.</summary>
         /// <param name="lcId">Positive native load-case ID; not a collection index.</param>

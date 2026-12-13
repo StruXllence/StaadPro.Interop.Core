@@ -1,0 +1,50 @@
+<doc>
+  <members>
+    <member name="GetMemberConcentratedLoads">
+      <summary>Reads the concentrated force assignments on an analytical member in an existing load case.</summary>
+      <param name="lc">Primary or reference load case from the current model with a positive ID. Each returned record retains this case object.</param>
+      <param name="mId">Positive analytical member number in the current model.</param>
+      <returns>A new list of <see cref="MemberConcentratedLoad"/> records in native assignment order, including repeated records. A zero count returns an empty list.</returns>
+      <remarks>
+        <para>Activates the supplied case and reads its concentrated force count, directions, signed force magnitudes, positions and eccentricities. The local and global X, Y and Z directions retain OpenSTAAD codes 1 through 6. Projected codes 7 through 9 are preserved when reported. Position is measured from the member's start node or from its start offset when present. Eccentricity is the signed perpendicular offset from the shear center to the loading plane. The values retain the units returned by OpenSTAAD.</para>
+        <para>The selected case remains active after a successful activation, including when a subsequent read fails. The adapter checks the active case number before fetching the arrays and rechecks the count and active number afterward. Coordinate external access to the STAAD.Pro session. Call on the wrapper's owning COM thread and reacquire Load after refresh.</para>
+        <para>Editing the returned force records changes their managed values. Use the Output adapter for analysis results.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="lc"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The case ID or <paramref name="mId"/> is nonpositive.</exception>
+      <exception cref="NotSupportedException">The case is outside the primary and reference families.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, thread, case activation, native count, status or assignment data could not be verified. The count must be between zero and 100,000.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var lc = wrapper.Load.GetPrimaryLoadCaseFromId(7);
+foreach (var force in wrapper.Load.GetMemberConcentratedLoads(lc, mId: 13))
+    Console.WriteLine($"{force.Direction} {force.Magnitude} at {force.Position}, offset {force.Eccentricity}");
+      </code></example>
+    </member>
+    <member name="GetMemberConcentratedMoments">
+      <summary>Reads the concentrated moment assignments on an analytical member in an existing load case.</summary>
+      <param name="lc">Primary or reference load case from the current model with a positive ID. Each returned record retains this case object.</param>
+      <param name="mId">Positive analytical member number in the current model.</param>
+      <returns>A new list of <see cref="MemberConcentratedMoment"/> records in native assignment order, including repeated records. A zero count returns an empty list.</returns>
+      <remarks>
+        <para>Activates the supplied case and reads its concentrated moment count, axes, signed moment magnitudes, positions and eccentricities. The local and global X, Y and Z axes retain OpenSTAAD codes 1 through 6. Projected codes 7 through 9 are preserved when reported. Position is measured from the member's start node or from its start offset when present. Eccentricity is the signed perpendicular offset from the shear center to the loading plane. The values retain the units returned by OpenSTAAD.</para>
+        <para>The selected case remains active after a successful activation, including when a subsequent read fails. The adapter checks the active case number before fetching the arrays and rechecks the count and active number afterward. Coordinate external access to the STAAD.Pro session. Call on the wrapper's owning COM thread and reacquire Load after refresh.</para>
+        <para>Editing the returned moment records changes their managed values. Use the Output adapter for analysis results.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="lc"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The case ID or <paramref name="mId"/> is nonpositive.</exception>
+      <exception cref="NotSupportedException">The case is outside the primary and reference families.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, thread, case activation, native count, status or assignment data could not be verified. The count must be between zero and 100,000.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var lc = wrapper.Load.GetReferenceLoadCaseFromId(17);
+foreach (var moment in wrapper.Load.GetMemberConcentratedMoments(lc, mId: 13))
+    Console.WriteLine($"{moment.Direction} {moment.Magnitude} at {moment.Position}, offset {moment.Eccentricity}");
+      </code></example>
+    </member>
+  </members>
+</doc>

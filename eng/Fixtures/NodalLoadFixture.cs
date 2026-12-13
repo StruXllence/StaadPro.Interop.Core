@@ -15,7 +15,7 @@ public sealed class NodalLoadRoot
     public NodalLoadNative Load { get; }
 }
 
-public sealed class NodalLoadNative
+public class NodalLoadNative
 {
     public List<string> Calls { get; } = [];
     public object PrimaryStatus { get; set; } = true;

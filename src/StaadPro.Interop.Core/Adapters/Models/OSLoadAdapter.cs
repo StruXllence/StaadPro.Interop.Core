@@ -9,7 +9,7 @@ using StaadPro.Interop.Core.Adapters.Interfaces;
 using StaadPro.Interop.Core.Models;
 namespace StaadPro.Interop.Core.Adapters.Models
 {
-    /// <summary>Provides guarded load-case activation, metadata and nodal load queries, and prescribed support displacement assignments.</summary>
+    /// <summary>Provides guarded load-case activation, metadata, nodal and member load queries, and prescribed support displacement assignments.</summary>
     public sealed class OSLoadAdapter : OSBaseAdapter, IOSLoad
     {
         /// <summary>Captures the native Load object from the supplied wrapper.</summary>
@@ -110,6 +110,14 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// </code></example>
         public List<NodalLoad> GetNodalLoads(ILoadCase lc, int nId) =>
             Wrapper.UseLoadBinding(this, wrapper => NodalLoadReader.Read((object)wrapper.RawLoad, lc, nId));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetMemberConcentratedLoads']/*" />
+        public List<MemberConcentratedLoad> GetMemberConcentratedLoads(ILoadCase lc, int mId) =>
+            Wrapper.UseLoadBinding(this, wrapper => ConcentratedMemberLoadReader.ReadForces((object)wrapper.RawLoad, lc, mId));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetMemberConcentratedMoments']/*" />
+        public List<MemberConcentratedMoment> GetMemberConcentratedMoments(ILoadCase lc, int mId) =>
+            Wrapper.UseLoadBinding(this, wrapper => ConcentratedMemberLoadReader.ReadMoments((object)wrapper.RawLoad, lc, mId));
 
         /// <summary>Reads the title of one native load case without activating it.</summary>
         /// <param name="lcId">Positive native load-case ID; not a collection index.</param>

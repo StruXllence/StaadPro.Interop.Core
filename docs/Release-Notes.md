@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261213.2 - 13 December 2026
+
+Added `GetMemberUniformlyDistributedLoads` and `GetMemberUniformMoments` for primary and reference cases. The methods preserve signed force or moment intensity per unit length, along-member distances, zero end markers and shear-center eccentricity. [Uniform member forces and moments](Load-Case-Metadata.md#read-uniform-member-forces-and-moments).
+
 ## 1.0.0-preview.20261213.1 - 13 December 2026
 
 Added `GetMemberLinearVaryingLoads` and `GetMemberTrapezoidalLoads` for primary and reference cases. The linear query maps native start, end and midspan intensities to the corresponding managed properties. The trapezoidal query preserves endpoint intensities, span distances and full-span zero markers. [Distributed member loads](Load-Case-Metadata.md#read-distributed-member-loads).

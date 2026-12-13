@@ -17,6 +17,8 @@ public sealed class DistributedMemberLoadNative : NodalLoadNative
 
     public object GetLinearVaryingLoadCount(int member) => ReadCount("linear", member);
     public object GetTrapLoadCount(int member) => ReadCount("trapezoidal", member);
+    public object GetUDLLoadCount(int member) => ReadCount("uniform force", member);
+    public object GetUNIMomentCount(int member) => ReadCount("uniform moment", member);
 
     public object GetLinearVaryingLoads(int member, ref object direction, ref object w1, ref object w2, ref object w3)
     {
@@ -36,6 +38,28 @@ public sealed class DistributedMemberLoadNative : NodalLoadNative
         Copy(ref w2, 2, new[] { 8d, -6d });
         Copy(ref d1, 3, new[] { 0.75, 0d });
         Copy(ref d2, 4, new[] { 4.25, 0d });
+        return AfterFetch();
+    }
+
+    public object GetUDLLoads(int member, ref object direction, ref object force, ref object d1, ref object d2, ref object d3)
+    {
+        Calls.Add($"uniform force values {member}");
+        Copy(ref direction, 0, new[] { 8, 3 });
+        Copy(ref force, 1, new[] { -4.75, 1.5 });
+        Copy(ref d1, 2, new[] { 0.375, 0d });
+        Copy(ref d2, 3, new[] { 5.25, 0d });
+        Copy(ref d3, 4, new[] { -0.125, 0d });
+        return AfterFetch();
+    }
+
+    public object GetUNIMoments(int member, ref object direction, ref object moment, ref object d1, ref object d2, ref object d3)
+    {
+        Calls.Add($"uniform moment values {member}");
+        Copy(ref direction, 0, new[] { 9, 4 });
+        Copy(ref moment, 1, new[] { -7.5, 2d });
+        Copy(ref d1, 2, new[] { 1.25, 0.5 });
+        Copy(ref d2, 3, new[] { 3.75, 0d });
+        Copy(ref d3, 4, new[] { 0.0625, -0.25 });
         return AfterFetch();
     }
 
@@ -99,6 +123,42 @@ internal static class DistributedMemberLoadFixture
         {
             VerifySignature(owner, nameof(IOSLoad.GetMemberLinearVaryingLoads), typeof(List<MemberLinearVaryingLoad>));
             VerifySignature(owner, nameof(IOSLoad.GetMemberTrapezoidalLoads), typeof(List<MemberTrapezoidalLoad>));
+        }
+    }
+
+    internal static void VerifyUniform()
+    {
+        var native = new DistributedMemberLoadNative();
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        var primary = new LoadCase(7, "Primary", LoadCaseType.PrimaryLoad);
+        List<MemberUniformlyDistributedLoad> forces = load.GetMemberUniformlyDistributedLoads(primary, mId: 31);
+        if (native.ReferenceActive || native.ActiveCase != 7 || forces.Count != 2 ||
+            !forces.All(item => ReferenceEquals(item.LoadCase, primary)) ||
+            forces[0].Direction != LoadDirection.ProjectedY || forces[0].Magnitude != -4.75 ||
+            forces[0].SPosition != 0.375 || forces[0].EPosition != 5.25 || forces[0].Eccentricity != -0.125 ||
+            forces[1].Direction != LoadDirection.LocalZ || forces[1].Magnitude != 1.5 ||
+            forces[1].SPosition != 0 || forces[1].EPosition != 0 || forces[1].Eccentricity != 0 ||
+            native.Calls.Count(call => call == "uniform force count 31") != 2 ||
+            !native.Calls.Contains("uniform force values 31"))
+            throw new InvalidOperationException("The installed uniform force query changed the family, dispatch, direction, span, intensity or eccentricity.");
+
+        var reference = new LoadCase(7, "Reference", LoadCaseType.ReferenceLoad);
+        List<MemberUniformMoment> moments = ((OSLoadAdapter)load).GetMemberUniformMoments(reference, mId: 32);
+        if (!native.ReferenceActive || native.ActiveCase != 7 || moments.Count != 2 ||
+            !moments.All(item => ReferenceEquals(item.LoadCase, reference)) ||
+            moments[0].Direction != LoadDirection.ProjectedZ || moments[0].Magnitude != -7.5 ||
+            moments[0].SPosition != 1.25 || moments[0].EPosition != 3.75 || moments[0].Eccentricity != 0.0625 ||
+            moments[1].Direction != LoadDirection.GlobalX || moments[1].Magnitude != 2 ||
+            moments[1].SPosition != 0.5 || moments[1].EPosition != 0 || moments[1].Eccentricity != -0.25 ||
+            native.Calls.Count(call => call == "uniform moment count 32") != 2 ||
+            !native.Calls.Contains("uniform moment values 32"))
+            throw new InvalidOperationException("The installed uniform moment query changed the family, dispatch, direction, span, intensity or eccentricity.");
+
+        foreach (Type owner in new[] { typeof(IOSLoad), typeof(OSLoadAdapter) })
+        {
+            VerifySignature(owner, nameof(IOSLoad.GetMemberUniformlyDistributedLoads), typeof(List<MemberUniformlyDistributedLoad>));
+            VerifySignature(owner, nameof(IOSLoad.GetMemberUniformMoments), typeof(List<MemberUniformMoment>));
         }
     }
 

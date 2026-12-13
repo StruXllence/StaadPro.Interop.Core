@@ -98,6 +98,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetMemberTrapezoidalLoads']/*" />
         List<MemberTrapezoidalLoad> GetMemberTrapezoidalLoads(ILoadCase lc, int mId);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetMemberUniformlyDistributedLoads']/*" />
+        List<MemberUniformlyDistributedLoad> GetMemberUniformlyDistributedLoads(ILoadCase lc, int mId);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetMemberUniformMoments']/*" />
+        List<MemberUniformMoment> GetMemberUniformMoments(ILoadCase lc, int mId);
+
         /// <summary>Reads the title of one native load case without activating it.</summary>
         /// <param name="lcId">Positive native load-case ID; not a collection index.</param>
         /// <returns>The exact native string, including an explicitly empty title. Non-string/null outputs throw.</returns>

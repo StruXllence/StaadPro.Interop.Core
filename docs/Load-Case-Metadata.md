@@ -90,6 +90,12 @@ Use `GetMemberLinearVaryingLoads(lc, mId)` for a linearly varying or triangular 
 
 Supply an existing primary or reference case and a positive analytical member number. The queries retain the supplied case, all returned signs and defined direction codes, and the native force-per-length and length units. Each query returns detached records in native assignment order and leaves the supplied case active. A zero count returns an empty list. A positive count requires integral status zero, complete arrays and matching count and active number at read-back.
 
+## Read uniform member forces and moments
+
+Use `GetMemberUniformlyDistributedLoads(lc, mId)` for assigned uniform forces or `GetMemberUniformMoments(lc, mId)` for assigned uniform moments. Both return the local, global or projected `Direction`, signed `Magnitude`, `SPosition` and `EPosition` along the member, and signed shear-center `Eccentricity`. Force magnitude is force per length. Uniform moment magnitude is moment per length. Span distances and eccentricity use the server's length units. The queries preserve a zero end distance as the native end-of-member marker. [Bentley uniform member loads](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v2024/en/topics/Modeling_Mode/t-stpst_Add_Member_Uniform_Loads.html).
+
+The adapter activates the supplied primary or reference case and returns an independent list of assignments in native order. It checks the count and active case around the fetch, requires an integral zero status and reads complete finite value columns. A verified zero count yields an empty list. Each result retains the supplied case, which stays active after a successful switch.
+
 ## C# example
 
 ~~~csharp
@@ -138,6 +144,12 @@ foreach (var varying in load.GetMemberLinearVaryingLoads(currentCase, mId: 13))
 
 foreach (var trapezoidal in load.GetMemberTrapezoidalLoads(referenceCase, mId: 13))
     Console.WriteLine($"{trapezoidal.Direction} {trapezoidal.WStart} at {trapezoidal.SPosition}, {trapezoidal.WEnd} at {trapezoidal.EPosition}");
+
+foreach (var force in load.GetMemberUniformlyDistributedLoads(currentCase, mId: 13))
+    Console.WriteLine($"{force.Direction} {force.Magnitude} from {force.SPosition} to {force.EPosition}, offset {force.Eccentricity}");
+
+foreach (var distributedMoment in load.GetMemberUniformMoments(referenceCase, mId: 13))
+    Console.WriteLine($"{distributedMoment.Direction} {distributedMoment.Magnitude} from {distributedMoment.SPosition} to {distributedMoment.EPosition}, offset {distributedMoment.Eccentricity}");
 ~~~
 
 ## Lifetime, failures and validation limits

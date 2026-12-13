@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using StaadPro.Interop.Core.Base;
 using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Services.Interop;
@@ -67,6 +68,58 @@ namespace StaadPro.Interop.Core.Services.Load
             for (int i = 0; i < count; i++)
                 result.Add(new MemberTrapezoidalLoad(axes[i], starts[i], ends[i], positionsFrom[i], positionsTo[i]) { LoadCase = lc });
             return result;
+        }
+
+        internal static List<MemberUniformlyDistributedLoad> ReadUniformForces(object binding, ILoadCase lc, int mId) =>
+            ReadUniform(binding, lc, mId, moments: false,
+                static (axis, magnitude, start, end, eccentricity) => new MemberUniformlyDistributedLoad(axis, magnitude, start, end, eccentricity));
+
+        internal static List<MemberUniformMoment> ReadUniformMoments(object binding, ILoadCase lc, int mId) =>
+            ReadUniform(binding, lc, mId, moments: true,
+                static (axis, magnitude, start, end, eccentricity) => new MemberUniformMoment(axis, magnitude, start, end, eccentricity));
+
+        private static List<T> ReadUniform<T>(object binding, ILoadCase lc, int mId, bool moments,
+            Func<LoadDirection, double, double, double, double, T> create) where T : MemberLoad
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(mId);
+            int caseId = LoadCaseActivation.Activate(binding, lc);
+            string assignment = moments ? "uniform moment" : "uniform force";
+            int count = LoadAssignmentBuffers.ReadMemberCount(GetUniformCount(binding, mId, moments), assignment, mId);
+            LoadCaseActivation.RequireActiveCase(binding, caseId, assignment + " query");
+            if (count == 0)
+                return [];
+
+            object directions = new int[count];
+            object magnitudes = LoadAssignmentBuffers.NewDoubleColumn(count);
+            object starts = LoadAssignmentBuffers.NewDoubleColumn(count);
+            object ends = LoadAssignmentBuffers.NewDoubleColumn(count);
+            object eccentricities = LoadAssignmentBuffers.NewDoubleColumn(count);
+            dynamic load = binding;
+            object status = moments
+                ? load.GetUNIMoments(mId, ref directions, ref magnitudes, ref starts, ref ends, ref eccentricities)
+                : load.GetUDLLoads(mId, ref directions, ref magnitudes, ref starts, ref ends, ref eccentricities);
+            RequireSuccessfulFetch(status, assignment, mId);
+            Recheck(binding, caseId, count, GetUniformCount(binding, mId, moments), assignment, mId);
+
+            LoadDirection[] axes = LoadAssignmentBuffers.ReadDirectionColumn(directions, count, assignment, mId);
+            double[] intensities = LoadAssignmentBuffers.ReadDoubleColumn(magnitudes, count, "Magnitude");
+            double[] startPositions = LoadAssignmentBuffers.ReadDoubleColumn(starts, count, "SPosition");
+            double[] endPositions = LoadAssignmentBuffers.ReadDoubleColumn(ends, count, "EPosition");
+            double[] offsets = LoadAssignmentBuffers.ReadDoubleColumn(eccentricities, count, "Eccentricity");
+            var result = new List<T>(count);
+            for (int i = 0; i < count; i++)
+            {
+                T item = create(axes[i], intensities[i], startPositions[i], endPositions[i], offsets[i]);
+                item.LoadCase = lc;
+                result.Add(item);
+            }
+            return result;
+        }
+
+        private static object GetUniformCount(object binding, int member, bool moments)
+        {
+            dynamic load = binding;
+            return moments ? load.GetUNIMomentCount(member) : load.GetUDLLoadCount(member);
         }
 
         private static void RequireSuccessfulFetch(object status, string assignment, int mId)

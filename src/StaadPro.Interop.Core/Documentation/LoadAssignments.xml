@@ -90,5 +90,49 @@ foreach (var force in wrapper.Load.GetMemberTrapezoidalLoads(lc, mId: 13))
     Console.WriteLine($"{force.Direction} {force.WStart} at {force.SPosition}, {force.WEnd} at {force.EPosition}");
       </code></example>
     </member>
+    <member name="GetMemberUniformlyDistributedLoads">
+      <summary>Reads the assigned uniform force distributions of an analytical member in an existing load case.</summary>
+      <param name="lc">Primary or reference load case from the current model with a positive ID. Each result retains this case object.</param>
+      <param name="mId">Positive analytical member number in the current model.</param>
+      <returns>A new list of <see cref="MemberUniformlyDistributedLoad"/> records in native order. A verified zero count yields an empty list.</returns>
+      <remarks>
+        <para>Reads the local, global or projected direction, signed force per unit length, start and end distances, and signed shear-center eccentricity. The distances run along the member from its starting end or start offset when present. A reported zero end distance indicates the member end and remains zero. The values retain OpenSTAAD's read-back units.</para>
+        <para>The wrapper activates the supplied case, checks its active number before the fetch, and rechecks the count and active number afterward. The selected case stays active after successful activation, including if the read fails. Call on the owning COM thread, reacquire Load after refresh and coordinate access to the shared session. Edits to returned records affect the managed values.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="lc"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The case ID or <paramref name="mId"/> is nonpositive.</exception>
+      <exception cref="NotSupportedException">The case family is outside the primary and reference families.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, thread, activation, status, count or native arrays could not be verified. The count must be between zero and 100,000.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var lc = wrapper.Load.GetPrimaryLoadCaseFromId(7);
+foreach (var force in wrapper.Load.GetMemberUniformlyDistributedLoads(lc, mId: 13))
+    Console.WriteLine($"{force.Direction} {force.Magnitude} from {force.SPosition} to {force.EPosition}, offset {force.Eccentricity}");
+      </code></example>
+    </member>
+    <member name="GetMemberUniformMoments">
+      <summary>Reads the assigned uniform moment distributions of an analytical member in an existing load case.</summary>
+      <param name="lc">Primary or reference load case from the current model with a positive ID. Each result retains this case object.</param>
+      <param name="mId">Positive analytical member number in the current model.</param>
+      <returns>A new list of <see cref="MemberUniformMoment"/> records in native order. A verified zero count yields an empty list.</returns>
+      <remarks>
+        <para>Reads the local, global or projected moment direction, signed moment per unit length, start and end distances, and signed shear-center eccentricity. The distances run along the member from its starting end or start offset when present. The adapter retains the server's read-back units, including zero end distances that denote the member end.</para>
+        <para>The wrapper activates the supplied case, checks its active number before the fetch, and rechecks the count and active number afterward. The selected case stays active after successful activation, including if the read fails. Call on the owning COM thread, reacquire Load after refresh and coordinate access to the shared session. Edits to returned records affect the managed values.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="lc"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The case ID or <paramref name="mId"/> is nonpositive.</exception>
+      <exception cref="NotSupportedException">The case family is outside the primary and reference families.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, thread, activation, status, count or native arrays could not be verified. The count must be between zero and 100,000.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var lc = wrapper.Load.GetReferenceLoadCaseFromId(17);
+foreach (var moment in wrapper.Load.GetMemberUniformMoments(lc, mId: 13))
+    Console.WriteLine($"{moment.Direction} {moment.Magnitude} from {moment.SPosition} to {moment.EPosition}, offset {moment.Eccentricity}");
+      </code></example>
+    </member>
   </members>
 </doc>

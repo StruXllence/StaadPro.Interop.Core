@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using NUnit.Framework;
+using StaadPro.Interop.Core.Adapters.Interfaces;
+using StaadPro.Interop.Core.Base;
 using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models;
@@ -151,6 +154,95 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             native.OnCount = () => throw failure;
             Assert.That(Assert.Throws<COMException>(() => wrapper.Load.GetMemberTrapezoidalLoads(new LoadCase(7), 13)), Is.SameAs(failure));
         }
+
+        [Test]
+        public void ReadsUniformForceAndMomentFieldsThroughTheirOwnNativeOperations() =>
+            DistributedMemberLoadFixture.VerifyUniform();
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void UniformQueriesValidateInputsAndSkipFetchForAnEmptyInventory(bool moments)
+        {
+            var native = new DistributedMemberLoadNative { Count = 0 };
+            using var wrapper = Wrap(native);
+            var selected = new LoadCase(7);
+            Assert.Throws<ArgumentOutOfRangeException>(() => ReadUniform(wrapper.Load, selected, 0, moments));
+            Assert.Throws<ArgumentNullException>(() => ReadUniform(wrapper.Load, null, 31, moments));
+            Assert.That(native.Calls, Is.Empty);
+            var first = ReadUniform(wrapper.Load, selected, 31, moments);
+            var second = ReadUniform(wrapper.Load, selected, 31, moments);
+            Assert.That(first, Is.Empty.And.Not.SameAs(second));
+            Assert.That(native.Calls, Has.No.Member("uniform force values 31").And.No.Member("uniform moment values 31"));
+            Assert.That(native.ActiveCase, Is.EqualTo(7));
+        }
+
+        [TestCase(false, -1)]
+        [TestCase(true, -1)]
+        [TestCase(false, false)]
+        [TestCase(true, true)]
+        public void UniformFetchRequiresAnIntegralZeroStatus(bool moments, object status)
+        {
+            var native = new DistributedMemberLoadNative { FetchStatus = status };
+            using var wrapper = Wrap(native);
+            Assert.Throws<InvalidOperationException>(() => ReadUniform(wrapper.Load, new LoadCase(7), 31, moments));
+            Assert.That(native.ActiveCase, Is.EqualTo(7));
+        }
+
+        [Test]
+        public void UniformQueriesRejectAnInvalidCountAndDetectAChangeInCountOrCase()
+        {
+            var native = new DistributedMemberLoadNative { Count = 100_001 };
+            using var wrapper = Wrap(native);
+            var selected = new LoadCase(7);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.GetMemberUniformlyDistributedLoads(selected, 31));
+            Assert.That(native.Calls, Has.No.Member("uniform force values 31"));
+
+            native.Count = 2;
+            native.CountAfterFetch = 1;
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.GetMemberUniformMoments(selected, 31));
+            Assert.That(native.Calls, Has.Member("uniform moment values 31"));
+
+            native.CountAfterFetch = null;
+            native.SwitchAfterFetch = 3;
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.GetMemberUniformlyDistributedLoads(selected, 31));
+            Assert.That(native.Calls, Has.Member("uniform force values 31"));
+        }
+
+        [Test]
+        public void UniformQueriesRejectUnwrittenOrMalformedEccentricity()
+        {
+            var native = new DistributedMemberLoadNative
+            {
+                Columns = [new[] { 3, 6 }, new[] { 0d, -2d }, new[] { 0d, 1d }, new[] { 0d, 2d }, new[] { 0d, double.NaN }]
+            };
+            using var wrapper = Wrap(native);
+            var selected = new LoadCase(7);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.GetMemberUniformlyDistributedLoads(selected, 31));
+            native.Columns[4] = new[] { 0 };
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.GetMemberUniformMoments(selected, 31));
+        }
+
+        [Test]
+        public void UniformQueryCopiesReplacementArraysWithDifferentLowerBounds()
+        {
+            Array offsets = Column(9, 0.375, -0.125);
+            var native = new DistributedMemberLoadNative
+            {
+                Columns = [Column(-4, 4, 7), Column(6, 3.25, -6d), Column(3, 1.25, 0d), Column(-2, 5.5, 0d), offsets]
+            };
+            using var wrapper = Wrap(native);
+            var records = wrapper.Load.GetMemberUniformMoments(new LoadCase(7), 31);
+            Assert.That(records.Select(item => item.Direction), Is.EqualTo(new[] { LoadDirection.GlobalX, LoadDirection.ProjectedX }));
+            Assert.That(records.Select(item => item.Magnitude), Is.EqualTo(new[] { 3.25, -6d }));
+            Assert.That(records.Select(item => item.SPosition), Is.EqualTo(new[] { 1.25, 0d }));
+            Assert.That(records.Select(item => item.EPosition), Is.EqualTo(new[] { 5.5, 0d }));
+            Assert.That(records.Select(item => item.Eccentricity), Is.EqualTo(new[] { 0.375, -0.125 }));
+            offsets.SetValue(9d, 9);
+            Assert.That(records[0].Eccentricity, Is.EqualTo(0.375));
+        }
+
+        private static IReadOnlyList<MemberLoad> ReadUniform(IOSLoad load, ILoadCase lc, int member, bool moments) =>
+            moments ? load.GetMemberUniformMoments(lc, member) : load.GetMemberUniformlyDistributedLoads(lc, member);
 
         private static Array Column<T>(int lowerBound, T first, T second)
         {

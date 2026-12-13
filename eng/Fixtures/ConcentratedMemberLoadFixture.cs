@@ -103,6 +103,46 @@ internal static class ConcentratedMemberLoadFixture
         }
     }
 
+    internal static void VerifyPopulation()
+    {
+        var native = new ConcentratedMemberLoadNative();
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        var first = new Beam { Id = 13 };
+        var second = new Beam { Id = 13 };
+        var existing = new MemberUniformMoment();
+        var firstList = first.MemberLoadItems;
+        firstList.Add(existing);
+        var primary = new LoadCase(7, "Primary", LoadCaseType.PrimaryLoad);
+        var reference = new LoadCase(7, "Reference", LoadCaseType.ReferenceLoad);
+
+        load.PopulateMemberConcentratedLoads(forBeams: new[] { first, second }, fromLoadCases: new ILoadCase[] { primary, reference });
+        if (!ReferenceEquals(first.MemberLoadItems, firstList) || firstList.Count != 5 || second.MemberLoadItems.Count != 4 ||
+            !ReferenceEquals(firstList[0], existing) || ReferenceEquals(firstList[1], second.MemberLoadItems[0]) ||
+            firstList[1] is not MemberConcentratedLoad { Magnitude: -5, Eccentricity: -0.25 } force ||
+            !ReferenceEquals(force.LoadCase, primary) || !ReferenceEquals(firstList[3].LoadCase, reference))
+            throw new InvalidOperationException("The installed force population changed list ownership, case order or assignment data.");
+
+        ((OSLoadAdapter)load).PopulateMemberConcentratedMoments(forBeams: new[] { first }, fromLoadCases: new[] { reference });
+        if (firstList.Count != 7 || second.MemberLoadItems.Count != 4 ||
+            firstList[5] is not MemberConcentratedMoment { Magnitude: -8, Position: 3 } moment ||
+            !ReferenceEquals(moment.LoadCase, reference) || native.ActiveCase != 7 || !native.ReferenceActive)
+            throw new InvalidOperationException("The installed moment population changed assignments or the selected case.");
+
+        var parameterTypes = new[] { typeof(IEnumerable<Beam>), typeof(IEnumerable<ILoadCase>) };
+        foreach (Type owner in new[] { typeof(IOSLoad), typeof(OSLoadAdapter) })
+        {
+            foreach (string name in new[] { nameof(IOSLoad.PopulateMemberConcentratedLoads), nameof(IOSLoad.PopulateMemberConcentratedMoments) })
+            {
+                var method = owner.GetMethod(name, parameterTypes);
+                if (method?.ReturnType != typeof(void) ||
+                    !method.GetParameters().Select(parameter => parameter.Name).SequenceEqual(new[] { "forBeams", "fromLoadCases" }) ||
+                    method.GetParameters().Any(parameter => parameter.IsOptional))
+                    throw new InvalidOperationException($"Unexpected installed signature for {owner.Name}.{name}.");
+            }
+        }
+    }
+
     private static void VerifySignature(Type owner, string name, Type result)
     {
         var method = owner.GetMethod(name, new[] { typeof(ILoadCase), typeof(int) });

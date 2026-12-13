@@ -96,6 +96,12 @@ Use `GetMemberUniformlyDistributedLoads(lc, mId)` for assigned uniform forces or
 
 The adapter activates the supplied primary or reference case and returns an independent list of assignments in native order. It checks the count and active case around the fetch, requires an integral zero status and reads complete finite value columns. A verified zero count yields an empty list. Each result retains the supplied case, which stays active after a successful switch.
 
+## Populate concentrated member loads
+
+Use `PopulateMemberConcentratedLoads(forBeams, fromLoadCases)` to append point forces or `PopulateMemberConcentratedMoments(forBeams, fromLoadCases)` to append point moments. Supply beams with positive analytical member numbers and existing primary or reference cases. Each `Beam` owns its `MemberLoadItems` list. The methods retain existing items, append independent records for each occurrence in the input sequences and retain the supplied case object on every new record.
+
+The adapter reads cases in input order, then beams in input order within each case. It appends records in the order OpenSTAAD returns them, after verifying all reads and the captured member and case identities. A failed read leaves the lists intact. An empty beam or case sequence skips native reads. The last successfully activated case stays active.
+
 ## C# example
 
 ~~~csharp
@@ -150,6 +156,13 @@ foreach (var force in load.GetMemberUniformlyDistributedLoads(currentCase, mId: 
 
 foreach (var distributedMoment in load.GetMemberUniformMoments(referenceCase, mId: 13))
     Console.WriteLine($"{distributedMoment.Direction} {distributedMoment.Magnitude} from {distributedMoment.SPosition} to {distributedMoment.EPosition}, offset {distributedMoment.Eccentricity}");
+
+var beam = new StaadPro.Interop.Core.Entities.Beam { Id = 13 };
+var selectedBeams = new[] { beam };
+var selectedCases = new[] { currentCase, referenceCase };
+load.PopulateMemberConcentratedLoads(selectedBeams, selectedCases);
+load.PopulateMemberConcentratedMoments(selectedBeams, selectedCases);
+Console.WriteLine(beam.MemberLoadItems.Count);
 ~~~
 
 ## Lifetime, failures and validation limits

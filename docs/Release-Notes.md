@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261213.3 - 13 December 2026
+
+Added `PopulateMemberConcentratedLoads` and `PopulateMemberConcentratedMoments`. Both append detached assignments to each supplied beam's `MemberLoadItems` after all reads succeed. The appended records retain their original case objects and native order. [Populate concentrated member loads](Load-Case-Metadata.md#populate-concentrated-member-loads).
+
 ## 1.0.0-preview.20261213.2 - 13 December 2026
 
 Added `GetMemberUniformlyDistributedLoads` and `GetMemberUniformMoments` for primary and reference cases. The methods preserve signed force or moment intensity per unit length, along-member distances, zero end markers and shear-center eccentricity. [Uniform member forces and moments](Load-Case-Metadata.md#read-uniform-member-forces-and-moments).

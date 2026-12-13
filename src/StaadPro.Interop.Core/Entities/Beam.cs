@@ -1,13 +1,15 @@
+using System.Collections.Generic;
+using System.Text.Json.Serialization;
+using StaadPro.Interop.Core.Base;
 using StaadPro.Interop.Core.Common;
 
 namespace StaadPro.Interop.Core.Entities
 {
-    /// <summary>Stores detached analytical-member identity, supplied endpoints, beta angle and steel utilization.</summary>
+    /// <summary>Stores detached analytical-member identity, endpoints, beta angle, steel utilization and load assignments.</summary>
     /// <remarks>Uses managed property notifications without a native binding or geometry hydration. Construction does
     /// not validate IDs, create a native member, register node connectivity, initialize releases or calculate axes.
     /// Equality and hashing use mutable Id, matching the member-identity contract; remove/reinsert a Beam in ordinary
-    /// hash collections before changing its Id. Output batch dictionaries explicitly use reference identity instead.
-    /// This type supplies metadata for Output queries, rather than the complete geometry or design model.</remarks>
+    /// hash collections before changing its Id. Output batch dictionaries use reference identity.</remarks>
     public class Beam : ValidatablePropertyStore, IEntity
     {
         /// <summary>Creates an uninitialized detached member with zero ID/ratio and null endpoints.</summary>
@@ -41,6 +43,12 @@ namespace StaadPro.Interop.Core.Entities
         /// <remarks>Notifications run synchronously after storing a changed value. A handler exception propagates after
         /// that write; it does not roll back earlier writes. An unpopulated zero is not proof of design success.</remarks>
         public double UtilizationRatio { get => Get<double>(); set => Set(value); }
+
+        /// <summary>Gets this beam's editable list of managed member load assignments.</summary>
+        /// <value>A list owned by this beam and initialized empty by every constructor.</value>
+        /// <remarks>Load population appends to this list in place. The collection is transient for System.Text.Json serialization.</remarks>
+        [JsonIgnore]
+        public List<MemberLoad> MemberLoadItems { get; } = [];
 
         /// <summary>Computes a hash from the current mutable member ID.</summary>
         /// <returns>The current integer ID hash; changing Id invalidates ordinary hash-collection placement.</returns>

@@ -155,6 +155,26 @@ namespace StaadPro.Interop.Core.Adapters.Models
             });
         }
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberLinearVaryingLoads']/*" />
+        public void PopulateMemberLinearVaryingLoads(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases)
+        {
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                MemberLoadPopulation.Append((object)wrapper.RawLoad, forBeams, fromLoadCases, DistributedMemberLoadReader.ReadLinearVarying);
+                return true;
+            });
+        }
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberTrapezoidalLoads']/*" />
+        public void PopulateMemberTrapezoidalLoads(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases)
+        {
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                MemberLoadPopulation.Append((object)wrapper.RawLoad, forBeams, fromLoadCases, DistributedMemberLoadReader.ReadTrapezoidal);
+                return true;
+            });
+        }
+
         /// <summary>Reads the title of one native load case without activating it.</summary>
         /// <param name="lcId">Positive native load-case ID; not a collection index.</param>
         /// <returns>The exact native string, including an explicitly empty title. Non-string/null outputs throw.</returns>

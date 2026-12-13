@@ -20,6 +20,39 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             DistributedMemberLoadFixture.Verify();
 
         [Test]
+        public void AppendsLinearAndTrapezoidalAssignmentsInPlace() =>
+            DistributedMemberLoadFixture.VerifyPopulation();
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void FailedDistributedReadLeavesTheWholeBatchUnapplied(bool trapezoidal)
+        {
+            var native = new DistributedMemberLoadNative();
+            using var wrapper = Wrap(native);
+            var first = new Beam { Id = 13 };
+            var second = new Beam { Id = 24 };
+            var existing = new MemberConcentratedLoad();
+            first.MemberLoadItems.Add(existing);
+            string kind = trapezoidal ? "trapezoidal" : "linear";
+            native.OnCount = () =>
+            {
+                if (native.Calls[^1] == $"{kind} count 24")
+                    native.FetchStatus = -1;
+            };
+            var beams = new[] { first, second };
+            var cases = new[] { new LoadCase(7) };
+
+            if (trapezoidal)
+                Assert.Throws<InvalidOperationException>(() => wrapper.Load.PopulateMemberTrapezoidalLoads(beams, cases));
+            else
+                Assert.Throws<InvalidOperationException>(() => wrapper.Load.PopulateMemberLinearVaryingLoads(beams, cases));
+
+            Assert.That(native.Calls, Has.Member($"{kind} values 13").And.Member($"{kind} values 24"));
+            Assert.That(first.MemberLoadItems.Single(), Is.SameAs(existing));
+            Assert.That(second.MemberLoadItems, Is.Empty);
+        }
+
+        [Test]
         public void ReturnsIndependentEmptyListsWithoutFetchingAssignments()
         {
             var native = new DistributedMemberLoadNative { Count = 0 };

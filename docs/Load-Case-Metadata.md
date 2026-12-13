@@ -102,6 +102,12 @@ Use `PopulateMemberConcentratedLoads(forBeams, fromLoadCases)` to append point f
 
 The adapter reads cases in input order, then beams in input order within each case. It appends records in the order OpenSTAAD returns them, after verifying all reads and the captured member and case identities. A failed read leaves the lists intact. An empty beam or case sequence skips native reads. The last successfully activated case stays active.
 
+## Populate distributed member loads
+
+Call `PopulateMemberLinearVaryingLoads(forBeams, fromLoadCases)` for linear and triangular assignments or `PopulateMemberTrapezoidalLoads(forBeams, fromLoadCases)` for trapezoidal assignments. Both accept beams with positive analytical member numbers and existing primary or reference cases. The records preserve the direction and signed intensities reported by OpenSTAAD. Trapezoidal records also preserve both span distances, including any zero markers.
+
+Each call appends to the original `Beam.MemberLoadItems` lists after reading all requested beam and case pairs. The new records retain the supplied case objects and native assignment order. Existing items stay in place if the batch succeeds or a read fails.
+
 ## C# example
 
 ~~~csharp
@@ -162,6 +168,8 @@ var selectedBeams = new[] { beam };
 var selectedCases = new[] { currentCase, referenceCase };
 load.PopulateMemberConcentratedLoads(selectedBeams, selectedCases);
 load.PopulateMemberConcentratedMoments(selectedBeams, selectedCases);
+load.PopulateMemberLinearVaryingLoads(selectedBeams, selectedCases);
+load.PopulateMemberTrapezoidalLoads(selectedBeams, selectedCases);
 Console.WriteLine(beam.MemberLoadItems.Count);
 ~~~
 

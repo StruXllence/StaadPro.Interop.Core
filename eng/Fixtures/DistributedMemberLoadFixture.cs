@@ -126,6 +126,47 @@ internal static class DistributedMemberLoadFixture
         }
     }
 
+    internal static void VerifyPopulation()
+    {
+        var native = new DistributedMemberLoadNative();
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        var beam = new Beam { Id = 13 };
+        var existing = new MemberConcentratedLoad();
+        var assignments = beam.MemberLoadItems;
+        assignments.Add(existing);
+        var primary = new LoadCase(7, "Primary", LoadCaseType.PrimaryLoad);
+        var reference = new LoadCase(7, "Reference", LoadCaseType.ReferenceLoad);
+
+        load.PopulateMemberLinearVaryingLoads(forBeams: new[] { beam }, fromLoadCases: new[] { primary });
+        if (native.ReferenceActive || native.ActiveCase != 7 || assignments.Count != 3 ||
+            assignments[1] is not MemberLinearVaryingLoad { Direction: LoadDirection.GlobalY, WStart: -2.5, WEnd: 7 } linear ||
+            assignments[2] is not MemberLinearVaryingLoad { WStart: 0, WMiddle: -3.5, WEnd: 0 } triangular ||
+            !ReferenceEquals(linear.LoadCase, primary) || !ReferenceEquals(triangular.LoadCase, primary))
+            throw new InvalidOperationException("The installed linear population changed the case, direction or intensities.");
+
+        ((OSLoadAdapter)load).PopulateMemberTrapezoidalLoads(forBeams: new[] { beam }, fromLoadCases: new[] { reference });
+        if (!native.ReferenceActive || native.ActiveCase != 7 || !ReferenceEquals(beam.MemberLoadItems, assignments) ||
+            assignments.Count != 5 || !ReferenceEquals(assignments[0], existing) || !ReferenceEquals(assignments[1], linear) ||
+            assignments[3] is not MemberTrapezoidalLoad { Direction: LoadDirection.ProjectedZ, WStart: -4, WEnd: 8, SPosition: 0.75, EPosition: 4.25 } partial ||
+            assignments[4] is not MemberTrapezoidalLoad { SPosition: 0, EPosition: 0 } fullSpan ||
+            !ReferenceEquals(partial.LoadCase, reference) || !ReferenceEquals(fullSpan.LoadCase, reference))
+            throw new InvalidOperationException("The installed trapezoidal population changed the case, span or existing assignments.");
+
+        var parameters = new[] { typeof(IEnumerable<Beam>), typeof(IEnumerable<ILoadCase>) };
+        foreach (Type owner in new[] { typeof(IOSLoad), typeof(OSLoadAdapter) })
+        {
+            foreach (string name in new[] { nameof(IOSLoad.PopulateMemberLinearVaryingLoads), nameof(IOSLoad.PopulateMemberTrapezoidalLoads) })
+            {
+                var method = owner.GetMethod(name, parameters);
+                if (method?.ReturnType != typeof(void) ||
+                    !method.GetParameters().Select(parameter => parameter.Name).SequenceEqual(new[] { "forBeams", "fromLoadCases" }) ||
+                    method.GetParameters().Any(parameter => parameter.IsOptional))
+                    throw new InvalidOperationException($"Unexpected installed signature for {owner.Name}.{name}.");
+            }
+        }
+    }
+
     internal static void VerifyUniform()
     {
         var native = new DistributedMemberLoadNative();

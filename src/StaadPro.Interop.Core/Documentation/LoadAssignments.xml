@@ -184,5 +184,59 @@ wrapper.Load.PopulateMemberConcentratedMoments(new[] { beam }, new[] { lc });
 Console.WriteLine(beam.MemberLoadItems.Count);
       </code></example>
     </member>
+    <member name="PopulateMemberLinearVaryingLoads">
+      <summary>Appends assigned linear and triangular member loads from the requested cases to the supplied beams.</summary>
+      <param name="forBeams">Non-null sequence of managed beams with positive analytical member IDs in the current model. The method appends to each beam's <see cref="Beam.MemberLoadItems"/> list.</param>
+      <param name="fromLoadCases">Non-null sequence of existing primary or reference cases with positive IDs. Each appended record retains the supplied case object.</param>
+      <remarks>
+        <para>Enumerates both inputs once. Reads cases in input order and beams in input order within each case. Appends assignments in native order and preserves repeated inputs. Each <see cref="MemberLinearVaryingLoad"/> retains the reported direction and signed start, midspan and end intensities in native force-per-length units.</para>
+        <para>The adapter appends to the existing lists after all reads and captured identity checks succeed. An empty sequence produces no native reads. Repeated calls append fresh records. A failed read leaves the list contents intact, and the last successfully activated case stays active.</para>
+        <para>Use the wrapper's owning COM thread and coordinate access to the session and beam lists. Reacquire Load after refreshing the wrapper.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">Either input sequence is null.</exception>
+      <exception cref="ArgumentException">An input sequence contains a null entry.</exception>
+      <exception cref="ArgumentOutOfRangeException">A member or case ID is nonpositive.</exception>
+      <exception cref="NotSupportedException">A case is outside the primary and reference families.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, thread, case activation or native read could not be verified, or a supplied member ID, case ID or case family changed during the operation.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <seealso cref="IOSLoad.GetMemberLinearVaryingLoads(ILoadCase, int)"/>
+      <example><code>
+var beam = new StaadPro.Interop.Core.Entities.Beam { Id = 13 };
+var primary = wrapper.Load.GetPrimaryLoadCaseFromId(7);
+wrapper.Load.PopulateMemberLinearVaryingLoads(forBeams: new[] { beam }, fromLoadCases: new[] { primary });
+foreach (var item in beam.MemberLoadItems)
+    if (item is StaadPro.Interop.Core.Entities.MemberLinearVaryingLoad load)
+        Console.WriteLine($"{load.WStart}, {load.WMiddle}, {load.WEnd}");
+      </code></example>
+    </member>
+    <member name="PopulateMemberTrapezoidalLoads">
+      <summary>Appends assigned trapezoidal member loads from the requested cases to the supplied beams.</summary>
+      <param name="forBeams">Non-null sequence of managed beams with positive analytical member IDs in the current model. The method appends to each beam's <see cref="Beam.MemberLoadItems"/> list.</param>
+      <param name="fromLoadCases">Non-null sequence of existing primary or reference cases with positive IDs. Each appended record retains the supplied case object.</param>
+      <remarks>
+        <para>Enumerates both inputs once. Reads cases in input order and beams in input order within each case. Appends assignments in native order and preserves repeated inputs. Each <see cref="MemberTrapezoidalLoad"/> retains the reported direction, signed endpoint intensities, along-member distances and zero distance markers in native units.</para>
+        <para>The adapter appends to the existing lists after all reads and captured identity checks succeed. An empty sequence produces no native reads. Repeated calls append fresh records. A failed read leaves the list contents intact, and the last successfully activated case stays active.</para>
+        <para>Use the wrapper's owning COM thread and coordinate access to the session and beam lists. Reacquire Load after refreshing the wrapper.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">Either input sequence is null.</exception>
+      <exception cref="ArgumentException">An input sequence contains a null entry.</exception>
+      <exception cref="ArgumentOutOfRangeException">A member or case ID is nonpositive.</exception>
+      <exception cref="NotSupportedException">A case is outside the primary and reference families.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, thread, case activation or native read could not be verified, or a supplied member ID, case ID or case family changed during the operation.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <seealso cref="IOSLoad.GetMemberTrapezoidalLoads(ILoadCase, int)"/>
+      <example><code>
+var beam = new StaadPro.Interop.Core.Entities.Beam { Id = 13 };
+var reference = wrapper.Load.GetReferenceLoadCaseFromId(17);
+wrapper.Load.PopulateMemberTrapezoidalLoads(forBeams: new[] { beam }, fromLoadCases: new[] { reference });
+foreach (var item in beam.MemberLoadItems)
+    if (item is StaadPro.Interop.Core.Entities.MemberTrapezoidalLoad load)
+        Console.WriteLine($"{load.WStart} at {load.SPosition}, {load.WEnd} at {load.EPosition}");
+      </code></example>
+    </member>
   </members>
 </doc>

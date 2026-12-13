@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261213.4 - 13 December 2026
+
+Added `PopulateMemberLinearVaryingLoads` and `PopulateMemberTrapezoidalLoads`. Each method appends detached assignments to the supplied beams after the full batch succeeds. The assignments preserve the reported intensities, directions, trapezoidal span distances and supplied load case references. [Populate distributed member loads](Load-Case-Metadata.md#populate-distributed-member-loads).
+
 ## 1.0.0-preview.20261213.3 - 13 December 2026
 
 Added `PopulateMemberConcentratedLoads` and `PopulateMemberConcentratedMoments`. Both append detached assignments to each supplied beam's `MemberLoadItems` after all reads succeed. The appended records retain their original case objects and native order. [Populate concentrated member loads](Load-Case-Metadata.md#populate-concentrated-member-loads).

@@ -10,7 +10,7 @@ using StaadPro.Interop.Core.Adapters.Interfaces;
 using StaadPro.Interop.Core.Models;
 namespace StaadPro.Interop.Core.Adapters.Models
 {
-    /// <summary>Provides guarded load-case activation, metadata, nodal and member load queries, and prescribed support displacement assignments.</summary>
+    /// <summary>Provides guarded load-case metadata and activation, load queries and assignments, and prescribed support displacement.</summary>
     public sealed class OSLoadAdapter : OSBaseAdapter, IOSLoad
     {
         /// <summary>Captures the native Load object from the supplied wrapper.</summary>
@@ -226,6 +226,21 @@ namespace StaadPro.Interop.Core.Adapters.Models
             Wrapper.UseLoadBinding<IOSLoad>(this, wrapper =>
             {
                 NodalLoadAssignment.Add((object)wrapper.RawLoad, loadCase, nodes, forces);
+                return this;
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddNodalLoadSingle']/*" />
+        public IOSLoad AddNodalLoad(ILoadCase loadCase, Node node, Forces forces)
+        {
+            ArgumentNullException.ThrowIfNull(node);
+            return AddNodalLoad(loadCase, new[] { node }, forces);
+        }
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddMemberLoadSingle']/*" />
+        public IOSLoad AddMemberLoad(ILoadCase lc, Beam beam, MemberLoad ml) =>
+            Wrapper.UseLoadBinding<IOSLoad>(this, wrapper =>
+            {
+                MemberLoadAssignment.Add((object)wrapper.RawLoad, lc, beam, ml);
                 return this;
             });
 

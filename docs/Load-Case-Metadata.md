@@ -106,6 +106,14 @@ The adapter reads cases in input order, then beams in input order within each ca
 
 Pass an existing primary or reference case, a node sequence and a `Forces` value to `wrapper.Load.AddNodalLoad(loadCase, nodes, forces)`. The method sends one batch with the same six global components for every selected node in the model's input units. It keeps the case active. Call `PopulateNodalLoads` to refresh managed node lists after the write. After a failed acknowledgement, inspect the model before trying again. [Bentley OpenSTAAD nodal load reference](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0112421).
 
+Pass a single `Node` as the second argument to assign the six components to one node. The overload uses the same activation and acknowledgement checks as the batch method.
+
+## Assign a load to one member
+
+Call `AddMemberLoad(lc, beam, ml)` with an existing primary or reference case, a beam with a positive analytical ID, and a member load definition. Use `MemberConcentratedLoad` or `MemberConcentratedMoment` for point assignments, `MemberLinearVaryingLoad` or `MemberTrapezoidalLoad` for varying forces, and `MemberUniformlyDistributedLoad` or `MemberUniformMoment` for uniform assignments. The adapter passes the finite values in the model's input units, including zero span markers and signed eccentricities. OpenSTAAD validates direction compatibility and interprets span distances for the chosen load type. [Bentley member load specification](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.1/Help/en/topics/Commands_TechRef/r-stpst_Member_Load_Specification.html).
+
+The adapter checks the active case around one native write. Call `PopulateMemberLoads` to refresh the managed lists. Inspect the model before retrying a write whose native status or active case could not be confirmed.
+
 ## Populate and group load assignments
 
 Use `PopulateMemberLoads(beams, cases)` to replace each beam's managed load items with the six supported member families. Use `PopulateNodalLoads(nodes, cases)` to replace each node's managed force and moment assignments. Both return an eager collection containing the supplied entity references in input order. They update list contents in place after all reads succeed. Passing an empty case selection clears the selected managed lists without contacting OpenSTAAD. Use the per-family member methods when you want to append one family.

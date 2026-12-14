@@ -411,5 +411,58 @@ foreach (var repeatCase in wrapper.Load.GetRepeatLoadCases())
     Console.WriteLine($"{repeatCase.Id}: {repeatCase.Title}");
       </code></example>
     </member>
+    <member name="AddNodalLoadSingle">
+      <summary>Appends a joint load to one analytical node in an existing load case.</summary>
+      <param name="loadCase">Target primary or reference case with a positive native number in the current model.</param>
+      <param name="node">Target node with a positive analytical ID in the current model.</param>
+      <param name="forces">Finite global X, Y and Z force and moment components in the active model's input units.</param>
+      <returns>The current <see cref="IOSLoad"/> adapter after OpenSTAAD returns integral status zero and confirms the active case number.</returns>
+      <remarks>
+        <para>Uses the same activation and acknowledgement as the node-sequence overload. Captures the six signed components and node ID before activation, then submits one joint load. The selected case stays active after confirmation.</para>
+        <para>Call on the wrapper's owning COM thread and reacquire Load after refreshing the wrapper. Use <c>PopulateNodalLoads</c> to refresh managed node load items. If the native write or its confirmation fails, inspect the model before retrying. Repeated successful calls append additional load items.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">The case, node or force payload is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The node or case number is nonpositive, or a force or moment component is nonfinite.</exception>
+      <exception cref="NotSupportedException">The case family is outside the primary and reference families.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, activation, acknowledgement or active case number could not be verified.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <seealso cref="IOSLoad.AddNodalLoad(ILoadCase, IEnumerable{Node}, Forces)"/>
+      <example><code>
+var loadCase = wrapper.Load.GetPrimaryLoadCaseFromId(7);
+var node = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+var forces = new StaadPro.Interop.Core.Models.Forces(0, -5, 0, 0, 0, 0);
+wrapper.Load.AddNodalLoad(loadCase: loadCase, node: node, forces: forces);
+      </code></example>
+    </member>
+    <member name="AddMemberLoadSingle">
+      <summary>Appends a member load definition to one analytical beam in an existing load case.</summary>
+      <param name="lc">Target primary or reference case with a positive native number in the current model.</param>
+      <param name="beam">Target beam with a positive analytical member ID in the current model.</param>
+      <param name="ml">One of the six supported member load definitions with a defined direction and finite values in the active model's input units.</param>
+      <returns>The current <see cref="IOSLoad"/> adapter after OpenSTAAD returns integral status zero and confirms the active case number.</returns>
+      <remarks>
+        <para>Supports <see cref="MemberConcentratedLoad"/>, <see cref="MemberConcentratedMoment"/>,
+        <see cref="MemberLinearVaryingLoad"/>, <see cref="MemberTrapezoidalLoad"/>,
+        <see cref="MemberUniformlyDistributedLoad"/> and <see cref="MemberUniformMoment"/>. The record type selects the native assignment method. OpenSTAAD validates direction compatibility with the load type and applies its span conventions.</para>
+        <para>Captures the member number, direction and numeric fields before activation. Passes signs, span distances, eccentricities and zeros as supplied. The <paramref name="lc"/> argument selects the target case. That case stays active after confirmation.</para>
+        <para>Call on the wrapper's owning COM thread and reacquire Load after refreshing the wrapper. Use <c>PopulateMemberLoads</c> to refresh managed beam load items. If the native write or its confirmation fails, inspect the model before retrying. Repeated successful calls append additional load items.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">The case, beam or load definition is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The member or case number is nonpositive, the direction is undefined, or a load value is nonfinite.</exception>
+      <exception cref="NotSupportedException">The case family or managed member load type is unsupported.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, activation, acknowledgement or active case number could not be verified.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var loadCase = wrapper.Load.GetPrimaryLoadCaseFromId(7);
+var beam = new StaadPro.Interop.Core.Entities.Beam { Id = 13 };
+var pointLoad = new StaadPro.Interop.Core.Entities.MemberConcentratedLoad(
+    StaadPro.Interop.Core.Enums.LoadDirection.GlobalY, magnitude: -8, position: 1.25);
+wrapper.Load.AddMemberLoad(lc: loadCase, beam: beam, ml: pointLoad);
+      </code></example>
+    </member>
   </members>
 </doc>

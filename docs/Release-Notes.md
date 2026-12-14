@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261214.3 - 14 December 2026
+
+Added `AddNodalLoad(loadCase, node, forces)` and `AddMemberLoad(lc, beam, ml)` for an existing primary or reference case. The member overload handles six load definitions and preserves supplied directions, signs, and distances. Both overloads verify the native write status and active case number. [Load assignment guide](Load-Case-Metadata.md#assign-a-joint-load-to-nodes).
+
 ## 1.0.0-preview.20261214.2 - 14 December 2026
 
 `AddNodalLoad` appends a joint load to selected nodes. `ReadSlidingReaction` reads the signed reaction component along the configured sliding axis. [Assign joint loads](Load-Case-Metadata.md#assign-a-joint-load-to-nodes) · [Read sliding reactions](Support-Reactions-and-Static-Checks.md#read-a-sliding-reaction).

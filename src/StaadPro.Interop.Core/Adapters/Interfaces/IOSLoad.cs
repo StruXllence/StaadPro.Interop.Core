@@ -7,7 +7,7 @@ using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models.Root;
 namespace StaadPro.Interop.Core.Adapters.Interfaces
 {
-    /// <summary>Provides guarded load-case activation, metadata, nodal and member load queries, and prescribed support displacement assignments.</summary>
+    /// <summary>Provides guarded load-case metadata and activation, load queries and assignments, and prescribed support displacement.</summary>
     public interface IOSLoad : IOSBase
     {
         /// <summary>Gets the captured native Load object for advanced, apartment-aware interoperation.</summary>
@@ -150,6 +150,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// wrapper.Load.AddNodalLoad(loadCase, nodes, load);
         /// </code></example>
         IOSLoad AddNodalLoad(ILoadCase loadCase, IEnumerable<Node> nodes, Forces forces);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddNodalLoadSingle']/*" />
+        IOSLoad AddNodalLoad(ILoadCase loadCase, Node node, Forces forces);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddMemberLoadSingle']/*" />
+        IOSLoad AddMemberLoad(ILoadCase lc, Beam beam, MemberLoad ml);
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberLoads']/*" />
         IEnumerable<Beam> PopulateMemberLoads(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases);

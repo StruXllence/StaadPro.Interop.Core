@@ -123,6 +123,34 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberUniformMoments']/*" />
         void PopulateMemberUniformMoments(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases);
 
+        /// <summary>Appends the same global joint force and moment components to the selected nodes.</summary>
+        /// <param name="loadCase">An existing primary or reference load case with a positive number.</param>
+        /// <param name="nodes">A nonempty sequence of up to 100,000 nodes with positive analytical IDs. Repeated IDs receive one assignment.</param>
+        /// <param name="forces">The six finite global components in the active model's input units.</param>
+        /// <returns>The current Load adapter after native status zero and the active case number have been verified.</returns>
+        /// <remarks>
+        /// Enumerates the node selection once, keeps IDs in first-occurrence order and submits one batch after activation.
+        /// The target case remains active. The method changes the STAAD model and leaves managed node load lists alone.
+        /// Use <c>PopulateNodalLoads</c> to refresh those lists. Saving is a separate operation.
+        /// After a native failure or failed active-case check, inspect the model before retrying. Repeated successful calls append another assignment.
+        /// Call on the owning COM thread and reacquire Load after refreshing the wrapper.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">An input is null.</exception>
+        /// <exception cref="ArgumentException">The node selection is empty, contains null, or exceeds the supported size.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A node or case number is nonpositive or a component is nonfinite.</exception>
+        /// <exception cref="NotSupportedException">The case family is neither primary nor reference.</exception>
+        /// <exception cref="InvalidOperationException">The binding, activation, native acknowledgement or active case number cannot be verified.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required method.</exception>
+        /// <example><code>
+        /// var loadCase = wrapper.Load.GetPrimaryLoadCaseFromId(7);
+        /// var nodes = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 }, new StaadPro.Interop.Core.Entities.Node { Id = 12 } };
+        /// var load = new StaadPro.Interop.Core.Models.Forces(0, -5, 0, 0, 0, 0);
+        /// wrapper.Load.AddNodalLoad(loadCase, nodes, load);
+        /// </code></example>
+        IOSLoad AddNodalLoad(ILoadCase loadCase, IEnumerable<Node> nodes, Forces forces);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberLoads']/*" />
         IEnumerable<Beam> PopulateMemberLoads(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases);
 

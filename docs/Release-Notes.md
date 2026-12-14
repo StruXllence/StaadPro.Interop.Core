@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261214.2 - 14 December 2026
+
+`AddNodalLoad` appends a joint load to selected nodes. `ReadSlidingReaction` reads the signed reaction component along the configured sliding axis. [Assign joint loads](Load-Case-Metadata.md#assign-a-joint-load-to-nodes) · [Read sliding reactions](Support-Reactions-and-Static-Checks.md#read-a-sliding-reaction).
+
 ## 1.0.0-preview.20261214.1 - 14 December 2026
 
 Added complete member and nodal load population, named load-assignment groups and discovery of primary cases with repeat-load commands. Complete population stages reads before replacing managed lists. Grouped reads keep identical repeated assignments in separate groups. [Load population and grouping](Load-Case-Metadata.md#populate-and-group-load-assignments).

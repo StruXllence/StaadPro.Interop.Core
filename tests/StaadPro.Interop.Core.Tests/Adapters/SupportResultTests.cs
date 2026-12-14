@@ -140,6 +140,33 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.That(native.Calls, Has.Count.EqualTo(1));
         }
 
+        [TestCase(GlobalAxis.X, false, 1d)]
+        [TestCase(GlobalAxis.Y, true, -2d)]
+        [TestCase(GlobalAxis.Z, false, 3d)]
+        public void SlidingReactionSelectsTheAxisAndUsesTheSuppliedReactionNode(GlobalAxis axis, bool auxiliary, double expected)
+        {
+            var native = new Native();
+            using var wrapper = Wrap(native);
+            var slot = new SlotSupport(SlotBaseRestraints.GuidedPin(17, axis), axis, null, new SlotEnd(0.1));
+            Assert.That(wrapper.Output.ReadSlidingReaction(slot, 41, auxiliary ? 24 : null), Is.EqualTo(expected));
+            Assert.That(native.Calls, Is.EqualTo(new[] { $"support:{(auxiliary ? 24 : 17)}:41" }));
+        }
+
+        [Test]
+        public void SlidingReactionRejectsMissingDataAndInvalidInputs()
+        {
+            var native = new Native { Reactions = new[] { 1d, 2d, 3d, 4d, 5d, double.NaN } };
+            using var wrapper = Wrap(native);
+            var axis = GlobalAxis.X;
+            var slot = new SlotSupport(SlotBaseRestraints.GuidedPin(17, axis), axis, null, new SlotEnd(0.1));
+            Assert.Throws<ArgumentNullException>(() => wrapper.Output.ReadSlidingReaction(null, 1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.ReadSlidingReaction(slot, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.ReadSlidingReaction(slot, 1, 0));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Output.ReadSlidingReaction(slot, 1));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "support:17:1" }));
+        }
+
         [Test]
         public void ReadsOwnedReactionComponentsInNativeOrderWithoutNegation()
         {

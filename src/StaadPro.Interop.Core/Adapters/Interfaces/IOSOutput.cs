@@ -484,6 +484,30 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// </code></example>
         double ReadSlidingDisplacement(SlotSupport slot, int loadCaseId);
 
+        /// <summary>Reads the signed global support reaction component along the configured sliding axis.</summary>
+        /// <param name="slot">The sliding support definition that identifies the sliding axis and main node.</param>
+        /// <param name="loadCaseId">A positive load case number with existing results.</param>
+        /// <param name="reactionNodeId">Optional positive reaction node number. Supply the contact commands' ReactionNode for an auxiliary anchor. Null selects the main node.</param>
+        /// <returns>The reported FX, FY or FZ component, in the native units and sign convention.</returns>
+        /// <remarks>
+        /// Use this method for one reaction component, <c>ReadReactions</c> for all six components, or <c>ReadSlidingDisplacement</c> for translation.
+        /// The supplied node identifies the result location. This query neither infers a contact state nor reverses the reported sign.
+        /// Runs one native read on the wrapper's owning COM thread and verifies all six components. The method leaves the existing analysis and model unchanged.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The support definition is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The load case or supplied reaction node number is nonpositive.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The calling thread, current binding, native status or components cannot be qualified.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native query is unavailable.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Core.Enums.GlobalAxis.Y;
+        /// var open = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(2, axis);
+        /// var slot = new StaadPro.Interop.Core.Models.Support.SlotSupport(open, axis, null, new StaadPro.Interop.Core.Models.Support.SlotEnd(0.1));
+        /// Console.WriteLine(wrapper.Output.ReadSlidingReaction(slot, 1));
+        /// </code></example>
+        double ReadSlidingReaction(SlotSupport slot, int loadCaseId, int? reactionNodeId = null);
+
         /// <summary>Reads the global reaction forces and moments at a support node for an existing load case.</summary>
         /// <param name="node">Positive supported analytical node number.</param>
         /// <param name="loadCase">Positive load case number.</param>

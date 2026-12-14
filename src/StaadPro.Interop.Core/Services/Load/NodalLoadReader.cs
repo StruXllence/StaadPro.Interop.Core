@@ -8,7 +8,7 @@ namespace StaadPro.Interop.Core.Services.Load
 {
     internal static class NodalLoadReader
     {
-        internal static List<NodalLoad> Read(object binding, ILoadCase lc, int nId)
+        internal static List<NodalLoad> Read(object binding, ILoadCase lc, int nId, ILoadCase assignmentCase = null)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nId);
             int caseId = LoadCaseActivation.Activate(binding, lc);
@@ -41,7 +41,7 @@ namespace StaadPro.Interop.Core.Services.Load
             for (int i = 0; i < count; i++)
             {
                 var forces = new Forces(forcesX[i], forcesY[i], forcesZ[i], momentsX[i], momentsY[i], momentsZ[i]);
-                result.Add(new NodalLoad(lc, forces));
+                result.Add(new NodalLoad(assignmentCase ?? lc, forces));
             }
             return result;
         }

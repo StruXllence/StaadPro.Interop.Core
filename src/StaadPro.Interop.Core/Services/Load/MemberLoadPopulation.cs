@@ -72,7 +72,7 @@ namespace StaadPro.Interop.Core.Services.Load
             return beams;
         }
 
-        private static List<(ILoadCase Source, LoadCase Lookup)> CaptureCases(IEnumerable<ILoadCase> fromLoadCases)
+        internal static List<(ILoadCase Source, LoadCase Lookup)> CaptureCases(IEnumerable<ILoadCase> fromLoadCases)
         {
             var cases = new List<(ILoadCase, LoadCase)>();
             foreach (ILoadCase loadCase in fromLoadCases)

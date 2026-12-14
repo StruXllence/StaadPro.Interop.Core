@@ -1,3 +1,4 @@
+using StaadPro.Interop.Core.Base;
 using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Services.Load;
 using System;
@@ -194,6 +195,26 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return true;
             });
         }
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberLoads']/*" />
+        public IEnumerable<Beam> PopulateMemberLoads(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases) =>
+            Wrapper.UseLoadBinding(this, wrapper => LoadAssignmentPopulation.PopulateMembers((object)wrapper.RawLoad, forBeams, fromLoadCases));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateNodalLoads']/*" />
+        public IEnumerable<Node> PopulateNodalLoads(IEnumerable<Node> forNodes, IEnumerable<ILoadCase> fromLoadCases) =>
+            Wrapper.UseLoadBinding(this, wrapper => LoadAssignmentPopulation.PopulateNodes((object)wrapper.RawLoad, forNodes, fromLoadCases));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetMemberLoadsGroupedByLoadCase']/*" />
+        public IReadOnlyList<LoadCaseAssignmentGroups<MemberLoad, Beam>> GetMemberLoadsGroupedByLoadCase(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases) =>
+            Wrapper.UseLoadBinding(this, wrapper => LoadAssignmentPopulation.GroupMembers((object)wrapper.RawLoad, forBeams, fromLoadCases));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetNodalLoadsGroupedByLoadCase']/*" />
+        public IReadOnlyList<LoadCaseAssignmentGroups<NodalLoad, Node>> GetNodalLoadsGroupedByLoadCase(IEnumerable<Node> forNodes, IEnumerable<ILoadCase> fromLoadCases) =>
+            Wrapper.UseLoadBinding(this, wrapper => LoadAssignmentPopulation.GroupNodes((object)wrapper.RawLoad, forNodes, fromLoadCases));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetRepeatLoadCases']/*" />
+        public HashSet<ILoadCase> GetRepeatLoadCases() =>
+            Wrapper.UseLoadBinding(this, wrapper => RepeatLoadCaseReader.Read((object)wrapper.RawLoad));
 
         /// <summary>Reads the title of one native load case without activating it.</summary>
         /// <param name="lcId">Positive native load-case ID; not a collection index.</param>

@@ -30,6 +30,15 @@ namespace StaadPro.Interop.Core.Services.Load
             if (Array.IndexOf(LoadCaseMetadataReader.ReadIds(binding, family), caseId) < 0)
                 throw new InvalidOperationException($"OpenSTAAD has no {name} load case {caseId}.");
 
+            ActivateInventoriedCase(binding, caseId, isPrimary);
+        }
+
+        // The repeat-load scan takes one qualified inventory for the batch and verifies it after reading.
+        internal static void ActivateInventoriedPrimary(object binding, int caseId) =>
+            ActivateInventoriedCase(binding, caseId, true);
+
+        private static void ActivateInventoriedCase(object binding, int caseId, bool isPrimary)
+        {
             dynamic load = binding;
             bool acknowledged;
             if (isPrimary)
@@ -44,7 +53,7 @@ namespace StaadPro.Interop.Core.Services.Load
             }
 
             if (!acknowledged || ReadActiveCase(binding) != caseId)
-                throw new InvalidOperationException($"OpenSTAAD could not activate {name} load case {caseId}.");
+                throw new InvalidOperationException($"OpenSTAAD could not activate {(isPrimary ? "primary" : "reference")} load case {caseId}.");
         }
 
         internal static int ReadActiveCase(object binding) =>

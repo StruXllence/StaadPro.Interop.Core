@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using StaadPro.Interop.Core.Common;
 
 namespace StaadPro.Interop.Core.Entities
@@ -36,5 +38,11 @@ namespace StaadPro.Interop.Core.Entities
         /// <summary>Gets or sets the detached Z coordinate.</summary>
         /// <value>The stored caller value in caller length units, initially zero.</value>
         public double Z { get => Get<double>(); set => Set(value); }
+
+        /// <summary>Gets the editable list of nodal load assignments held by this managed node.</summary>
+        /// <value>A list owned by this node and initialized empty by every constructor.</value>
+        /// <remarks>Load population replaces the list contents in place. The list starts empty, is excluded from System.Text.Json serialization, and is independent of the native model.</remarks>
+        [JsonIgnore]
+        public List<NodalLoad> NodalLoadItems { get; } = [];
     }
 }

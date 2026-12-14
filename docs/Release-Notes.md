@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261214.1 - 14 December 2026
+
+Added complete member and nodal load population, named load-assignment groups and discovery of primary cases with repeat-load commands. Complete population stages reads before replacing managed lists. Grouped reads keep identical repeated assignments in separate groups. [Load population and grouping](Load-Case-Metadata.md#populate-and-group-load-assignments).
+
 ## 1.0.0-preview.20261214 - 14 December 2026
 
 Added `PopulateMemberUniformlyDistributedLoads` and `PopulateMemberUniformMoments`. Both append to the supplied beams after all reads succeed, retaining the original load case objects, signed intensities, span distances, and eccentricities. [Populate distributed member loads](Load-Case-Metadata.md#populate-distributed-member-loads).

@@ -292,5 +292,124 @@ foreach (var item in beam.MemberLoadItems)
         Console.WriteLine($"{moment.Magnitude} from {moment.SPosition} to {moment.EPosition}, offset {moment.Eccentricity}");
       </code></example>
     </member>
+    <member name="PopulateMemberLoads">
+      <summary>Refreshes the complete set of supported member load assignments on the supplied managed beams.</summary>
+      <param name="forBeams">The supplied beams with positive analytical IDs in the active model. The sequence is enumerated once. Repeated selections repeat the corresponding reads.</param>
+      <param name="fromLoadCases">The existing primary or reference cases to inspect. The sequence is enumerated once in order. Each assignment retains its original case object.</param>
+      <returns>An eager read-only sequence of the original beam references in input order, with their existing <c>MemberLoadItems</c> lists refreshed in place.</returns>
+      <remarks>
+        <para>The method observes concentrated forces and moments, uniform forces and moments, linearly varying loads and trapezoidal loads, in that order within each case. Reads are staged before any managed list content is replaced. An empty case sequence clears the selected managed lists without calling OpenSTAAD. Native numbers, signs and units are retained.</para>
+        <para>Use this method to refresh all six families. Use a per-family <c>PopulateMember*</c> method to append one family while keeping existing list content.</para>
+        <para>Runs synchronously within the current Load binding on the wrapper's owning COM thread. A successful native activation can leave its case active, including after a later read fails. The operation does not assign, save or analyze the model. Reacquire Load after refreshing the wrapper. Numeric activation and count checks cannot exclude external changes or establish a transactional model snapshot.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException">An input sequence is null.</exception>
+      <exception cref="System.ArgumentException">An input sequence contains a null entry.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">An entity or case ID is nonpositive.</exception>
+      <exception cref="System.NotSupportedException">A requested case is neither primary nor reference.</exception>
+      <exception cref="System.ObjectDisposedException">The wrapper is disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding or calling thread is invalid, a selected identity changes, or an activation or assignment read cannot be qualified.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required method.</exception>
+      <example><code>
+var forBeams = new[] { new StaadPro.Interop.Core.Entities.Beam { Id = 13 } };
+var cases = new[] { wrapper.Load.GetPrimaryLoadCaseFromId(7) };
+foreach (var entity in wrapper.Load.PopulateMemberLoads(forBeams, cases))
+    Console.WriteLine(entity.MemberLoadItems.Count);
+      </code></example>
+    </member>
+    <member name="PopulateNodalLoads">
+      <summary>Refreshes the complete set of supported nodal load assignments on the supplied managed nodes.</summary>
+      <param name="forNodes">The supplied nodes with positive analytical IDs in the active model. The sequence is enumerated once. Repeated selections repeat the corresponding reads.</param>
+      <param name="fromLoadCases">The existing primary or reference cases to inspect. The sequence is enumerated once in order. Each assignment retains its original case object.</param>
+      <returns>An eager read-only sequence of the original node references in input order, with their existing <c>NodalLoadItems</c> lists refreshed in place.</returns>
+      <remarks>
+        <para>The method observes the six global force and moment components for every reported nodal load. Reads are staged before any managed list content is replaced. An empty case sequence clears the selected managed lists without calling OpenSTAAD. Native numbers, signs and units are retained.</para>
+        <para>Use this method for batch refresh. Use <c>GetNodalLoads</c> to retrieve detached assignments for one node without refreshing a node object.</para>
+        <para>Runs synchronously within the current Load binding on the wrapper's owning COM thread. A successful native activation can leave its case active, including after a later read fails. The operation does not assign, save or analyze the model. Reacquire Load after refreshing the wrapper. Numeric activation and count checks cannot exclude external changes or establish a transactional model snapshot.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException">An input sequence is null.</exception>
+      <exception cref="System.ArgumentException">An input sequence contains a null entry.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">An entity or case ID is nonpositive.</exception>
+      <exception cref="System.NotSupportedException">A requested case is neither primary nor reference.</exception>
+      <exception cref="System.ObjectDisposedException">The wrapper is disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding or calling thread is invalid, a selected identity changes, or an activation or assignment read cannot be qualified.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required method.</exception>
+      <example><code>
+var forNodes = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 } };
+var cases = new[] { wrapper.Load.GetPrimaryLoadCaseFromId(7) };
+foreach (var entity in wrapper.Load.PopulateNodalLoads(forNodes, cases))
+    Console.WriteLine(entity.NodalLoadItems.Count);
+      </code></example>
+    </member>
+    <member name="GetMemberLoadsGroupedByLoadCase">
+      <summary>Reads and groups member load assignments by case and equal load definition.</summary>
+      <param name="forBeams">The supplied beams with positive analytical IDs in the active model. The sequence is enumerated once. Repeated selections repeat the corresponding reads.</param>
+      <param name="fromLoadCases">The existing primary or reference cases to inspect. The sequence is enumerated once in order. Each assignment retains its original case object.</param>
+      <returns>A read-only list of nonempty case groups. Each named assignment group has one representative load and a read-only list of supplied beams.</returns>
+      <remarks>
+        <para>The method observes concentrated forces and moments, uniform forces and moments, linearly varying loads and trapezoidal loads, in that order within each case. Reads are staged before any managed list content is replaced. An empty case sequence clears the selected managed lists without calling OpenSTAAD. Native numbers, signs and units are retained.</para>
+        <para>Matches assignments by case number and family, member load kind, direction, and all defining values. Repeated equal assignments on one entity occupy separate groups. A group's representative record also belongs to an entity's managed list. Use <c>PopulateMemberLoads</c> when you only need refreshed entity collections.</para>
+        <para>Runs synchronously within the current Load binding on the wrapper's owning COM thread. A successful native activation can leave its case active, including after a later read fails. The operation does not assign, save or analyze the model. Reacquire Load after refreshing the wrapper. Numeric activation and count checks cannot exclude external changes or establish a transactional model snapshot.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException">An input sequence is null.</exception>
+      <exception cref="System.ArgumentException">An input sequence contains a null entry.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">An entity or case ID is nonpositive.</exception>
+      <exception cref="System.NotSupportedException">A requested case is neither primary nor reference.</exception>
+      <exception cref="System.ObjectDisposedException">The wrapper is disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding or calling thread is invalid, a selected identity changes, or an activation or assignment read cannot be qualified.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required method.</exception>
+      <example><code>
+var forBeams = new[] { new StaadPro.Interop.Core.Entities.Beam { Id = 13 } };
+var cases = new[] { wrapper.Load.GetPrimaryLoadCaseFromId(7) };
+foreach (var loadCase in wrapper.Load.GetMemberLoadsGroupedByLoadCase(forBeams, cases))
+    foreach (var group in loadCase.Groups)
+        Console.WriteLine(group.Entities.Count);
+      </code></example>
+    </member>
+    <member name="GetNodalLoadsGroupedByLoadCase">
+      <summary>Reads and groups nodal load assignments by case and equal load definition.</summary>
+      <param name="forNodes">The supplied nodes with positive analytical IDs in the active model. The sequence is enumerated once. Repeated selections repeat the corresponding reads.</param>
+      <param name="fromLoadCases">The existing primary or reference cases to inspect. The sequence is enumerated once in order. Each assignment retains its original case object.</param>
+      <returns>A read-only list of nonempty case groups. Each named assignment group has one representative load and a read-only list of supplied nodes.</returns>
+      <remarks>
+        <para>The method observes the six global force and moment components for every reported nodal load. Reads are staged before any managed list content is replaced. An empty case sequence clears the selected managed lists without calling OpenSTAAD. Native numbers, signs and units are retained.</para>
+        <para>Matches assignments by case number and family, and all six component values. Repeated equal assignments on one entity occupy separate groups. A group's representative record also belongs to an entity's managed list. Use <c>PopulateNodalLoads</c> when you only need refreshed entity collections.</para>
+        <para>Runs synchronously within the current Load binding on the wrapper's owning COM thread. A successful native activation can leave its case active, including after a later read fails. The operation does not assign, save or analyze the model. Reacquire Load after refreshing the wrapper. Numeric activation and count checks cannot exclude external changes or establish a transactional model snapshot.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException">An input sequence is null.</exception>
+      <exception cref="System.ArgumentException">An input sequence contains a null entry.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">An entity or case ID is nonpositive.</exception>
+      <exception cref="System.NotSupportedException">A requested case is neither primary nor reference.</exception>
+      <exception cref="System.ObjectDisposedException">The wrapper is disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding or calling thread is invalid, a selected identity changes, or an activation or assignment read cannot be qualified.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required method.</exception>
+      <example><code>
+var forNodes = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 } };
+var cases = new[] { wrapper.Load.GetPrimaryLoadCaseFromId(7) };
+foreach (var loadCase in wrapper.Load.GetNodalLoadsGroupedByLoadCase(forNodes, cases))
+    foreach (var group in loadCase.Groups)
+        Console.WriteLine(group.Entities.Count);
+      </code></example>
+    </member>
+    <member name="GetRepeatLoadCases">
+      <summary>Finds primary load cases with a positive reported number of REPEAT LOAD commands.</summary>
+      <returns>A new set of detached case records with their native IDs, titles and engineering load types. Each is classified as <c>LoadCaseType.RepeatLoad</c>. A scan with no positive counts returns an empty set.</returns>
+      <remarks>
+        <para>Uses the current primary inventory and verifies each native activation before counting. The report is about commands in primary cases. Use <c>GetAllLoadCombinationCases</c> for load-combination metadata. Use the underlying primary case for activation or assignment queries.</para>
+        <para>OpenSTAAD also documents zero as a general error for this count. A zero is therefore unconfirmed and is excluded. The scan verifies the active number after each read and compares the primary inventories before and after scanning. Same-ID external edits remain possible.</para>
+        <para>The last successfully inspected primary case remains active. Empty inventories require no activation. Call on the wrapper's owning COM thread and reacquire Load after refreshing it. No repeat command is created, expanded, modified or analyzed.</para>
+      </remarks>
+      <exception cref="System.ObjectDisposedException">The wrapper is disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding or calling thread is invalid, the inventory changes, activation fails, or the native count or metadata cannot be qualified.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required method.</exception>
+      <example><code>
+foreach (var repeatCase in wrapper.Load.GetRepeatLoadCases())
+    Console.WriteLine($"{repeatCase.Id}: {repeatCase.Title}");
+      </code></example>
+    </member>
   </members>
 </doc>

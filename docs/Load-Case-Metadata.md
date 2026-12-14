@@ -102,6 +102,23 @@ Use `PopulateMemberConcentratedLoads(forBeams, fromLoadCases)` to append point f
 
 The adapter reads cases in input order, then beams in input order within each case. It appends records in the order OpenSTAAD returns them, after verifying all reads and the captured member and case identities. A failed read leaves the lists intact. An empty beam or case sequence skips native reads. The last successfully activated case stays active.
 
+## Populate and group load assignments
+
+Use `PopulateMemberLoads(beams, cases)` to replace each beam's managed load items with the six supported member families. Use `PopulateNodalLoads(nodes, cases)` to replace each node's managed force and moment assignments. Both return an eager collection containing the supplied entity references in input order. They update list contents in place after all reads succeed. Passing an empty case selection clears the selected managed lists without contacting OpenSTAAD. Use the per-family member methods when you want to append one family.
+
+Use `GetMemberLoadsGroupedByLoadCase` or `GetNodalLoadsGroupedByLoadCase` to refresh the same managed lists and also obtain case groups. Each case group contains a load definition and the entities sharing it. A repeated identical load on an entity produces an additional group, preserving the number of assignments. Matching uses exact native values and the case number and family. The representative load also belongs to one entity's managed list.
+
+```csharp
+var cases = new[] { wrapper.Load.GetPrimaryLoadCaseFromId(7) };
+var nodes = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 } };
+var groups = wrapper.Load.GetNodalLoadsGroupedByLoadCase(nodes, cases);
+foreach (var loadCase in groups)
+    foreach (var group in loadCase.Groups)
+        Console.WriteLine($"{loadCase.LoadCase.Id}: {group.Load.Forces.Fy} at {group.Entities.Count} nodes");
+```
+
+`GetRepeatLoadCases()` finds primary cases with a positive count of reported `REPEAT LOAD` commands. It returns detached metadata classified as `LoadCaseType.RepeatLoad`. Use the underlying primary case when activating the case for assignment reads. The scan leaves the last inspected primary case active. OpenSTAAD also documents zero as a general error, so a zero count cannot establish that a case lacks repeat loads. [Bentley repeat-load specification](https://prd-aws-docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.1/Help/en/topics/Commands_TechRef/r-stpst_Repeat_Load_Specification.html).
+
 ## Populate distributed member loads
 
 Call `PopulateMemberLinearVaryingLoads(forBeams, fromLoadCases)` for linear and triangular assignments or `PopulateMemberTrapezoidalLoads(forBeams, fromLoadCases)` for trapezoidal assignments. Both accept beams with positive analytical member numbers and existing primary or reference cases. The records preserve the direction and signed intensities reported by OpenSTAAD. Trapezoidal records also preserve both span distances, including any zero markers.

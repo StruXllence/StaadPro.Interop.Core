@@ -46,7 +46,7 @@ namespace StaadPro.Interop.Core.Entities
 
         /// <summary>Gets this beam's editable list of managed member load assignments.</summary>
         /// <value>A list owned by this beam and initialized empty by every constructor.</value>
-        /// <remarks>Load population appends to this list in place. The collection is transient for System.Text.Json serialization.</remarks>
+        /// <remarks>Per-family population appends to this list. Complete population replaces its contents in place. The collection is transient for System.Text.Json serialization.</remarks>
         [JsonIgnore]
         public List<MemberLoad> MemberLoadItems { get; } = [];
 

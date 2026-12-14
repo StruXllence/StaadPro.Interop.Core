@@ -1,4 +1,5 @@
 using StaadPro.Interop.Core.Models;
+using StaadPro.Interop.Core.Base;
 using StaadPro.Interop.Core.Entities;
 using System;
 using System.Collections.Generic;
@@ -121,6 +122,21 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberUniformMoments']/*" />
         void PopulateMemberUniformMoments(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberLoads']/*" />
+        IEnumerable<Beam> PopulateMemberLoads(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateNodalLoads']/*" />
+        IEnumerable<Node> PopulateNodalLoads(IEnumerable<Node> forNodes, IEnumerable<ILoadCase> fromLoadCases);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetMemberLoadsGroupedByLoadCase']/*" />
+        IReadOnlyList<LoadCaseAssignmentGroups<MemberLoad, Beam>> GetMemberLoadsGroupedByLoadCase(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetNodalLoadsGroupedByLoadCase']/*" />
+        IReadOnlyList<LoadCaseAssignmentGroups<NodalLoad, Node>> GetNodalLoadsGroupedByLoadCase(IEnumerable<Node> forNodes, IEnumerable<ILoadCase> fromLoadCases);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='GetRepeatLoadCases']/*" />
+        HashSet<ILoadCase> GetRepeatLoadCases();
 
         /// <summary>Reads the title of one native load case without activating it.</summary>
         /// <param name="lcId">Positive native load-case ID; not a collection index.</param>

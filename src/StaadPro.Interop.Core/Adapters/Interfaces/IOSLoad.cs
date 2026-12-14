@@ -116,6 +116,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberTrapezoidalLoads']/*" />
         void PopulateMemberTrapezoidalLoads(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberUniformlyDistributedLoads']/*" />
+        void PopulateMemberUniformlyDistributedLoads(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberUniformMoments']/*" />
+        void PopulateMemberUniformMoments(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases);
+
         /// <summary>Reads the title of one native load case without activating it.</summary>
         /// <param name="lcId">Positive native load-case ID; not a collection index.</param>
         /// <returns>The exact native string, including an explicitly empty title. Non-string/null outputs throw.</returns>

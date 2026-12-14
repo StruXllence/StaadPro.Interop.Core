@@ -238,5 +238,59 @@ foreach (var item in beam.MemberLoadItems)
         Console.WriteLine($"{load.WStart} at {load.SPosition}, {load.WEnd} at {load.EPosition}");
       </code></example>
     </member>
+    <member name="PopulateMemberUniformlyDistributedLoads">
+      <summary>Appends assigned uniform forces from the requested load cases to the supplied beams.</summary>
+      <param name="forBeams">Non-null sequence of managed beams with positive analytical member IDs in the current model. Appends go to each beam's <see cref="Beam.MemberLoadItems"/> list.</param>
+      <param name="fromLoadCases">Non-null sequence of existing primary or reference cases with positive IDs. Each appended record retains the supplied case object.</param>
+      <remarks>
+        <para>Enumerates both inputs once. Reads cases in input order and beams in input order within each case. Appends records in native order and preserves repeated inputs. Each <see cref="MemberUniformlyDistributedLoad"/> retains the reported direction, signed force intensity per unit length, span distances, and shear-center eccentricity. The values retain OpenSTAAD's read-back units and any zero end marker.</para>
+        <para>The adapter appends to the existing lists after all reads and captured identity checks succeed. An empty input sequence produces no native reads. Repeated calls append fresh records. A failed read leaves the list contents intact. The last successfully activated case stays active.</para>
+        <para>Call on the owning COM thread and coordinate access to the STAAD session and beam lists. Reacquire Load after refreshing the wrapper.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">Either input sequence is null.</exception>
+      <exception cref="ArgumentException">An input sequence contains a null entry.</exception>
+      <exception cref="ArgumentOutOfRangeException">A member or case ID is nonpositive.</exception>
+      <exception cref="NotSupportedException">A case is outside the primary and reference families.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, thread, case activation or native read could not be verified, or a supplied member ID, case ID or case family changed during the operation.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <seealso cref="IOSLoad.GetMemberUniformlyDistributedLoads(ILoadCase, int)"/>
+      <example><code>
+var beam = new StaadPro.Interop.Core.Entities.Beam { Id = 13 };
+var primary = wrapper.Load.GetPrimaryLoadCaseFromId(7);
+wrapper.Load.PopulateMemberUniformlyDistributedLoads(forBeams: new[] { beam }, fromLoadCases: new[] { primary });
+foreach (var item in beam.MemberLoadItems)
+    if (item is StaadPro.Interop.Core.Entities.MemberUniformlyDistributedLoad force)
+        Console.WriteLine($"{force.Magnitude} from {force.SPosition} to {force.EPosition}, offset {force.Eccentricity}");
+      </code></example>
+    </member>
+    <member name="PopulateMemberUniformMoments">
+      <summary>Appends assigned uniform moments from the requested load cases to the supplied beams.</summary>
+      <param name="forBeams">Non-null sequence of managed beams with positive analytical member IDs in the current model. Appends go to each beam's <see cref="Beam.MemberLoadItems"/> list.</param>
+      <param name="fromLoadCases">Non-null sequence of existing primary or reference cases with positive IDs. Each appended record retains the supplied case object.</param>
+      <remarks>
+        <para>Enumerates both inputs once. Reads cases in input order and beams in input order within each case. Appends records in native order and preserves repeated inputs. Each <see cref="MemberUniformMoment"/> retains the reported direction, signed moment intensity per unit length, span distances, and shear-center eccentricity. The values retain OpenSTAAD's read-back units and any zero end marker.</para>
+        <para>The adapter appends to the existing lists after all reads and captured identity checks succeed. An empty input sequence produces no native reads. Repeated calls append fresh records. A failed read leaves the list contents intact. The last successfully activated case stays active.</para>
+        <para>Call on the owning COM thread and coordinate access to the STAAD session and beam lists. Reacquire Load after refreshing the wrapper.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">Either input sequence is null.</exception>
+      <exception cref="ArgumentException">An input sequence contains a null entry.</exception>
+      <exception cref="ArgumentOutOfRangeException">A member or case ID is nonpositive.</exception>
+      <exception cref="NotSupportedException">A case is outside the primary and reference families.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, thread, case activation or native read could not be verified, or a supplied member ID, case ID or case family changed during the operation.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <seealso cref="IOSLoad.GetMemberUniformMoments(ILoadCase, int)"/>
+      <example><code>
+var beam = new StaadPro.Interop.Core.Entities.Beam { Id = 13 };
+var reference = wrapper.Load.GetReferenceLoadCaseFromId(17);
+wrapper.Load.PopulateMemberUniformMoments(forBeams: new[] { beam }, fromLoadCases: new[] { reference });
+foreach (var item in beam.MemberLoadItems)
+    if (item is StaadPro.Interop.Core.Entities.MemberUniformMoment moment)
+        Console.WriteLine($"{moment.Magnitude} from {moment.SPosition} to {moment.EPosition}, offset {moment.Eccentricity}");
+      </code></example>
+    </member>
   </members>
 </doc>

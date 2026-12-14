@@ -154,9 +154,16 @@ internal static class DistributedMemberLoadFixture
             throw new InvalidOperationException("The installed trapezoidal population changed the case, span or existing assignments.");
 
         var parameters = new[] { typeof(IEnumerable<Beam>), typeof(IEnumerable<ILoadCase>) };
+        string[] populationMethods =
+        [
+            nameof(IOSLoad.PopulateMemberLinearVaryingLoads),
+            nameof(IOSLoad.PopulateMemberTrapezoidalLoads),
+            nameof(IOSLoad.PopulateMemberUniformlyDistributedLoads),
+            nameof(IOSLoad.PopulateMemberUniformMoments)
+        ];
         foreach (Type owner in new[] { typeof(IOSLoad), typeof(OSLoadAdapter) })
         {
-            foreach (string name in new[] { nameof(IOSLoad.PopulateMemberLinearVaryingLoads), nameof(IOSLoad.PopulateMemberTrapezoidalLoads) })
+            foreach (string name in populationMethods)
             {
                 var method = owner.GetMethod(name, parameters);
                 if (method?.ReturnType != typeof(void) ||
@@ -201,6 +208,42 @@ internal static class DistributedMemberLoadFixture
             VerifySignature(owner, nameof(IOSLoad.GetMemberUniformlyDistributedLoads), typeof(List<MemberUniformlyDistributedLoad>));
             VerifySignature(owner, nameof(IOSLoad.GetMemberUniformMoments), typeof(List<MemberUniformMoment>));
         }
+    }
+
+    internal static void VerifyUniformPopulation()
+    {
+        var native = new DistributedMemberLoadNative();
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        var beam = new Beam { Id = 13 };
+        var existing = new MemberConcentratedMoment();
+        var assignments = beam.MemberLoadItems;
+        assignments.Add(existing);
+        var primary = new LoadCase(7, "Primary", LoadCaseType.PrimaryLoad);
+        var reference = new LoadCase(7, "Reference", LoadCaseType.ReferenceLoad);
+
+        load.PopulateMemberUniformlyDistributedLoads(forBeams: new[] { beam }, fromLoadCases: new[] { primary });
+        if (native.ReferenceActive || native.ActiveCase != 7 || assignments.Count != 3 ||
+            assignments[1] is not MemberUniformlyDistributedLoad
+            {
+                Direction: LoadDirection.ProjectedY, Magnitude: -4.75,
+                SPosition: 0.375, EPosition: 5.25, Eccentricity: -0.125
+            } partialForce ||
+            assignments[2] is not MemberUniformlyDistributedLoad { SPosition: 0, EPosition: 0 } fullSpanForce ||
+            !ReferenceEquals(partialForce.LoadCase, primary) || !ReferenceEquals(fullSpanForce.LoadCase, primary))
+            throw new InvalidOperationException("The installed uniform force population changed the case, direction, intensity or span.");
+
+        ((OSLoadAdapter)load).PopulateMemberUniformMoments(forBeams: new[] { beam }, fromLoadCases: new[] { reference });
+        if (!native.ReferenceActive || native.ActiveCase != 7 || !ReferenceEquals(beam.MemberLoadItems, assignments) ||
+            assignments.Count != 5 || !ReferenceEquals(assignments[0], existing) || !ReferenceEquals(assignments[1], partialForce) ||
+            assignments[3] is not MemberUniformMoment
+            {
+                Direction: LoadDirection.ProjectedZ, Magnitude: -7.5,
+                SPosition: 1.25, EPosition: 3.75, Eccentricity: 0.0625
+            } partialMoment ||
+            assignments[4] is not MemberUniformMoment { SPosition: 0.5, EPosition: 0, Eccentricity: -0.25 } endMoment ||
+            !ReferenceEquals(partialMoment.LoadCase, reference) || !ReferenceEquals(endMoment.LoadCase, reference))
+            throw new InvalidOperationException("The installed uniform moment population changed the case, fields or existing assignments.");
     }
 
     private static void VerifySignature(Type owner, string name, Type returnType)

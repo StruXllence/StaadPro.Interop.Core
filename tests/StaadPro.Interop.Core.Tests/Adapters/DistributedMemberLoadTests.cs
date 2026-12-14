@@ -23,9 +23,15 @@ namespace StaadPro.Interop.Core.Tests.Adapters
         public void AppendsLinearAndTrapezoidalAssignmentsInPlace() =>
             DistributedMemberLoadFixture.VerifyPopulation();
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void FailedDistributedReadLeavesTheWholeBatchUnapplied(bool trapezoidal)
+        [Test]
+        public void AppendsUniformForcesAndMomentsWithTheirSpansAndEccentricities() =>
+            DistributedMemberLoadFixture.VerifyUniformPopulation();
+
+        [TestCase("linear")]
+        [TestCase("trapezoidal")]
+        [TestCase("uniform force")]
+        [TestCase("uniform moment")]
+        public void FailedDistributedReadLeavesTheWholeBatchUnapplied(string kind)
         {
             var native = new DistributedMemberLoadNative();
             using var wrapper = Wrap(native);
@@ -33,7 +39,6 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             var second = new Beam { Id = 24 };
             var existing = new MemberConcentratedLoad();
             first.MemberLoadItems.Add(existing);
-            string kind = trapezoidal ? "trapezoidal" : "linear";
             native.OnCount = () =>
             {
                 if (native.Calls[^1] == $"{kind} count 24")
@@ -42,10 +47,15 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             var beams = new[] { first, second };
             var cases = new[] { new LoadCase(7) };
 
-            if (trapezoidal)
-                Assert.Throws<InvalidOperationException>(() => wrapper.Load.PopulateMemberTrapezoidalLoads(beams, cases));
-            else
-                Assert.Throws<InvalidOperationException>(() => wrapper.Load.PopulateMemberLinearVaryingLoads(beams, cases));
+            TestDelegate populate = kind switch
+            {
+                "linear" => () => wrapper.Load.PopulateMemberLinearVaryingLoads(beams, cases),
+                "trapezoidal" => () => wrapper.Load.PopulateMemberTrapezoidalLoads(beams, cases),
+                "uniform force" => () => wrapper.Load.PopulateMemberUniformlyDistributedLoads(beams, cases),
+                "uniform moment" => () => wrapper.Load.PopulateMemberUniformMoments(beams, cases),
+                _ => throw new ArgumentOutOfRangeException(nameof(kind))
+            };
+            Assert.Throws<InvalidOperationException>(populate);
 
             Assert.That(native.Calls, Has.Member($"{kind} values 13").And.Member($"{kind} values 24"));
             Assert.That(first.MemberLoadItems.Single(), Is.SameAs(existing));

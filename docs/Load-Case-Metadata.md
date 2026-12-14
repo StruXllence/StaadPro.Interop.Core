@@ -106,6 +106,8 @@ The adapter reads cases in input order, then beams in input order within each ca
 
 Call `PopulateMemberLinearVaryingLoads(forBeams, fromLoadCases)` for linear and triangular assignments or `PopulateMemberTrapezoidalLoads(forBeams, fromLoadCases)` for trapezoidal assignments. Both accept beams with positive analytical member numbers and existing primary or reference cases. The records preserve the direction and signed intensities reported by OpenSTAAD. Trapezoidal records also preserve both span distances, including any zero markers.
 
+Call `PopulateMemberUniformlyDistributedLoads(forBeams, fromLoadCases)` for uniform forces or `PopulateMemberUniformMoments(forBeams, fromLoadCases)` for uniform moments. These records preserve direction, span distances, any zero end marker, and signed shear-center eccentricity. Force intensity is force per unit length. Moment intensity is moment per unit length.
+
 Each call appends to the original `Beam.MemberLoadItems` lists after reading all requested beam and case pairs. The new records retain the supplied case objects and native assignment order. Existing items stay in place if the batch succeeds or a read fails.
 
 ## C# example
@@ -170,6 +172,8 @@ load.PopulateMemberConcentratedLoads(selectedBeams, selectedCases);
 load.PopulateMemberConcentratedMoments(selectedBeams, selectedCases);
 load.PopulateMemberLinearVaryingLoads(selectedBeams, selectedCases);
 load.PopulateMemberTrapezoidalLoads(selectedBeams, selectedCases);
+load.PopulateMemberUniformlyDistributedLoads(selectedBeams, selectedCases);
+load.PopulateMemberUniformMoments(selectedBeams, selectedCases);
 Console.WriteLine(beam.MemberLoadItems.Count);
 ~~~
 

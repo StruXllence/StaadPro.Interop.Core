@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261214 - 14 December 2026
+
+Added `PopulateMemberUniformlyDistributedLoads` and `PopulateMemberUniformMoments`. Both append to the supplied beams after all reads succeed, retaining the original load case objects, signed intensities, span distances, and eccentricities. [Populate distributed member loads](Load-Case-Metadata.md#populate-distributed-member-loads).
+
 ## 1.0.0-preview.20261213.4 - 13 December 2026
 
 Added `PopulateMemberLinearVaryingLoads` and `PopulateMemberTrapezoidalLoads`. Each method appends detached assignments to the supplied beams after the full batch succeeds. The assignments preserve the reported intensities, directions, trapezoidal span distances and supplied load case references. [Populate distributed member loads](Load-Case-Metadata.md#populate-distributed-member-loads).

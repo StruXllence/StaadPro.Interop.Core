@@ -175,6 +175,26 @@ namespace StaadPro.Interop.Core.Adapters.Models
             });
         }
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberUniformlyDistributedLoads']/*" />
+        public void PopulateMemberUniformlyDistributedLoads(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases)
+        {
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                MemberLoadPopulation.Append((object)wrapper.RawLoad, forBeams, fromLoadCases, DistributedMemberLoadReader.ReadUniformForces);
+                return true;
+            });
+        }
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberUniformMoments']/*" />
+        public void PopulateMemberUniformMoments(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases)
+        {
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                MemberLoadPopulation.Append((object)wrapper.RawLoad, forBeams, fromLoadCases, DistributedMemberLoadReader.ReadUniformMoments);
+                return true;
+            });
+        }
+
         /// <summary>Reads the title of one native load case without activating it.</summary>
         /// <param name="lcId">Positive native load-case ID; not a collection index.</param>
         /// <returns>The exact native string, including an explicitly empty title. Non-string/null outputs throw.</returns>

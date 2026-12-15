@@ -66,6 +66,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewPrimaryLoadById']/*" />
         int CreateNewPrimaryLoad(int lcId, string lcTitle, LoadType loadType);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewPrimaryLoadAutomatic']/*" />
+        int CreateNewPrimaryLoad(string lcTitle, LoadType loadType);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewReferenceLoadById']/*" />
+        int CreateNewReferenceLoad(int lcId, string lcTitle, LoadType loadType);
+
         /// <summary>Reads the assigned global forces and moments for one node in an existing load case.</summary>
         /// <param name="lc">Positive-ID primary or reference case from the current model. Every returned record retains this case object.</param>
         /// <param name="nId">Positive analytical node number in the current model.</param>

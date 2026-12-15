@@ -620,5 +620,45 @@ int id = wrapper.Load.CreateNewPrimaryLoad(lcId: 7, lcTitle: "Roof wind",
 Console.WriteLine(id);
       </code></example>
     </member>
+    <member name="CreateNewPrimaryLoadAutomatic">
+      <summary>Creates an empty primary load case and lets OpenSTAAD assign its number.</summary>
+      <param name="lcTitle">The literal title to send to OpenSTAAD. Pass <see cref="string.Empty"/> for a blank title.</param>
+      <param name="loadType">A defined engineering load classification such as <see cref="LoadType.Live"/> or <see cref="LoadType.None"/>.</param>
+      <returns>The positive case number assigned by OpenSTAAD and verified in the primary load case inventory.</returns>
+      <remarks>
+        <para>Reads the primary and combination numbers before dispatch. Submits one native creation call. The returned number must be absent from those earlier inventories and present in the primary inventory after the call. Reference definitions have their own numbers.</para>
+        <para>Use the returned number to retrieve the new case or assign loads to it. OpenSTAAD controls active-case state during creation. Call on the owning COM thread and reacquire Load after refreshing the wrapper. If the call cannot be confirmed, inspect the model before retrying.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">The title is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The engineering load type is undefined.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding or an inventory is unusable, or the native result does not identify a new primary case.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+int number = wrapper.Load.CreateNewPrimaryLoad(lcTitle: "Office live load",
+    loadType: StaadPro.Interop.Core.Enums.LoadType.Live);
+Console.WriteLine(number);
+      </code></example>
+    </member>
+    <member name="CreateNewReferenceLoadById">
+      <summary>Creates an empty reference load definition at the specified reference number.</summary>
+      <param name="lcId">A positive reference number that is free in the reference inventory. Primary cases and combinations can use the same number.</param>
+      <param name="lcTitle">The literal title to send to OpenSTAAD. Pass <see cref="string.Empty"/> for a blank title.</param>
+      <param name="loadType">A defined engineering load classification such as <see cref="LoadType.Dead"/> or <see cref="LoadType.Mass"/>.</param>
+      <returns>The requested number after OpenSTAAD returns it and the reference inventory contains it.</returns>
+      <remarks>Checks the reference inventory for a conflict before one native creation call. OpenSTAAD can change the active case during creation. Call on the owning COM thread and reacquire Load after refreshing the wrapper. If the call cannot be confirmed, inspect the model before retrying.</remarks>
+      <exception cref="ArgumentNullException">The title is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The reference number is nonpositive or the engineering load type is undefined.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The reference number is occupied, the binding or inventory is unusable, or the native reply or inventory cannot confirm creation.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+int referenceNumber = wrapper.Load.CreateNewReferenceLoad(lcId: 27, lcTitle: "Equipment dead load",
+    loadType: StaadPro.Interop.Core.Enums.LoadType.Dead);
+Console.WriteLine(referenceNumber);
+      </code></example>
+    </member>
   </members>
 </doc>

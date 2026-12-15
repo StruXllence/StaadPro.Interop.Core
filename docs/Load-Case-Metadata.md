@@ -24,7 +24,9 @@ The Load adapter returns detached metadata through the existing `ILoadCase`, `Lo
 
 ## Create a load case
 
-Pass an `ILoadCase` with a positive number, a title and a defined engineering load type to `CreateNewLoadCase(lc)`. The case family selects primary or reference creation. Use `CreateNewPrimaryLoad(lcId, lcTitle, loadType)` to supply the primary fields directly and receive the verified number.
+Pass an `ILoadCase` with a positive number, a title and a defined engineering load type to `CreateNewLoadCase(lc)`. The case family selects primary or reference creation. Use `CreateNewPrimaryLoad(lcId, lcTitle, loadType)` or `CreateNewReferenceLoad(lcId, lcTitle, loadType)` to supply the case fields directly and receive the verified number.
+
+Call `CreateNewPrimaryLoad(lcTitle, loadType)` to use OpenSTAAD's automatic numbering. The wrapper checks that the returned number was free in the primary and combination inventories before creation and that it appears in the primary inventory afterward. [Bentley OpenSTAAD primary load creation](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0112388).
 
 Choose a free number for the case family. Primary cases and combinations share their numbers. Reference definitions have their own numbers. The wrapper checks for conflicts before writing and confirms the newly created case in its inventory. If either the native reply or inventory cannot confirm creation, inspect the model before retrying. [Bentley primary load creation](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/User_Interface/r-stpst-dbox_Create_Primary_Load_Case.html) · [Bentley reference load numbering](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v19/en/GUID-328BD1B9-DC11-4F3F-996B-369645A3CD72.html).
 

@@ -21,6 +21,8 @@ public sealed class LoadCaseCreationNative
     public List<int> CombinationIds { get; } = [20];
     public List<(LoadCaseType Family, int Id, string Title, int Type)> Creations { get; } = [];
     public int InventoryCalls { get; private set; }
+    public int AutomaticPrimaryCalls { get; private set; }
+    public int AutomaticPrimaryId { get; set; } = 41;
     public bool PublishCreatedCase { get; set; } = true;
     public Func<int, object> Reply { get; set; } = static id => id;
 
@@ -36,6 +38,12 @@ public sealed class LoadCaseCreationNative
 
     public int GetReferenceLoadCaseNumbers(ref object result) => Copy(ReferenceIds, ref result);
     public int GetLoadCombinationCaseNumbers(ref object result) => Copy(CombinationIds, ref result);
+
+    public object CreateNewPrimaryLoadEx(string title, int loadType)
+    {
+        AutomaticPrimaryCalls++;
+        return Create(LoadCaseType.PrimaryLoad, PrimaryIds, AutomaticPrimaryId, title, loadType);
+    }
 
     public object CreateNewPrimaryLoadEx2(string title, int loadType, int id) =>
         Create(LoadCaseType.PrimaryLoad, PrimaryIds, id, title, loadType);
@@ -67,6 +75,26 @@ public sealed class LoadCaseCreationNative
 
 internal static class LoadCaseCreationFixture
 {
+    internal static void VerifyDirectCreation()
+    {
+        var native = new LoadCaseCreationNative();
+        using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+        IOSLoad load = wrapper.Load;
+        var concrete = (OSLoadAdapter)load;
+
+        int primary = load.CreateNewPrimaryLoad(lcTitle: " Office live load ", loadType: LoadType.Live);
+        int reference = concrete.CreateNewReferenceLoad(lcId: 20, lcTitle: string.Empty, loadType: LoadType.Dead);
+        var expected = new[]
+        {
+            (LoadCaseType.PrimaryLoad, 41, " Office live load ", (int)LoadType.Live),
+            (LoadCaseType.ReferenceLoad, 20, string.Empty, (int)LoadType.Dead)
+        };
+        if (primary != 41 || reference != 20 || native.AutomaticPrimaryCalls != 1 ||
+            !native.Creations.SequenceEqual(expected) || !native.PrimaryIds.SequenceEqual(new[] { 3, 41 }) ||
+            !native.ReferenceIds.SequenceEqual(new[] { 4, 20 }) || !native.CombinationIds.SequenceEqual(new[] { 20 }))
+            throw new InvalidOperationException("Direct creation did not preserve native numbering, case families or titles.");
+    }
+
     internal static void Verify()
     {
         var native = new LoadCaseCreationNative();

@@ -15,6 +15,10 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             LoadCaseCreationFixture.Verify();
 
         [Test]
+        public void UsesTheServerAssignedPrimaryNumberAndExplicitReferenceNumber() =>
+            LoadCaseCreationFixture.VerifyDirectCreation();
+
+        [Test]
         public void RejectsInvalidInputsBeforeReadingTheInventories()
         {
             var native = new LoadCaseCreationNative();
@@ -28,6 +32,11 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.Throws<ArgumentOutOfRangeException>(() => load.CreateNewPrimaryLoad(-1, "Wind", LoadType.Wind));
             Assert.Throws<ArgumentNullException>(() => load.CreateNewPrimaryLoad(11, null, LoadType.Wind));
             Assert.Throws<ArgumentOutOfRangeException>(() => load.CreateNewPrimaryLoad(11, "Wind", (LoadType)24));
+            Assert.Throws<ArgumentNullException>(() => load.CreateNewPrimaryLoad(null, LoadType.Live));
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.CreateNewPrimaryLoad("Live", (LoadType)24));
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.CreateNewReferenceLoad(0, "Reference", LoadType.Dead));
+            Assert.Throws<ArgumentNullException>(() => load.CreateNewReferenceLoad(11, null, LoadType.Dead));
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.CreateNewReferenceLoad(11, "Reference", (LoadType)24));
             Assert.That(native.InventoryCalls, Is.Zero);
             Assert.That(native.Creations, Is.Empty);
         }
@@ -64,6 +73,40 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             var native = new LoadCaseCreationNative { PublishCreatedCase = false };
             using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
             Assert.Throws<InvalidOperationException>(() => wrapper.Load.CreateNewLoadCase(new LoadCase(11, "Missing", family)));
+            Assert.That(native.Creations, Has.Count.EqualTo(1));
+        }
+
+        [TestCase(0)]
+        [TestCase(-1)]
+        [TestCase(-8004)]
+        [TestCase(true)]
+        [TestCase("41")]
+        public void RejectsAnInvalidAutomaticPrimaryNumberWithoutRetry(object reply)
+        {
+            var native = new LoadCaseCreationNative { Reply = _ => reply, PublishCreatedCase = false };
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.CreateNewPrimaryLoad("Unconfirmed", LoadType.Live));
+            Assert.That(native.Creations, Has.Count.EqualTo(1));
+        }
+
+        [TestCase(3)]
+        [TestCase(20)]
+        public void RejectsAnAutomaticNumberPreviouslyOccupiedByAPrimaryCaseOrCombination(int number)
+        {
+            var native = new LoadCaseCreationNative { AutomaticPrimaryId = number, PublishCreatedCase = number == 20 };
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            var error = Assert.Throws<InvalidOperationException>(() => wrapper.Load.CreateNewPrimaryLoad("Duplicate", LoadType.Dead));
+            Assert.That(error.Message, Does.Contain("previously occupied"));
+            Assert.That(native.Creations, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void RequiresAnAutomaticNumberInThePrimaryInventoryEvenWhenItExistsAsAReference()
+        {
+            var native = new LoadCaseCreationNative { AutomaticPrimaryId = 4, PublishCreatedCase = false };
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            var error = Assert.Throws<InvalidOperationException>(() => wrapper.Load.CreateNewPrimaryLoad("Missing", LoadType.Live));
+            Assert.That(error.Message, Does.Contain("inventory does not contain"));
             Assert.That(native.Creations, Has.Count.EqualTo(1));
         }
     }

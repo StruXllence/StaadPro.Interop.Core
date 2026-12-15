@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261215 - 15 December 2026
+
+Added `AddMemberLoad(lc, beams, ml)` for a beam sequence and `AddMemberLoadsFromGroupsByLoadCase(grouped)` for typed groups. Batch writes preserve the first order of distinct beam IDs. Grouped writes validate case inventories before dispatch, preserve repeated assignments in separate groups, and stop at the first failed native acknowledgement. [Batch and grouped member loads](Load-Case-Metadata.md#assign-loads-to-a-batch-of-members).
+
 ## 1.0.0-preview.20261214.3 - 14 December 2026
 
 Added `AddNodalLoad(loadCase, node, forces)` and `AddMemberLoad(lc, beam, ml)` for an existing primary or reference case. The member overload handles six load definitions and preserves supplied directions, signs, and distances. Both overloads verify the native write status and active case number. [Load assignment guide](Load-Case-Metadata.md#assign-a-joint-load-to-nodes).

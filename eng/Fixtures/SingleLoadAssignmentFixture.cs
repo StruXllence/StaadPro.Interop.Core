@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using StaadPro.Interop.Core.Adapters.Interfaces;
 using StaadPro.Interop.Core.Adapters.Models;
@@ -18,6 +19,8 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
     public double[] Values { get; private set; } = [];
     public object Reply { get; set; } = 0;
     public int? SwitchAfterWrite { get; set; }
+    public int? FailOnWrite { get; set; }
+    public List<int[]> MemberSelections { get; } = [];
 
     public object AddMemberConcForce(int[] ids, int direction, double magnitude, double position, double eccentricity) =>
         Record(nameof(AddMemberConcForce), ids, direction, [magnitude, position, eccentricity]);
@@ -40,6 +43,26 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
     public object AddNodalLoad(int[] ids, double fx, double fy, double fz, double mx, double my, double mz) =>
         Record(nameof(AddNodalLoad), ids, null, [fx, fy, fz, mx, my, mz]);
 
+    public int GetConcForceCount(int id) => id == 13 ? 2 : 1;
+    public int GetConcMomentCount(int id) => 0;
+    public int GetUDLLoadCount(int id) => 0;
+    public int GetUNIMomentCount(int id) => 0;
+    public int GetLinearVaryingLoadCount(int id) => 0;
+    public int GetTrapLoadCount(int id) => 0;
+
+    public int GetConcForces(int id, ref object axes, ref object magnitude, ref object position, ref object eccentricity)
+    {
+        var axisColumn = (int[])axes;
+        for (int index = 0; index < axisColumn.Length; index++)
+        {
+            axisColumn[index] = (int)LoadDirection.GlobalY;
+            ((double[])magnitude)[index] = -3;
+            ((double[])position)[index] = 1.2;
+            ((double[])eccentricity)[index] = -0.25;
+        }
+        return 0;
+    }
+
     private object Record(string operation, int[] ids, int? direction, double[] values)
     {
         Writes++;
@@ -47,10 +70,12 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
         Ids = ids;
         Direction = direction;
         Values = values;
+        if (direction.HasValue)
+            MemberSelections.Add(ids);
         Calls.Add(operation);
         if (SwitchAfterWrite is int changedCase)
             ActiveNumberOverride = changedCase;
-        return Reply;
+        return Writes == FailOnWrite ? -1 : Reply;
     }
 }
 
@@ -100,6 +125,33 @@ internal static class SingleLoadAssignmentFixture
         if (native.Writes != 2 + 2 * cases.Length || node.NodalLoadItems.Count != 0 ||
             beam.MemberLoadItems.Count != 1 || !ReferenceEquals(beam.MemberLoadItems[0], existing))
             throw new InvalidOperationException("An assignment was repeated or a managed load list was changed.");
+    }
+
+    internal static void VerifyBatches()
+    {
+        var native = new SingleLoadAssignmentNative();
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad adapter = wrapper.Load;
+        var concrete = (OSLoadAdapter)adapter;
+        var primary = new LoadCase(7, "Primary", LoadCaseType.PrimaryLoad);
+        var reference = new LoadCase(7, "Reference", LoadCaseType.ReferenceLoad);
+        var end = new Beam { Id = 21 };
+        var start = new Beam { Id = 13 };
+        var definition = new MemberConcentratedLoad(LoadDirection.GlobalY, -3, 1.2, -0.25);
+
+        if (!ReferenceEquals(adapter.AddMemberLoad(lc: primary, beams: new[] { end, start, end }, ml: definition), adapter) ||
+            native.Writes != 1 || !native.Ids.SequenceEqual(new[] { 21, 13 }) || native.ReferenceActive)
+            throw new InvalidOperationException("The installed batch did not write the ordered distinct selection once.");
+
+        var groups = adapter.GetMemberLoadsGroupedByLoadCase(new[] { start, end }, new[] { primary, reference });
+        native.Calls.Clear();
+        if (!ReferenceEquals(concrete.AddMemberLoadsFromGroupsByLoadCase(grouped: groups), adapter) ||
+            native.Writes != 5 || !native.ReferenceActive ||
+            !native.MemberSelections.Select(ids => string.Join(",", ids)).SequenceEqual(new[] { "21,13", "13,21", "13", "13,21", "13" }) ||
+            !native.Calls.Where(call => call.StartsWith("activate ", StringComparison.Ordinal)).SequenceEqual(
+                new[] { "activate primary 7", "activate reference 7" }) ||
+            start.MemberLoadItems.Count != 4 || end.MemberLoadItems.Count != 2)
+            throw new InvalidOperationException("The installed grouped write changed assignment order, case family or managed results.");
     }
 
     private static void Check(IOSLoad result, IOSLoad adapter, SingleLoadAssignmentNative native,

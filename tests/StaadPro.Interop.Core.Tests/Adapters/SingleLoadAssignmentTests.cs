@@ -16,6 +16,45 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             SingleLoadAssignmentFixture.Verify();
 
         [Test]
+        public void PreservesBatchOrderAndSeparateRepeatedAssignments() =>
+            SingleLoadAssignmentFixture.VerifyBatches();
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ValidatesLaterGroupsBeforeTheFirstWrite(bool invalidPayload)
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var beam = new Beam { Id = 13 };
+            var first = new MemberConcentratedLoad(LoadDirection.GlobalY, -2, 1);
+            var later = new MemberConcentratedLoad(LoadDirection.GlobalY, invalidPayload ? double.NaN : -3, 1);
+            var groups = new[] { Group(new LoadCase(7), beam, first), Group(new LoadCase(99), beam, later) };
+
+            if (invalidPayload)
+                Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Load.AddMemberLoadsFromGroupsByLoadCase(groups));
+            else
+                Assert.Throws<InvalidOperationException>(() => wrapper.Load.AddMemberLoadsFromGroupsByLoadCase(groups));
+            Assert.That(native.Writes, Is.Zero);
+            Assert.That(native.ActiveCase, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void StopsAtTheFirstFailedWriteWithoutRetrying()
+        {
+            var native = new SingleLoadAssignmentNative { FailOnWrite = 2 };
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var beam = new Beam { Id = 13 };
+            var definition = new MemberConcentratedLoad(LoadDirection.GlobalY, -2, 1);
+            var groups = new[] { Group(new LoadCase(3), beam, definition), Group(new LoadCase(7), beam, definition),
+                Group(new LoadCase(17, "Reference", LoadCaseType.ReferenceLoad), beam, definition) };
+
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.AddMemberLoadsFromGroupsByLoadCase(groups));
+            Assert.That(native.Writes, Is.EqualTo(2));
+            Assert.That(native.ActiveCase, Is.EqualTo(7));
+            Assert.That(native.ReferenceActive, Is.False);
+        }
+
+        [Test]
         public void RejectsInvalidInputsBeforeNativeAccess()
         {
             var native = new SingleLoadAssignmentNative();
@@ -31,7 +70,7 @@ namespace StaadPro.Interop.Core.Tests.Adapters
                 load.AddNodalLoad(lc, new Node { Id = 11 }, new Forces { Mz = double.NaN }));
 
             Assert.Throws<ArgumentNullException>(() => load.AddMemberLoad(null, beam, memberLoad));
-            Assert.Throws<ArgumentNullException>(() => load.AddMemberLoad(lc, null, memberLoad));
+            Assert.Throws<ArgumentNullException>(() => load.AddMemberLoad(lc, beam: null, ml: memberLoad));
             Assert.Throws<ArgumentNullException>(() => load.AddMemberLoad(lc, beam, null));
             Assert.Throws<ArgumentOutOfRangeException>(() => load.AddMemberLoad(lc, new Beam(), memberLoad));
             Assert.Throws<NotSupportedException>(() => load.AddMemberLoad(lc, beam, new UnsupportedLoad()));
@@ -62,6 +101,9 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.Throws<InvalidOperationException>(() => wrapper.Load.AddMemberLoad(lc, beam, memberLoad));
             Assert.That(native.Writes, Is.EqualTo(1));
         }
+
+        private static LoadCaseAssignmentGroups<MemberLoad, Beam> Group(ILoadCase loadCase, Beam beam, MemberLoad load) =>
+            new(loadCase, [new LoadAssignmentGroup<MemberLoad, Beam>(load, [beam])]);
 
         private sealed class UnsupportedLoad : MemberLoad { }
     }

@@ -157,6 +157,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddMemberLoadSingle']/*" />
         IOSLoad AddMemberLoad(ILoadCase lc, Beam beam, MemberLoad ml);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddMemberLoadBatch']/*" />
+        IOSLoad AddMemberLoad(ILoadCase lc, IEnumerable<Beam> beams, MemberLoad ml);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddMemberLoadsFromGroupsByLoadCase']/*" />
+        IOSLoad AddMemberLoadsFromGroupsByLoadCase(IEnumerable<LoadCaseAssignmentGroups<MemberLoad, Beam>> grouped);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberLoads']/*" />
         IEnumerable<Beam> PopulateMemberLoads(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases);
 

@@ -244,6 +244,22 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return this;
             });
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddMemberLoadBatch']/*" />
+        public IOSLoad AddMemberLoad(ILoadCase lc, IEnumerable<Beam> beams, MemberLoad ml) =>
+            Wrapper.UseLoadBinding<IOSLoad>(this, wrapper =>
+            {
+                MemberLoadAssignment.Add((object)wrapper.RawLoad, lc, beams, ml);
+                return this;
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddMemberLoadsFromGroupsByLoadCase']/*" />
+        public IOSLoad AddMemberLoadsFromGroupsByLoadCase(IEnumerable<LoadCaseAssignmentGroups<MemberLoad, Beam>> grouped) =>
+            Wrapper.UseLoadBinding<IOSLoad>(this, wrapper =>
+            {
+                MemberLoadAssignment.AddGroups((object)wrapper.RawLoad, grouped);
+                return this;
+            });
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='PopulateMemberLoads']/*" />
         public IEnumerable<Beam> PopulateMemberLoads(IEnumerable<Beam> forBeams, IEnumerable<ILoadCase> fromLoadCases) =>
             Wrapper.UseLoadBinding(this, wrapper => LoadAssignmentPopulation.PopulateMembers((object)wrapper.RawLoad, forBeams, fromLoadCases));

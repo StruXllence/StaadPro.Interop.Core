@@ -464,5 +464,55 @@ var pointLoad = new StaadPro.Interop.Core.Entities.MemberConcentratedLoad(
 wrapper.Load.AddMemberLoad(lc: loadCase, beam: beam, ml: pointLoad);
       </code></example>
     </member>
+    <member name="AddMemberLoadBatch">
+      <summary>Appends the same member load definition to selected analytical beams in one load case.</summary>
+      <param name="lc">An existing primary or reference case with a positive native number.</param>
+      <param name="beams">A sequence of one to 100,000 beams with positive analytical member IDs. The first occurrence of each member ID determines its position in the native selection.</param>
+      <param name="ml">A concentrated force or moment, linearly varying or trapezoidal force, uniform force, or uniform moment. Supply a defined direction and finite values in the model's input units.</param>
+      <returns>The current <see cref="IOSLoad"/> adapter after the native write reports integral status zero and the requested case is confirmed active.</returns>
+      <remarks>
+        <para>Enumerates the beam selection once. Captures the case identity, member IDs, direction and numeric fields before activation. Submits one native write with the distinct member IDs. OpenSTAAD interprets direction, signs and span markers for the selected definition. The explicit <paramref name="lc"/> determines the target case.</para>
+        <para>Call on the wrapper's owning COM thread. The selected case stays active. Use <c>PopulateMemberLoads</c> to refresh the managed lists. Reacquire the adapter after refreshing the wrapper. A failed native write or acknowledgement can leave changes in the model. Inspect the model before retrying.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">The case, beam sequence or definition is null.</exception>
+      <exception cref="ArgumentException">The beam sequence is empty, contains a null entry or exceeds the supported size.</exception>
+      <exception cref="ArgumentOutOfRangeException">A case or member number is nonpositive, a direction is undefined or a load value is nonfinite.</exception>
+      <exception cref="NotSupportedException">The case family or member load type is unsupported.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, case, activation or native acknowledgement could not be verified.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var lc = wrapper.Load.GetPrimaryLoadCaseFromId(7);
+var beams = new[] { new StaadPro.Interop.Core.Entities.Beam { Id = 13 }, new StaadPro.Interop.Core.Entities.Beam { Id = 21 } };
+var ml = new StaadPro.Interop.Core.Entities.MemberUniformlyDistributedLoad(
+    StaadPro.Interop.Core.Enums.LoadDirection.GlobalY, -4, 0, 0, 0);
+wrapper.Load.AddMemberLoad(lc: lc, beams: beams, ml: ml);
+      </code></example>
+    </member>
+    <member name="AddMemberLoadsFromGroupsByLoadCase">
+      <summary>Appends grouped member loads to their primary or reference cases in the current model.</summary>
+      <param name="grouped">Case groups such as those returned by <c>GetMemberLoadsGroupedByLoadCase</c>, in the order to apply them. The target model must contain each represented case and analytical beam number. An empty sequence performs no writes.</param>
+      <returns>The current <see cref="IOSLoad"/> adapter after all group writes have been acknowledged.</returns>
+      <remarks>
+        <para>Captures case and beam identities and validates every load definition before the first write. Verifies the native inventory for each represented case family. Activates each nonempty case entry and writes its load groups in order. Distinct members within each group receive that definition once. Separate groups preserve repeated assignments. Case, group and total member counts are each bounded to 100,000.</para>
+        <para>Checks integral status zero and the active case number for every write. A failed activation or write stops the operation. Earlier native writes can persist and the last selected case can remain active. Inspect the model before retrying. Call on the wrapper's owning COM thread and reacquire the adapter after refreshing the wrapper. Use <c>PopulateMemberLoads</c> to refresh the managed lists.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">The group sequence or a required case or member sequence is null.</exception>
+      <exception cref="ArgumentException">A group or member selection is invalid or exceeds the supported size.</exception>
+      <exception cref="ArgumentOutOfRangeException">A case or member number is nonpositive, a direction is undefined or a load value is nonfinite.</exception>
+      <exception cref="NotSupportedException">A case family or member load type is unsupported.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, case inventory, activation or native acknowledgement could not be verified.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var lc = wrapper.Load.GetPrimaryLoadCaseFromId(7);
+var beams = new[] { new StaadPro.Interop.Core.Entities.Beam { Id = 13 } };
+var grouped = wrapper.Load.GetMemberLoadsGroupedByLoadCase(beams, new[] { lc });
+// Apply only when you intend to append these assignments to the target model.
+wrapper.Load.AddMemberLoadsFromGroupsByLoadCase(grouped: grouped);
+      </code></example>
+    </member>
   </members>
 </doc>

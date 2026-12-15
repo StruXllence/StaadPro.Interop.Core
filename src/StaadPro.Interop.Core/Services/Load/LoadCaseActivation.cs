@@ -9,6 +9,13 @@ namespace StaadPro.Interop.Core.Services.Load
     {
         internal static int Activate(object binding, ILoadCase lc)
         {
+            var (caseId, family) = Capture(lc);
+            Activate(binding, caseId, family);
+            return caseId;
+        }
+
+        internal static (int Id, LoadCaseType Family) Capture(ILoadCase lc)
+        {
             ArgumentNullException.ThrowIfNull(lc);
             int caseId = lc.Id;
             LoadCaseType family = lc.CaseType;
@@ -16,29 +23,29 @@ namespace StaadPro.Interop.Core.Services.Load
             if (family is not (LoadCaseType.PrimaryLoad or LoadCaseType.ReferenceLoad))
                 throw new NotSupportedException("Select a primary or reference load case.");
 
-            Activate(binding, caseId, family);
-            return caseId;
+            return (caseId, family);
         }
 
         internal static void ActivatePrimary(object binding, int caseId) =>
             Activate(binding, caseId, LoadCaseType.PrimaryLoad);
 
-        private static void Activate(object binding, int caseId, LoadCaseType family)
+        internal static void Activate(object binding, int caseId, LoadCaseType family)
         {
             bool isPrimary = family == LoadCaseType.PrimaryLoad;
             string name = isPrimary ? "primary" : "reference";
             if (Array.IndexOf(LoadCaseMetadataReader.ReadIds(binding, family), caseId) < 0)
                 throw new InvalidOperationException($"OpenSTAAD has no {name} load case {caseId}.");
 
-            ActivateInventoriedCase(binding, caseId, isPrimary);
+            ActivateInventoriedCase(binding, caseId, family);
         }
 
         // The repeat-load scan takes one qualified inventory for the batch and verifies it after reading.
         internal static void ActivateInventoriedPrimary(object binding, int caseId) =>
-            ActivateInventoriedCase(binding, caseId, true);
+            ActivateInventoriedCase(binding, caseId, LoadCaseType.PrimaryLoad);
 
-        private static void ActivateInventoriedCase(object binding, int caseId, bool isPrimary)
+        internal static void ActivateInventoriedCase(object binding, int caseId, LoadCaseType family)
         {
+            bool isPrimary = family == LoadCaseType.PrimaryLoad;
             dynamic load = binding;
             bool acknowledged;
             if (isPrimary)

@@ -114,6 +114,12 @@ Call `AddMemberLoad(lc, beam, ml)` with an existing primary or reference case, a
 
 The adapter checks the active case around one native write. Call `PopulateMemberLoads` to refresh the managed lists. Inspect the model before retrying a write whose native status or active case could not be confirmed.
 
+## Assign loads to a batch of members
+
+Pass a beam sequence to `AddMemberLoad(lc, beams, ml)` to append one shared definition to those members. The method captures the selection and writes once with distinct beam IDs in first-seen order.
+
+Pass the typed results of `GetMemberLoadsGroupedByLoadCase` to `AddMemberLoadsFromGroupsByLoadCase(grouped)` to append all the groups. Use a target model with matching case numbers, case families and analytical beam IDs. The method validates the definitions and case inventories before writing, then processes cases and groups in order. Repeated assignments across groups are preserved. Inspect the model before retrying after a failure because previous writes can persist.
+
 ## Populate and group load assignments
 
 Use `PopulateMemberLoads(beams, cases)` to replace each beam's managed load items with the six supported member families. Use `PopulateNodalLoads(nodes, cases)` to replace each node's managed force and moment assignments. Both return an eager collection containing the supplied entity references in input order. They update list contents in place after all reads succeed. Passing an empty case selection clears the selected managed lists without contacting OpenSTAAD. Use the per-family member methods when you want to append one family.

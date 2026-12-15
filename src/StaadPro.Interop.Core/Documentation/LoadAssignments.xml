@@ -580,5 +580,45 @@ var factors = new System.Collections.Generic.Dictionary&lt;int, double&gt; { [3]
 wrapper.Load.AddRepeatLoadsTo(7, factors);
       </code></example>
     </member>
+    <member name="CreateNewLoadCase">
+      <summary>Creates a primary load case or reference load definition with the number supplied by the caller.</summary>
+      <param name="lc">A detached case description with a positive <see cref="StaadPro.Interop.Core.Common.IEntity.Id"/>, a non-null title, a defined <see cref="LoadType"/> and a primary or reference case family.</param>
+      <returns>The current <see cref="IOSLoad"/> adapter after OpenSTAAD returns the requested number and the corresponding inventory contains it.</returns>
+      <remarks>
+        <para>Captures the supplied case fields before native access. Checks the primary and combination inventories for a new primary case, or the reference inventory for a new reference definition. A reference definition can share a number with a primary case or combination. Pass <see cref="string.Empty"/> for a blank title.</para>
+        <para>Creates only the empty case or definition. OpenSTAAD may change the active case during creation. Call on the wrapper's owning COM thread and reacquire Load after refreshing the wrapper. If native success cannot be confirmed, inspect the model before retrying. The supplied case object is left untouched.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">The case or its title is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The case number is nonpositive or the engineering load type is undefined.</exception>
+      <exception cref="NotSupportedException">The supplied case family is outside the primary and reference families.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The number is occupied in the relevant inventory, the binding is unusable, or the native reply or inventory cannot confirm creation.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var reference = new StaadPro.Interop.Core.Entities.LoadCase(27, "Equipment dead load",
+    StaadPro.Interop.Core.Enums.LoadCaseType.ReferenceLoad, StaadPro.Interop.Core.Enums.LoadType.Dead);
+wrapper.Load.CreateNewLoadCase(lc: reference);
+      </code></example>
+    </member>
+    <member name="CreateNewPrimaryLoadById">
+      <summary>Creates an empty primary load case at an explicitly chosen case number.</summary>
+      <param name="lcId">The positive case number to create. The primary and combination inventories must both be free at this number.</param>
+      <param name="lcTitle">The literal case title to send to OpenSTAAD. Pass <see cref="string.Empty"/> for a blank title.</param>
+      <param name="loadType">A defined engineering load classification such as <see cref="LoadType.Dead"/> or <see cref="LoadType.None"/>.</param>
+      <returns>The requested case number after OpenSTAAD returns that number and it is present in the primary inventory.</returns>
+      <remarks>Checks for number conflicts before making one native creation call. Reference definitions use their own numbering. OpenSTAAD controls the active case after creation. Call on the wrapper's owning COM thread and reacquire Load after refreshing the wrapper. If the native call fails or its result cannot be confirmed, inspect the model before retrying.</remarks>
+      <exception cref="ArgumentNullException">The title is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The case number is nonpositive or the engineering load type is undefined.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The number already belongs to a primary case or combination, the binding is unusable, or the native reply or primary inventory cannot confirm creation.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+int id = wrapper.Load.CreateNewPrimaryLoad(lcId: 7, lcTitle: "Roof wind",
+    loadType: StaadPro.Interop.Core.Enums.LoadType.Wind);
+Console.WriteLine(id);
+      </code></example>
+    </member>
   </members>
 </doc>

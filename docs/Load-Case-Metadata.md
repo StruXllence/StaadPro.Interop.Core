@@ -1,6 +1,6 @@
 # Load-case metadata
 
-The Load adapter returns detached metadata through the existing `ILoadCase`, `LoadCase`, `LoadCaseType` and `LoadType` contracts. These methods do not activate cases or read assignments, combination factors or analysis results.
+The Load adapter returns detached metadata through the existing `ILoadCase`, `LoadCase`, `LoadCaseType` and `LoadType` contracts. Metadata queries leave the active case and assignments untouched.
 
 | Method | Return and selection behavior |
 | --- | --- |
@@ -21,6 +21,12 @@ The Load adapter returns detached metadata through the existing `ILoadCase`, `Lo
 | `GetEnvelopeIds()` | Fresh set of qualified positive envelope IDs; empty for zero inventory count. |
 
 `GetLoadCaseTitle(lcId)` remains a separate literal-title query. A title alone does not prove whether an ID belongs to the primary, reference or combination family.
+
+## Create a load case
+
+Pass an `ILoadCase` with a positive number, a title and a defined engineering load type to `CreateNewLoadCase(lc)`. The case family selects primary or reference creation. Use `CreateNewPrimaryLoad(lcId, lcTitle, loadType)` to supply the primary fields directly and receive the verified number.
+
+Choose a free number for the case family. Primary cases and combinations share their numbers. Reference definitions have their own numbers. The wrapper checks for conflicts before writing and confirms the newly created case in its inventory. If either the native reply or inventory cannot confirm creation, inspect the model before retrying. [Bentley primary load creation](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/User_Interface/r-stpst-dbox_Create_Primary_Load_Case.html) · [Bentley reference load numbering](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v19/en/GUID-328BD1B9-DC11-4F3F-996B-369645A3CD72.html).
 
 ## IDs, input enumeration and duplicates
 

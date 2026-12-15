@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261215.3 - 15 December 2026
+
+Added `CreateNewLoadCase(lc)` for primary cases and reference definitions and `CreateNewPrimaryLoad(lcId, lcTitle, loadType)` for an explicitly numbered primary case. Both check for number conflicts before creation and verify the returned number against the corresponding case inventory. [Create a load case](Load-Case-Metadata.md#create-a-load-case).
+
 ## 1.0.0-preview.20261215.2 - 15 December 2026
 
 `AddRepeatLoadsTo` appends a factored repeat load to an existing primary case. `CheckSlidingState` checks an assumed contact state using the existing displacement and reaction results. [Repeat load assignment](Load-Case-Metadata.md#append-a-repeat-load) · [Sliding state check](Support-Reactions-and-Static-Checks.md#check-a-solved-sliding-state).

@@ -1,0 +1,103 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using StaadPro.Interop.Core.Adapters.Interfaces;
+using StaadPro.Interop.Core.Adapters.Models;
+using StaadPro.Interop.Core.Entities;
+using StaadPro.Interop.Core.Enums;
+using StaadPro.Interop.Core.Models;
+
+public sealed class LoadCaseCreationRoot(LoadCaseCreationNative load)
+{
+    public LoadCaseCreationNative Load { get; } = load;
+}
+
+public sealed class LoadCaseCreationNative
+{
+    public List<int> PrimaryIds { get; } = [3];
+    public List<int> ReferenceIds { get; } = [4];
+    public List<int> CombinationIds { get; } = [20];
+    public List<(LoadCaseType Family, int Id, string Title, int Type)> Creations { get; } = [];
+    public int InventoryCalls { get; private set; }
+    public bool PublishCreatedCase { get; set; } = true;
+    public Func<int, object> Reply { get; set; } = static id => id;
+
+    public int GetPrimaryLoadCaseCount() => Count(PrimaryIds);
+    public int GetReferenceLoadCaseCount() => Count(ReferenceIds);
+    public int GetLoadCombinationCaseCount() => Count(CombinationIds);
+
+    public bool GetPrimaryLoadCaseNumbers(ref object result)
+    {
+        Copy(PrimaryIds, ref result);
+        return true;
+    }
+
+    public int GetReferenceLoadCaseNumbers(ref object result) => Copy(ReferenceIds, ref result);
+    public int GetLoadCombinationCaseNumbers(ref object result) => Copy(CombinationIds, ref result);
+
+    public object CreateNewPrimaryLoadEx2(string title, int loadType, int id) =>
+        Create(LoadCaseType.PrimaryLoad, PrimaryIds, id, title, loadType);
+
+    public object CreateNewReferenceLoad(int id, string title, int loadType) =>
+        Create(LoadCaseType.ReferenceLoad, ReferenceIds, id, title, loadType);
+
+    private int Count(List<int> ids)
+    {
+        InventoryCalls++;
+        return ids.Count;
+    }
+
+    private int Copy(List<int> ids, ref object result)
+    {
+        InventoryCalls++;
+        result = ids.ToArray();
+        return ids.Count;
+    }
+
+    private object Create(LoadCaseType family, List<int> inventory, int id, string title, int loadType)
+    {
+        Creations.Add((family, id, title, loadType));
+        if (PublishCreatedCase)
+            inventory.Add(id);
+        return Reply(id);
+    }
+}
+
+internal static class LoadCaseCreationFixture
+{
+    internal static void Verify()
+    {
+        var native = new LoadCaseCreationNative();
+        using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+        IOSLoad load = wrapper.Load;
+        var concrete = (OSLoadAdapter)load;
+        var primary = new LoadCase(11, " Wind roof ", LoadCaseType.PrimaryLoad, LoadType.Wind);
+        ILoadCase reference = new CaseDefinition(20, "Equipment dead load", LoadCaseType.ReferenceLoad, LoadType.Dead);
+
+        if (!ReferenceEquals(load.CreateNewLoadCase(lc: primary), load) ||
+            !ReferenceEquals(concrete.CreateNewLoadCase(lc: reference), load) ||
+            concrete.CreateNewPrimaryLoad(lcId: 4, lcTitle: string.Empty, loadType: LoadType.None) != 4)
+            throw new InvalidOperationException("Load creation did not return the expected adapter or case number.");
+
+        var expected = new[]
+        {
+            (LoadCaseType.PrimaryLoad, 11, " Wind roof ", (int)LoadType.Wind),
+            (LoadCaseType.ReferenceLoad, 20, "Equipment dead load", (int)LoadType.Dead),
+            (LoadCaseType.PrimaryLoad, 4, string.Empty, (int)LoadType.None)
+        };
+        if (!native.Creations.SequenceEqual(expected) || !native.PrimaryIds.SequenceEqual(new[] { 3, 11, 4 }) ||
+            !native.ReferenceIds.SequenceEqual(new[] { 4, 20 }) || !native.CombinationIds.SequenceEqual(new[] { 20 }) ||
+            primary.Title != " Wind roof " || reference.CaseType != LoadCaseType.ReferenceLoad)
+            throw new InvalidOperationException("Load creation changed the dispatch order, titles, case families or input records.");
+    }
+
+    private sealed class CaseDefinition(int id, string title, LoadCaseType caseType, LoadType loadType) : ILoadCase
+    {
+        public int Id { get; } = id;
+        public string Title { get; } = title;
+        public LoadCaseType CaseType { get; set; } = caseType;
+        public LoadType Type { get; set; } = loadType;
+    }
+}

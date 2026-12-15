@@ -84,6 +84,19 @@ namespace StaadPro.Interop.Core.Adapters.Models
             });
         }
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewLoadCase']/*" />
+        public IOSLoad CreateNewLoadCase(ILoadCase lc) =>
+            Wrapper.UseLoadBinding<IOSLoad>(this, wrapper =>
+            {
+                LoadCaseCreation.Create((object)wrapper.RawLoad, lc);
+                return this;
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewPrimaryLoadById']/*" />
+        public int CreateNewPrimaryLoad(int lcId, string lcTitle, LoadType loadType) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+                LoadCaseCreation.Create((object)wrapper.RawLoad, lcId, lcTitle, loadType, LoadCaseType.PrimaryLoad));
+
         /// <summary>Reads the assigned global forces and moments for one node in an existing load case.</summary>
         /// <param name="lc">Positive-ID primary or reference case from the current model. Every returned record retains this case object.</param>
         /// <param name="nId">Positive analytical node number in the current model.</param>

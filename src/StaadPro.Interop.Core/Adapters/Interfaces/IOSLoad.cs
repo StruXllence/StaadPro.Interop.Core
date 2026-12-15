@@ -60,6 +60,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// </code></example>
         IOSLoad SetLoadCaseActive(ILoadCase lc);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewLoadCase']/*" />
+        IOSLoad CreateNewLoadCase(ILoadCase lc);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewPrimaryLoadById']/*" />
+        int CreateNewPrimaryLoad(int lcId, string lcTitle, LoadType loadType);
+
         /// <summary>Reads the assigned global forces and moments for one node in an existing load case.</summary>
         /// <param name="lc">Positive-ID primary or reference case from the current model. Every returned record retains this case object.</param>
         /// <param name="nId">Positive analytical node number in the current model.</param>

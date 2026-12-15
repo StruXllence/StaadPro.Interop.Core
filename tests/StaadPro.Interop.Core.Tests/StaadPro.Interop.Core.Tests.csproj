@@ -11,6 +11,7 @@
     <Compile Include="../../eng/Fixtures/GeometrySelectedEntityFixture.cs" Link="Fixtures/GeometrySelectedEntityFixture.cs" />
     <Compile Include="../../eng/Fixtures/NodalLoadFixture.cs" Link="Fixtures/NodalLoadFixture.cs" />
     <Compile Include="../../eng/Fixtures/SingleLoadAssignmentFixture.cs" Link="Fixtures/SingleLoadAssignmentFixture.cs" />
+    <Compile Include="../../eng/Fixtures/LoadCaseCreationFixture.cs" Link="Fixtures/LoadCaseCreationFixture.cs" />
     <Compile Include="../../eng/Fixtures/ConcentratedMemberLoadFixture.cs" Link="Fixtures/ConcentratedMemberLoadFixture.cs" />
     <Compile Include="../../eng/Fixtures/DistributedMemberLoadFixture.cs" Link="Fixtures/DistributedMemberLoadFixture.cs" />
   </ItemGroup>

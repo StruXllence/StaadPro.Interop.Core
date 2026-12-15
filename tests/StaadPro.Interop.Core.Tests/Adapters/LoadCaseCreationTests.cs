@@ -1,0 +1,70 @@
+using System;
+using System.Threading;
+using NUnit.Framework;
+using StaadPro.Interop.Core.Entities;
+using StaadPro.Interop.Core.Enums;
+using StaadPro.Interop.Core.Models;
+
+namespace StaadPro.Interop.Core.Tests.Adapters
+{
+    [TestFixture, Apartment(ApartmentState.STA)]
+    public sealed class LoadCaseCreationTests
+    {
+        [Test]
+        public void CreatesBothFamiliesWithTheirNativeArgumentOrderAndIndependentReferenceNumbers() =>
+            LoadCaseCreationFixture.Verify();
+
+        [Test]
+        public void RejectsInvalidInputsBeforeReadingTheInventories()
+        {
+            var native = new LoadCaseCreationNative();
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            var load = wrapper.Load;
+
+            Assert.Throws<ArgumentNullException>(() => load.CreateNewLoadCase(null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.CreateNewLoadCase(new LoadCase("Automatic case")));
+            Assert.Throws<NotSupportedException>(() => load.CreateNewLoadCase(new LoadCase(11, "Combination", LoadCaseType.LoadCombination)));
+            Assert.Throws<NotSupportedException>(() => load.CreateNewLoadCase(new LoadCase(11, "Repeat", LoadCaseType.RepeatLoad)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.CreateNewPrimaryLoad(-1, "Wind", LoadType.Wind));
+            Assert.Throws<ArgumentNullException>(() => load.CreateNewPrimaryLoad(11, null, LoadType.Wind));
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.CreateNewPrimaryLoad(11, "Wind", (LoadType)24));
+            Assert.That(native.InventoryCalls, Is.Zero);
+            Assert.That(native.Creations, Is.Empty);
+        }
+
+        [TestCase(LoadCaseType.PrimaryLoad, 3)]
+        [TestCase(LoadCaseType.PrimaryLoad, 20)]
+        [TestCase(LoadCaseType.ReferenceLoad, 4)]
+        public void RefusesAnOccupiedNumberBeforeDispatch(LoadCaseType family, int id)
+        {
+            var native = new LoadCaseCreationNative();
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.CreateNewLoadCase(new LoadCase(id, "Duplicate", family)));
+            Assert.That(native.Creations, Is.Empty);
+        }
+
+        [TestCase(LoadCaseType.PrimaryLoad, 0)]
+        [TestCase(LoadCaseType.PrimaryLoad, true)]
+        [TestCase(LoadCaseType.PrimaryLoad, 14)]
+        [TestCase(LoadCaseType.ReferenceLoad, -1)]
+        [TestCase(LoadCaseType.ReferenceLoad, -8004)]
+        [TestCase(LoadCaseType.ReferenceLoad, "11")]
+        public void RejectsFailureCodesMismatchesAndMalformedNativeRepliesWithoutRetry(LoadCaseType family, object reply)
+        {
+            var native = new LoadCaseCreationNative { Reply = _ => reply };
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.CreateNewLoadCase(new LoadCase(11, "Unconfirmed", family)));
+            Assert.That(native.Creations, Has.Count.EqualTo(1));
+        }
+
+        [TestCase(LoadCaseType.PrimaryLoad)]
+        [TestCase(LoadCaseType.ReferenceLoad)]
+        public void RequiresTheReturnedNumberInTheCorrectInventory(LoadCaseType family)
+        {
+            var native = new LoadCaseCreationNative { PublishCreatedCase = false };
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.CreateNewLoadCase(new LoadCase(11, "Missing", family)));
+            Assert.That(native.Creations, Has.Count.EqualTo(1));
+        }
+    }
+}

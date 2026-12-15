@@ -95,6 +95,33 @@ internal static class LoadCaseCreationFixture
             throw new InvalidOperationException("Direct creation did not preserve native numbering, case families or titles.");
     }
 
+    internal static void VerifyCreationFromCases()
+    {
+        var native = new LoadCaseCreationNative();
+        using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+        IOSLoad load = wrapper.Load;
+        var concrete = (OSLoadAdapter)load;
+        var reference = new LoadCase(20, string.Empty, LoadCaseType.PrimaryLoad, LoadType.Dead);
+        var primary = new LoadCase(20, " Office live load ", LoadCaseType.ReferenceLoad, LoadType.Live);
+
+        int referenceNumber = load.CreateNewReferenceLoad(lc: reference);
+        int primaryNumber = concrete.CreateNewPrimaryLoadEx(lc: primary);
+        var expected = new[]
+        {
+            (LoadCaseType.ReferenceLoad, 20, string.Empty, (int)LoadType.Dead),
+            (LoadCaseType.PrimaryLoad, 41, " Office live load ", (int)LoadType.Live)
+        };
+        if (referenceNumber != 20 || primaryNumber != 41 || native.AutomaticPrimaryCalls != 1 ||
+            !native.Creations.SequenceEqual(expected))
+            throw new InvalidOperationException("Creation from a case did not use the fields and native numbering for the requested family.");
+
+        if ((reference.Id, reference.Title, reference.CaseType, reference.Type) !=
+            (20, string.Empty, LoadCaseType.PrimaryLoad, LoadType.Dead) ||
+            (primary.Id, primary.Title, primary.CaseType, primary.Type) !=
+            (20, " Office live load ", LoadCaseType.ReferenceLoad, LoadType.Live))
+            throw new InvalidOperationException("Creation changed the supplied load cases.");
+    }
+
     internal static void Verify()
     {
         var native = new LoadCaseCreationNative();

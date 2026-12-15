@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261215.5 - 15 December 2026
+
+Added `CreateNewReferenceLoad(LoadCase lc)` for an explicitly numbered reference definition and `CreateNewPrimaryLoadEx(LoadCase lc)` for an automatically numbered primary case. Both accept detached load cases, preserve their values and return verified case numbers. [Create a load case](Load-Case-Metadata.md#create-a-load-case).
+
 ## 1.0.0-preview.20261215.4 - 15 December 2026
 
 Added `CreateNewReferenceLoad(lcId, lcTitle, loadType)` for an explicitly numbered reference definition and `CreateNewPrimaryLoad(lcTitle, loadType)` for an automatically numbered primary case. Both verify the number OpenSTAAD returns against the corresponding inventory. [Create a load case](Load-Case-Metadata.md#create-a-load-case).

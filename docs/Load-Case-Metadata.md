@@ -28,6 +28,8 @@ Pass an `ILoadCase` with a positive number, a title and a defined engineering lo
 
 Call `CreateNewPrimaryLoad(lcTitle, loadType)` to use OpenSTAAD's automatic numbering. The wrapper checks that the returned number was free in the primary and combination inventories before creation and that it appears in the primary inventory afterward. [Bentley OpenSTAAD primary load creation](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0112388).
 
+You can also pass a detached `LoadCase`. `CreateNewReferenceLoad(lc)` uses `Id`, `Title` and `Type` to create a reference definition. `CreateNewPrimaryLoadEx(lc)` uses `Title` and `Type` and lets OpenSTAAD assign the primary case number. The method you call determines the family, regardless of the record’s `CaseType`. Both leave the record untouched. Use the returned number for subsequent calls.
+
 Choose a free number for the case family. Primary cases and combinations share their numbers. Reference definitions have their own numbers. The wrapper checks for conflicts before writing and confirms the newly created case in its inventory. If either the native reply or inventory cannot confirm creation, inspect the model before retrying. [Bentley primary load creation](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/User_Interface/r-stpst-dbox_Create_Primary_Load_Case.html) · [Bentley reference load numbering](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v19/en/GUID-328BD1B9-DC11-4F3F-996B-369645A3CD72.html).
 
 ## IDs, input enumeration and duplicates

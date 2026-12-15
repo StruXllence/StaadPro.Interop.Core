@@ -19,6 +19,31 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             LoadCaseCreationFixture.VerifyDirectCreation();
 
         [Test]
+        public void CreatesFromDetachedCasesUsingTheRequestedFamilyAndLeavesThemUntouched() =>
+            LoadCaseCreationFixture.VerifyCreationFromCases();
+
+        [Test]
+        public void RejectsInvalidDetachedCasesBeforeNativeAccess()
+        {
+            var native = new LoadCaseCreationNative();
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            var load = wrapper.Load;
+
+            Assert.That(Assert.Throws<ArgumentNullException>(() => load.CreateNewPrimaryLoadEx(null)).ParamName,
+                Is.EqualTo("lc"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() => load.CreateNewReferenceLoad(null)).ParamName,
+                Is.EqualTo("lc"));
+            Assert.Throws<ArgumentNullException>(() => load.CreateNewPrimaryLoadEx(new LoadCase(7)));
+            Assert.Throws<ArgumentNullException>(() => load.CreateNewReferenceLoad(new LoadCase(7)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.CreateNewPrimaryLoadEx(new LoadCase("Primary", (LoadType)24)));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.CreateNewReferenceLoad(new LoadCase(7, "Reference", LoadCaseType.ReferenceLoad, (LoadType)24)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.CreateNewReferenceLoad(new LoadCase("Reference")));
+            Assert.That(native.InventoryCalls, Is.Zero);
+            Assert.That(native.Creations, Is.Empty);
+        }
+
+        [Test]
         public void RejectsInvalidInputsBeforeReadingTheInventories()
         {
             var native = new LoadCaseCreationNative();

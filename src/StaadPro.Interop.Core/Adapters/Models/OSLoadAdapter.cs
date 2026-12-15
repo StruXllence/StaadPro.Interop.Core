@@ -102,10 +102,24 @@ namespace StaadPro.Interop.Core.Adapters.Models
             Wrapper.UseLoadBinding(this, wrapper =>
                 LoadCaseCreation.CreatePrimary((object)wrapper.RawLoad, lcTitle, loadType));
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewPrimaryLoadFromCase']/*" />
+        public int CreateNewPrimaryLoadEx(LoadCase lc)
+        {
+            ArgumentNullException.ThrowIfNull(lc);
+            return CreateNewPrimaryLoad(lc.Title, lc.Type);
+        }
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewReferenceLoadById']/*" />
         public int CreateNewReferenceLoad(int lcId, string lcTitle, LoadType loadType) =>
             Wrapper.UseLoadBinding(this, wrapper =>
                 LoadCaseCreation.Create((object)wrapper.RawLoad, lcId, lcTitle, loadType, LoadCaseType.ReferenceLoad));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewReferenceLoadFromCase']/*" />
+        public int CreateNewReferenceLoad(LoadCase lc)
+        {
+            ArgumentNullException.ThrowIfNull(lc);
+            return CreateNewReferenceLoad(lc.Id, lc.Title, lc.Type);
+        }
 
         /// <summary>Reads the assigned global forces and moments for one node in an existing load case.</summary>
         /// <param name="lc">Positive-ID primary or reference case from the current model. Every returned record retains this case object.</param>

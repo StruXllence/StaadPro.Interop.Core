@@ -641,6 +641,27 @@ int number = wrapper.Load.CreateNewPrimaryLoad(lcTitle: "Office live load",
 Console.WriteLine(number);
       </code></example>
     </member>
+    <member name="CreateNewPrimaryLoadFromCase">
+      <summary>Creates an empty primary case from a detached load case and uses OpenSTAAD's assigned number.</summary>
+      <param name="lc">The load case supplying <see cref="LoadCase.Title"/> and <see cref="LoadCase.Type"/>. Use a non-null title, including <see cref="string.Empty"/> for a blank title, and a defined engineering load type.</param>
+      <returns>The positive number assigned by OpenSTAAD and verified in the primary load case inventory.</returns>
+      <remarks>
+        <para>The method always creates a primary case. It ignores <see cref="LoadCase.Id"/> and <see cref="LoadCase.CaseType"/>. It preserves the exact title and leaves the supplied object untouched. Use the returned number to refer to the new case.</para>
+        <para>The creation path checks that the number was absent from the primary and combination inventories before dispatch and is present in the primary inventory afterward. OpenSTAAD controls the active case during creation. Call on the wrapper's owning COM thread and reacquire Load after refreshing the wrapper. Inspect the model before retrying an unconfirmed creation.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">The load case or its title is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The engineering load type is undefined.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding or an inventory is unusable, or the native result does not identify a new primary case.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var office = new StaadPro.Interop.Core.Entities.LoadCase("Office live load",
+    StaadPro.Interop.Core.Enums.LoadType.Live);
+int primaryNumber = wrapper.Load.CreateNewPrimaryLoadEx(lc: office);
+Console.WriteLine(primaryNumber);
+      </code></example>
+    </member>
     <member name="CreateNewReferenceLoadById">
       <summary>Creates an empty reference load definition at the specified reference number.</summary>
       <param name="lcId">A positive reference number that is free in the reference inventory. Primary cases and combinations can use the same number.</param>
@@ -657,6 +678,27 @@ Console.WriteLine(number);
       <example><code>
 int referenceNumber = wrapper.Load.CreateNewReferenceLoad(lcId: 27, lcTitle: "Equipment dead load",
     loadType: StaadPro.Interop.Core.Enums.LoadType.Dead);
+Console.WriteLine(referenceNumber);
+      </code></example>
+    </member>
+    <member name="CreateNewReferenceLoadFromCase">
+      <summary>Creates an empty reference load definition at the number in a detached load case.</summary>
+      <param name="lc">The load case supplying a positive <see cref="LoadCase.Id"/>, a non-null <see cref="LoadCase.Title"/> and a defined engineering <see cref="LoadCase.Type"/>. Use <see cref="string.Empty"/> for a blank title.</param>
+      <returns>The requested number after OpenSTAAD returns it and the reference inventory contains it.</returns>
+      <remarks>
+        <para>The method always creates a reference definition and ignores <see cref="LoadCase.CaseType"/>. It sends the title unchanged and leaves the supplied object untouched. The number must be free in the reference inventory. A primary case or combination can use the same number.</para>
+        <para>OpenSTAAD can change the active case during creation. Call on the wrapper's owning COM thread and reacquire Load after refreshing the wrapper. Inspect the model before retrying an unconfirmed creation.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">The load case or its title is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The reference number is nonpositive or the engineering load type is undefined.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The reference number is occupied, the binding or inventory is unusable, or the native reply or inventory cannot confirm creation.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var equipment = new StaadPro.Interop.Core.Entities.LoadCase(27, "Equipment dead load",
+    StaadPro.Interop.Core.Enums.LoadCaseType.ReferenceLoad, StaadPro.Interop.Core.Enums.LoadType.Dead);
+int referenceNumber = wrapper.Load.CreateNewReferenceLoad(lc: equipment);
 Console.WriteLine(referenceNumber);
       </code></example>
     </member>

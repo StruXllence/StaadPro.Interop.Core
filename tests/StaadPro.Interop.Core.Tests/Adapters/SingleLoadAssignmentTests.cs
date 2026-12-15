@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using NUnit.Framework;
 using StaadPro.Interop.Core.Base;
@@ -18,6 +19,63 @@ namespace StaadPro.Interop.Core.Tests.Adapters
         [Test]
         public void PreservesBatchOrderAndSeparateRepeatedAssignments() =>
             SingleLoadAssignmentFixture.VerifyBatches();
+
+        [Test]
+        public void PreservesNodalGroupsAndReferenceFactorPairing() =>
+            SingleLoadAssignmentFixture.VerifyNodalGroupsAndReferences();
+
+        [Test]
+        public void RejectsAnInvalidLaterNodalGroupBeforeAnyNativeAccess()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var primary = new LoadCase(7);
+            var reference = new LoadCase(17, "Reference", LoadCaseType.ReferenceLoad);
+            var node = new Node { Id = 13 };
+            var groups = new[]
+            {
+                new LoadCaseAssignmentGroups<NodalLoad, Node>(primary,
+                    [new LoadAssignmentGroup<NodalLoad, Node>(new NodalLoad(primary, new Forces()), [node])]),
+                new LoadCaseAssignmentGroups<NodalLoad, Node>(reference,
+                    [new LoadAssignmentGroup<NodalLoad, Node>(new NodalLoad(reference, new Forces { My = double.NaN }), [node])])
+            };
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Load.AddNodalLoadsFromGroupsByLoadCase(groups));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.That(native.Writes, Is.Zero);
+        }
+
+        [Test]
+        public void ValidatesReferenceNumbersFactorsAndInventoriesBeforeActivation()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var load = wrapper.Load;
+            Assert.Throws<ArgumentNullException>(() => load.AddReferenceLoadsTo(7, null));
+            Assert.Throws<ArgumentException>(() => load.AddReferenceLoadsTo(7, new Dictionary<int, double>()));
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.AddReferenceLoadsTo(0, new Dictionary<int, double> { [7] = 1 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.AddReferenceLoadsTo(7, new Dictionary<int, double> { [0] = 2 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.AddReferenceLoadsTo(7, new Dictionary<int, double> { [7] = double.NaN }));
+            Assert.That(native.Calls, Is.Empty);
+
+            Assert.Throws<InvalidOperationException>(() => load.AddReferenceLoadsTo(7, new Dictionary<int, double> { [3] = 1 }));
+            Assert.Throws<InvalidOperationException>(() => load.AddReferenceLoadsTo(17, new Dictionary<int, double> { [7] = -1 }));
+            Assert.That(native.Calls, Has.None.StartsWith("activate "));
+            Assert.That(native.Writes, Is.Zero);
+        }
+
+        [TestCase(-1, null)]
+        [TestCase(true, null)]
+        [TestCase(0, 3)]
+        public void RejectsAnUnacknowledgedReferenceWriteWithoutRetrying(object reply, int? changedCase)
+        {
+            var native = new SingleLoadAssignmentNative { Reply = reply, SwitchAfterWrite = changedCase };
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var factors = new Dictionary<int, double> { [17] = 1, [7] = -1 };
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.AddReferenceLoadsTo(7, factors));
+            Assert.That(native.Writes, Is.EqualTo(1));
+            Assert.That(native.Ids, Is.EqualTo(new[] { 17, 7 }));
+        }
 
         [TestCase(false)]
         [TestCase(true)]

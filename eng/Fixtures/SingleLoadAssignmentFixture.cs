@@ -21,6 +21,7 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
     public int? SwitchAfterWrite { get; set; }
     public int? FailOnWrite { get; set; }
     public List<int[]> MemberSelections { get; } = [];
+    public List<int[]> NodeSelections { get; } = [];
 
     public object AddMemberConcForce(int[] ids, int direction, double magnitude, double position, double eccentricity) =>
         Record(nameof(AddMemberConcForce), ids, direction, [magnitude, position, eccentricity]);
@@ -42,6 +43,9 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
 
     public object AddNodalLoad(int[] ids, double fx, double fy, double fz, double mx, double my, double mz) =>
         Record(nameof(AddNodalLoad), ids, null, [fx, fy, fz, mx, my, mz]);
+
+    public object AddReferenceLoad(int[] ids, double[] factors) =>
+        Record(nameof(AddReferenceLoad), ids, null, factors);
 
     public int GetConcForceCount(int id) => id == 13 ? 2 : 1;
     public int GetConcMomentCount(int id) => 0;
@@ -72,6 +76,8 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
         Values = values;
         if (direction.HasValue)
             MemberSelections.Add(ids);
+        if (operation == nameof(AddNodalLoad))
+            NodeSelections.Add(ids);
         Calls.Add(operation);
         if (SwitchAfterWrite is int changedCase)
             ActiveNumberOverride = changedCase;
@@ -152,6 +158,43 @@ internal static class SingleLoadAssignmentFixture
                 new[] { "activate primary 7", "activate reference 7" }) ||
             start.MemberLoadItems.Count != 4 || end.MemberLoadItems.Count != 2)
             throw new InvalidOperationException("The installed grouped write changed assignment order, case family or managed results.");
+    }
+
+    internal static void VerifyNodalGroupsAndReferences()
+    {
+        var native = new SingleLoadAssignmentNative
+        {
+            Replacement =
+            [
+                new[] { 1.25, 1.25 }, new[] { -2.5, -2.5 }, new[] { 3d, 3d },
+                new[] { -4d, -4d }, new[] { 0d, 0d }, new[] { 6d, 6d }
+            ]
+        };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad adapter = wrapper.Load;
+        var concrete = (OSLoadAdapter)adapter;
+        var primary = new LoadCase(7, "Primary", LoadCaseType.PrimaryLoad);
+        var reference = new LoadCase(7, "Reference", LoadCaseType.ReferenceLoad);
+        var nodes = new[] { new Node { Id = 21 }, new Node { Id = 11 } };
+        var grouped = adapter.GetNodalLoadsGroupedByLoadCase(nodes, new[] { primary, reference });
+
+        native.Calls.Clear();
+        if (!ReferenceEquals(adapter.AddNodalLoadsFromGroupsByLoadCase(grouped: grouped), adapter) ||
+            native.Writes != 4 || !native.ReferenceActive ||
+            native.NodeSelections.Count != 4 || native.NodeSelections.Any(ids => !ids.SequenceEqual(new[] { 21, 11 })) ||
+            !native.Values.SequenceEqual(new[] { 1.25, -2.5, 3, -4, 0, 6 }) ||
+            !native.Calls.Where(call => call.StartsWith("activate ", StringComparison.Ordinal)).SequenceEqual(
+                new[] { "activate primary 7", "activate reference 7" }) ||
+            nodes.Any(node => node.NodalLoadItems.Count != 4))
+            throw new InvalidOperationException("The installed grouped nodal write changed order, repeated groups, case family or load data.");
+
+        var factors = new Dictionary<int, double> { [17] = -1.25, [7] = 0 };
+        if (!ReferenceEquals(concrete.AddReferenceLoadsTo(loadCaseId: 7, loadCaseNumberFactorPairs: factors), adapter) ||
+            native.Writes != 5 || native.ReferenceActive || native.ActiveCase != 7 ||
+            native.Operation != nameof(SingleLoadAssignmentNative.AddReferenceLoad) ||
+            !native.Ids.SequenceEqual(new[] { 17, 7 }) || !native.Values.SequenceEqual(new[] { -1.25, 0 }) ||
+            !native.Calls.TakeLast(4).SequenceEqual(new[] { "activate primary 7", "active number", "AddReferenceLoad", "active number" }))
+            throw new InvalidOperationException("The installed reference load write changed the pairing, native acknowledgement or target case family.");
     }
 
     private static void Check(IOSLoad result, IOSLoad adapter, SingleLoadAssignmentNative native,

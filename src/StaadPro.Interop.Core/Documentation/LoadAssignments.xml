@@ -514,5 +514,50 @@ var grouped = wrapper.Load.GetMemberLoadsGroupedByLoadCase(beams, new[] { lc });
 wrapper.Load.AddMemberLoadsFromGroupsByLoadCase(grouped: grouped);
       </code></example>
     </member>
+    <member name="AddNodalLoadsFromGroupsByLoadCase">
+      <summary>Appends grouped joint loads to their primary or reference cases in the current model.</summary>
+      <param name="grouped">Case groups such as those returned by <c>GetNodalLoadsGroupedByLoadCase</c>, in the order to apply them. The target model must contain each represented case and analytical node number. An empty sequence performs no writes.</param>
+      <returns>The current <see cref="IOSLoad"/> adapter after all group writes have been acknowledged.</returns>
+      <remarks>
+        <para>Captures case and node identities and all six global force and moment components of every group before writing. Use compatible input units if the groups came from a different model. Verifies the native inventory for each represented case family. Activates each nonempty case entry and sends one joint-load write per group. Distinct nodes within a group receive the payload once. Separate groups preserve repeated assignments. Case, group and total node counts are each bounded to 100,000.</para>
+        <para>Checks integral status zero and the active case number for every write. A failed activation or write stops the operation. Earlier writes can persist and the last selected case can remain active. Inspect the model before retrying. Call on the wrapper's owning COM thread and reacquire the adapter after refreshing the wrapper. Use <c>PopulateNodalLoads</c> to refresh managed node load items.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">The group sequence or a required case, node sequence or payload is null.</exception>
+      <exception cref="ArgumentException">A group or node selection is invalid, empty or exceeds the supported size.</exception>
+      <exception cref="ArgumentOutOfRangeException">A case or node number is nonpositive or a component is nonfinite.</exception>
+      <exception cref="NotSupportedException">A case is outside the primary and reference families.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, case inventory, activation or native acknowledgement could not be verified.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var lc = wrapper.Load.GetPrimaryLoadCaseFromId(7);
+var nodes = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 } };
+var grouped = wrapper.Load.GetNodalLoadsGroupedByLoadCase(nodes, new[] { lc });
+// Apply only when you intend to append these assignments to the target model.
+wrapper.Load.AddNodalLoadsFromGroupsByLoadCase(grouped: grouped);
+      </code></example>
+    </member>
+    <member name="AddReferenceLoadsTo">
+      <summary>Appends one factored reference-load item to an existing primary load case.</summary>
+      <param name="loadCaseId">The positive native number of the target primary load case.</param>
+      <param name="loadCaseNumberFactorPairs">One to 100,000 entries mapping existing positive reference load definition numbers to finite scale factors.</param>
+      <returns>The current <see cref="IOSLoad"/> adapter after OpenSTAAD returns integral status zero and confirms the active primary case number.</returns>
+      <remarks>
+        <para>Captures each reference case number with its factor in dictionary enumeration order. Verifies reference definitions and the target primary case against their respective inventories before activating the primary case. Submits one native reference-load item with the aligned number and factor arrays. The factors are passed as supplied, including negative values and zero.</para>
+        <para>Call on the wrapper's owning COM thread. The target case remains active after confirmation. Reacquire the adapter after refreshing the wrapper. A failed write or acknowledgement can leave changes in the model. Inspect the model before retrying because repeated successful calls append separate reference-load items.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">The factor dictionary is null.</exception>
+      <exception cref="ArgumentException">The dictionary is empty or exceeds the supported size.</exception>
+      <exception cref="ArgumentOutOfRangeException">A case number is nonpositive or a scale factor is nonfinite.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, case inventory, activation or native acknowledgement could not be verified.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var factors = new System.Collections.Generic.Dictionary&lt;int, double&gt; { [4] = 1.25, [9] = -0.5 };
+wrapper.Load.AddReferenceLoadsTo(loadCaseId: 3, loadCaseNumberFactorPairs: factors);
+      </code></example>
+    </member>
   </members>
 </doc>

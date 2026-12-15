@@ -120,6 +120,14 @@ Pass a beam sequence to `AddMemberLoad(lc, beams, ml)` to append one shared defi
 
 Pass the typed results of `GetMemberLoadsGroupedByLoadCase` to `AddMemberLoadsFromGroupsByLoadCase(grouped)` to append all the groups. Use a target model with matching case numbers, case families and analytical beam IDs. The method validates the definitions and case inventories before writing, then processes cases and groups in order. Repeated assignments across groups are preserved. Inspect the model before retrying after a failure because previous writes can persist.
 
+## Assign grouped joint loads
+
+Pass the typed results of `GetNodalLoadsGroupedByLoadCase` to `AddNodalLoadsFromGroupsByLoadCase(grouped)`. Use compatible input units and matching case families, case numbers and node IDs in the target model. The method validates all groups before the first write and appends each group in order. A write failure can leave earlier groups applied. Check the model before retrying.
+
+## Assign reference loads to a primary case
+
+Call `AddReferenceLoadsTo(loadCaseId, loadCaseNumberFactorPairs)` with a primary case number and a dictionary keyed by reference load definition number. Each value is that definition's scale factor. The method verifies each definition, activates the primary case and adds one reference load item. [Bentley reference load application](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.1/Help/en/topics/User_Interface/r-stpst-dbox_Create_New_Load_Items15_Repeat_Load.html).
+
 ## Populate and group load assignments
 
 Use `PopulateMemberLoads(beams, cases)` to replace each beam's managed load items with the six supported member families. Use `PopulateNodalLoads(nodes, cases)` to replace each node's managed force and moment assignments. Both return an eager collection containing the supplied entity references in input order. They update list contents in place after all reads succeed. Passing an empty case selection clears the selected managed lists without contacting OpenSTAAD. Use the per-family member methods when you want to append one family.

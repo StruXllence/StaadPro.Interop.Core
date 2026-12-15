@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using StaadPro.Interop.Core.Common;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Services.Interop;
 
@@ -7,6 +9,28 @@ namespace StaadPro.Interop.Core.Services.Load
     internal static class LoadAssignmentBuffers
     {
         internal const int MaximumCount = 100_000;
+
+        internal static int[] CaptureSelection<TEntity>(IEnumerable<TEntity> entities, string parameter, string entityName,
+            ref int count) where TEntity : class, IEntity
+        {
+            ArgumentNullException.ThrowIfNull(entities, parameter);
+            var ids = new List<int>();
+            var seen = new HashSet<int>();
+            foreach (TEntity entity in entities)
+            {
+                if (++count > MaximumCount)
+                    throw new ArgumentException($"The {entityName} selection exceeds the supported size.", parameter);
+                if (entity is null)
+                    throw new ArgumentException($"The {entityName} selection contains a null entry.", parameter);
+                int id = entity.Id;
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id, parameter);
+                if (seen.Add(id))
+                    ids.Add(id);
+            }
+            if (ids.Count == 0)
+                throw new ArgumentException($"Select at least one {entityName}.", parameter);
+            return ids.ToArray();
+        }
 
         internal static int ReadMemberCount(object value, string assignment, int member)
         {

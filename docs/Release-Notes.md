@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261215.1 - 15 December 2026
+
+Added `AddNodalLoadsFromGroupsByLoadCase(grouped)` and `AddReferenceLoadsTo(loadCaseId, loadCaseNumberFactorPairs)`. Grouped writes preserve assignment order and repeated joint loads. Reference load assignment verifies definition IDs before submitting the paired factors to the primary case. [Load assignment guide](Load-Case-Metadata.md#assign-grouped-joint-loads).
+
 ## 1.0.0-preview.20261215 - 15 December 2026
 
 Added `AddMemberLoad(lc, beams, ml)` for a beam sequence and `AddMemberLoadsFromGroupsByLoadCase(grouped)` for typed groups. Batch writes preserve the first order of distinct beam IDs. Grouped writes validate case inventories before dispatch, preserve repeated assignments in separate groups, and stop at the first failed native acknowledgement. [Batch and grouped member loads](Load-Case-Metadata.md#assign-loads-to-a-batch-of-members).

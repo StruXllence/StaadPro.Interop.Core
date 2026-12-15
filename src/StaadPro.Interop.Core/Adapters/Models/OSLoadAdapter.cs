@@ -236,6 +236,22 @@ namespace StaadPro.Interop.Core.Adapters.Models
             return AddNodalLoad(loadCase, new[] { node }, forces);
         }
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddNodalLoadsFromGroupsByLoadCase']/*" />
+        public IOSLoad AddNodalLoadsFromGroupsByLoadCase(IEnumerable<LoadCaseAssignmentGroups<NodalLoad, Node>> grouped) =>
+            Wrapper.UseLoadBinding<IOSLoad>(this, wrapper =>
+            {
+                NodalLoadAssignment.AddGroups((object)wrapper.RawLoad, grouped);
+                return this;
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddReferenceLoadsTo']/*" />
+        public IOSLoad AddReferenceLoadsTo(int loadCaseId, Dictionary<int, double> loadCaseNumberFactorPairs) =>
+            Wrapper.UseLoadBinding<IOSLoad>(this, wrapper =>
+            {
+                ReferenceLoadAssignment.Add((object)wrapper.RawLoad, loadCaseId, loadCaseNumberFactorPairs);
+                return this;
+            });
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddMemberLoadSingle']/*" />
         public IOSLoad AddMemberLoad(ILoadCase lc, Beam beam, MemberLoad ml) =>
             Wrapper.UseLoadBinding<IOSLoad>(this, wrapper =>

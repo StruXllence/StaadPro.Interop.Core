@@ -154,6 +154,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddNodalLoadSingle']/*" />
         IOSLoad AddNodalLoad(ILoadCase loadCase, Node node, Forces forces);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddNodalLoadsFromGroupsByLoadCase']/*" />
+        IOSLoad AddNodalLoadsFromGroupsByLoadCase(IEnumerable<LoadCaseAssignmentGroups<NodalLoad, Node>> grouped);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddReferenceLoadsTo']/*" />
+        IOSLoad AddReferenceLoadsTo(int loadCaseId, Dictionary<int, double> loadCaseNumberFactorPairs);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddMemberLoadSingle']/*" />
         IOSLoad AddMemberLoad(ILoadCase lc, Beam beam, MemberLoad ml);
 

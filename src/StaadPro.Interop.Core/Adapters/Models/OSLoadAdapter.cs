@@ -252,6 +252,14 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return this;
             });
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddRepeatLoadsTo']/*" />
+        public IOSLoad AddRepeatLoadsTo(int loadCaseId, IDictionary<int, double> loadCaseNumberFactorPairs) =>
+            Wrapper.UseLoadBinding<IOSLoad>(this, wrapper =>
+            {
+                RepeatLoadAssignment.Add((object)wrapper.RawLoad, loadCaseId, loadCaseNumberFactorPairs);
+                return this;
+            });
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddMemberLoadSingle']/*" />
         public IOSLoad AddMemberLoad(ILoadCase lc, Beam beam, MemberLoad ml) =>
             Wrapper.UseLoadBinding<IOSLoad>(this, wrapper =>

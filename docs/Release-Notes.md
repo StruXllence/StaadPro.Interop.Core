@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261215.2 - 15 December 2026
+
+`AddRepeatLoadsTo` appends a factored repeat load to an existing primary case. `CheckSlidingState` checks an assumed contact state using the existing displacement and reaction results. [Repeat load assignment](Load-Case-Metadata.md#append-a-repeat-load) · [Sliding state check](Support-Reactions-and-Static-Checks.md#check-a-solved-sliding-state).
+
 ## 1.0.0-preview.20261215.1 - 15 December 2026
 
 Added `AddNodalLoadsFromGroupsByLoadCase(grouped)` and `AddReferenceLoadsTo(loadCaseId, loadCaseNumberFactorPairs)`. Grouped writes preserve assignment order and repeated joint loads. Reference load assignment verifies definition IDs before submitting the paired factors to the primary case. [Load assignment guide](Load-Case-Metadata.md#assign-grouped-joint-loads).

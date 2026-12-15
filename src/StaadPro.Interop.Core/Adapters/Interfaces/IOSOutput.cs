@@ -508,6 +508,37 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// </code></example>
         double ReadSlidingReaction(SlotSupport slot, int loadCaseId, int? reactionNodeId = null);
 
+        /// <summary>Checks an assumed sliding-support contact state against existing STAAD.Pro results.</summary>
+        /// <param name="slot">The support definition identifying the main node, global sliding axis and stops.</param>
+        /// <param name="state">The open, negative-stop or positive-stop state used to construct the solved model.</param>
+        /// <param name="loadCaseId">The positive load case number for both result reads.</param>
+        /// <param name="displacementTolerance">A finite nonnegative tolerance in the reported length units.</param>
+        /// <param name="forceTolerance">A finite nonnegative tolerance in the reported force units.</param>
+        /// <param name="reactionNodeId">Optional analytical reaction node. Use the auxiliary reaction node for a model with an anchor. Null uses the main node.</param>
+        /// <returns>The state's admissibility, suggested state to check next, and reason.</returns>
+        /// <remarks>
+        /// Reads displacement at the main node first, then the reaction at the selected reaction node, under one guarded Output operation on the owning COM thread.
+        /// Uses the reported signed global components and the managed contact law. Use consistent stop, stiffness, result and tolerance units.
+        /// Use <c>SlotAnalysis.CheckState</c> when both result components are already available. This check leaves the model and analysis unchanged.
+        /// The two reads cannot exclude external changes to results.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The sliding support is null.</exception>
+        /// <exception cref="ArgumentException">The requested direction has no stop.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A number is nonpositive, a tolerance is invalid, or the state is undefined.</exception>
+        /// <exception cref="InvalidOperationException">The binding, native results, or calculated elastic reaction cannot be qualified.</exception>
+        /// <exception cref="ObjectDisposedException">The wrapper is disposed.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required result query is missing.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Core.Enums.GlobalAxis.X;
+        /// var open = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(2, axis);
+        /// var slot = new StaadPro.Interop.Core.Models.Support.SlotSupport(open, axis, null, new StaadPro.Interop.Core.Models.Support.SlotEnd(0.1));
+        /// var result = wrapper.Output.CheckSlidingState(slot, StaadPro.Interop.Core.Models.Support.SlotContactState.Open, 1, 1e-6, 1e-6);
+        /// Console.WriteLine(result.IsAdmissible);
+        /// </code></example>
+        SlotStateCheck CheckSlidingState(SlotSupport slot, SlotContactState state, int loadCaseId,
+            double displacementTolerance, double forceTolerance, int? reactionNodeId = null);
+
         /// <summary>Reads the global reaction forces and moments at a support node for an existing load case.</summary>
         /// <param name="node">Positive supported analytical node number.</param>
         /// <param name="loadCase">Positive load case number.</param>

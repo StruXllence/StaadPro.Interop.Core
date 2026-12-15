@@ -559,5 +559,26 @@ var factors = new System.Collections.Generic.Dictionary&lt;int, double&gt; { [4]
 wrapper.Load.AddReferenceLoadsTo(loadCaseId: 3, loadCaseNumberFactorPairs: factors);
       </code></example>
     </member>
+    <member name="AddRepeatLoadsTo">
+      <summary>Appends a REPEAT LOAD item containing factored primary load cases.</summary>
+      <param name="loadCaseId">The positive number of the existing primary target case.</param>
+      <param name="loadCaseNumberFactorPairs">Previously defined primary case numbers and finite dimensionless factors, in the desired submission order. Supply up to 100,000 distinct entries. The target case cannot appear as a source.</param>
+      <returns>The current Load adapter after OpenSTAAD reports integral success code 1 and the active case number still matches.</returns>
+      <remarks>
+        <para>Captures each factor with its source number before native access, verifies both source and target against the primary case inventory, and submits one request. Signed and zero factors are preserved. Use <c>AddReferenceLoadsTo</c> when the constituents are reference cases.</para>
+        <para>Runs synchronously on the wrapper's owning COM thread. The selected case remains active. Inspect the model after a failure before retrying because the operation may already have changed the model. Saving and analysis are separate operations.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException">The factor dictionary is null.</exception>
+      <exception cref="System.ArgumentException">The selection is empty, too large, or contains the target or a duplicate case.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A number is nonpositive or a factor is nonfinite.</exception>
+      <exception cref="System.InvalidOperationException">The binding, inventory, activation or acknowledgement cannot be verified.</exception>
+      <exception cref="System.ObjectDisposedException">The wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD raises a COM error.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native operation is unavailable.</exception>
+      <example><code>
+var factors = new System.Collections.Generic.Dictionary&lt;int, double&gt; { [3] = 1.25 };
+wrapper.Load.AddRepeatLoadsTo(7, factors);
+      </code></example>
+    </member>
   </members>
 </doc>

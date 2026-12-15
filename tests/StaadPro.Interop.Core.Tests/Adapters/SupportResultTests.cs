@@ -168,6 +168,38 @@ namespace StaadPro.Interop.Core.Tests.Adapters
         }
 
         [Test]
+        public void SlidingStateChecksPairedSignedResultsAtTheCorrectNodes()
+        {
+            var native = new Native { Loads = new[] { 1d, 0.012, 0d, 0d, 0d, 0d }, Reactions = new[] { 0d, -5d, 0d, 0d, 0d, 0d } };
+            using var wrapper = Wrap(native);
+            var axis = GlobalAxis.Y;
+            var slot = new SlotSupport(SlotBaseRestraints.GuidedPin(17, axis), axis, null, new SlotEnd(0.01, 2500));
+
+            var result = wrapper.Output.CheckSlidingState(slot, SlotContactState.Positive, 41, 1e-6, 1e-6, 24);
+            Assert.That(result.IsAdmissible, Is.True);
+            Assert.That(native.Calls, Is.EqualTo(new[] { "displacement:17:41", "support:24:41" }));
+
+            native.Reactions = new[] { 0d, 5d, 0d, 0d, 0d, 0d };
+            Assert.That(wrapper.Output.CheckSlidingState(slot, SlotContactState.Positive, 41, 1e-6, 1e-6).IsAdmissible, Is.False);
+            Assert.That(native.Calls[^1], Is.EqualTo("support:17:41"));
+        }
+
+        [Test]
+        public void SlidingStateRejectsInvalidInputsAndStopsOnTheFirstFailedRead()
+        {
+            var native = new Native { Status = false };
+            using var wrapper = Wrap(native);
+            var axis = GlobalAxis.X;
+            var slot = new SlotSupport(SlotBaseRestraints.GuidedPin(17, axis), axis, null, new SlotEnd(0.1));
+            Assert.Throws<ArgumentException>(() => wrapper.Output.CheckSlidingState(slot, SlotContactState.Negative, 41, 0, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.CheckSlidingState(slot, SlotContactState.Open, 41, double.NaN, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.CheckSlidingState(slot, SlotContactState.Open, 41, 0, 0, 0));
+            Assert.That(native.Calls, Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Output.CheckSlidingState(slot, SlotContactState.Open, 41, 0, 0));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "displacement:17:41" }));
+        }
+
+        [Test]
         public void ReadsOwnedReactionComponentsInNativeOrderWithoutNegation()
         {
             Array source = Array.CreateInstance(typeof(double), new[] { 6 }, new[] { 4 });

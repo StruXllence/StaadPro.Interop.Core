@@ -124,6 +124,10 @@ Pass the typed results of `GetMemberLoadsGroupedByLoadCase` to `AddMemberLoadsFr
 
 Pass the typed results of `GetNodalLoadsGroupedByLoadCase` to `AddNodalLoadsFromGroupsByLoadCase(grouped)`. Use compatible input units and matching case families, case numbers and node IDs in the target model. The method validates all groups before the first write and appends each group in order. A write failure can leave earlier groups applied. Check the model before retrying.
 
+## Append a repeat load
+
+Call `wrapper.Load.AddRepeatLoadsTo(targetPrimaryCaseId, factorsByPrimaryCaseId)` with the previously defined primary case numbers and their dimensionless factors. The adapter validates the case inventory, activates the target, sends aligned ID and factor arrays and verifies the native success code. This operation appends a repeat load to the existing target. Saving and analysis are separate operations. [Bentley repeat-load workflow](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0041763).
+
 ## Assign reference loads to a primary case
 
 Call `AddReferenceLoadsTo(loadCaseId, loadCaseNumberFactorPairs)` with a primary case number and a dictionary keyed by reference load definition number. Each value is that definition's scale factor. The method verifies each definition, activates the primary case and adds one reference load item. [Bentley reference load application](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.1/Help/en/topics/User_Interface/r-stpst-dbox_Create_New_Load_Items15_Repeat_Load.html).

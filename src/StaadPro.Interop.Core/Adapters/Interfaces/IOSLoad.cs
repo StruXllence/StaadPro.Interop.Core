@@ -160,6 +160,9 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddReferenceLoadsTo']/*" />
         IOSLoad AddReferenceLoadsTo(int loadCaseId, Dictionary<int, double> loadCaseNumberFactorPairs);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddRepeatLoadsTo']/*" />
+        IOSLoad AddRepeatLoadsTo(int loadCaseId, IDictionary<int, double> loadCaseNumberFactorPairs);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddMemberLoadSingle']/*" />
         IOSLoad AddMemberLoad(ILoadCase lc, Beam beam, MemberLoad ml);
 

@@ -46,6 +46,41 @@ namespace StaadPro.Interop.Core.Tests.Adapters
         }
 
         [Test]
+        public void AppendsRepeatCasesInPairedOrder() => SingleLoadAssignmentFixture.VerifyRepeat();
+
+        [Test]
+        public void RejectsInvalidRepeatSourcesBeforeActivation()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var load = wrapper.Load;
+
+            Assert.Throws<ArgumentNullException>(() => load.AddRepeatLoadsTo(7, null));
+            Assert.Throws<ArgumentException>(() => load.AddRepeatLoadsTo(7, new Dictionary<int, double>()));
+            Assert.Throws<ArgumentException>(() => load.AddRepeatLoadsTo(7, new Dictionary<int, double> { [7] = 1 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.AddRepeatLoadsTo(7, new Dictionary<int, double> { [3] = double.PositiveInfinity }));
+            Assert.That(native.Calls, Is.Empty);
+
+            Assert.Throws<InvalidOperationException>(() => load.AddRepeatLoadsTo(7, new Dictionary<int, double> { [17] = 1 }));
+            Assert.Throws<InvalidOperationException>(() => load.AddRepeatLoadsTo(17, new Dictionary<int, double> { [3] = 1 }));
+            Assert.That(native.Writes, Is.Zero);
+            Assert.That(native.Calls, Has.No.Member("activate primary 7").And.No.Member("activate primary 17"));
+        }
+
+        [TestCase(0, null)]
+        [TestCase(true, null)]
+        [TestCase(1, 3)]
+        public void RequiresIntegralRepeatSuccessAndMatchingActiveCase(object reply, int? otherCase)
+        {
+            var native = new SingleLoadAssignmentNative { Reply = reply, SwitchAfterWrite = otherCase };
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.AddRepeatLoadsTo(7,
+                new Dictionary<int, double> { [3] = 0 }));
+            Assert.That(native.Writes, Is.EqualTo(1));
+        }
+
+        [Test]
         public void ValidatesReferenceNumbersFactorsAndInventoriesBeforeActivation()
         {
             var native = new SingleLoadAssignmentNative();

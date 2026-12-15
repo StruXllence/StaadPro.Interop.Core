@@ -95,10 +95,7 @@ namespace StaadPro.Interop.Core.Models.Support
             ArgumentNullException.ThrowIfNull(slot);
             ValidateFinite(displacement, nameof(displacement));
             ValidateFinite(reaction, nameof(reaction));
-            ValidateFinite(displacementTolerance, nameof(displacementTolerance));
-            ValidateFinite(forceTolerance, nameof(forceTolerance));
-            ArgumentOutOfRangeException.ThrowIfNegative(displacementTolerance);
-            ArgumentOutOfRangeException.ThrowIfNegative(forceTolerance);
+            SlotEnd stop = ValidateStateInputs(slot, state, displacementTolerance, forceTolerance);
 
             if (state == SlotContactState.Open)
             {
@@ -109,8 +106,6 @@ namespace StaadPro.Interop.Core.Models.Support
                 return new SlotStateCheck(Math.Abs(reaction) <= forceTolerance, state,
                     "The open state requires zero longitudinal reaction within tolerance.");
             }
-
-            SlotEnd stop = slot.GetContactStop(state);
 
             int sign = state == SlotContactState.Positive ? 1 : -1;
             double penetration = sign * displacement - stop.Clearance;
@@ -125,6 +120,17 @@ namespace StaadPro.Interop.Core.Models.Support
                 throw new InvalidOperationException("The expected elastic reaction is outside the representable range.");
             return new SlotStateCheck(Math.Abs(reaction - expected) <= forceTolerance, state,
                 "Elastic contact requires reaction equal to stiffness times penetration.");
+        }
+
+        internal static SlotEnd ValidateStateInputs(SlotSupport slot, SlotContactState state,
+            double displacementTolerance, double forceTolerance)
+        {
+            ArgumentNullException.ThrowIfNull(slot);
+            ValidateFinite(displacementTolerance, nameof(displacementTolerance));
+            ValidateFinite(forceTolerance, nameof(forceTolerance));
+            ArgumentOutOfRangeException.ThrowIfNegative(displacementTolerance);
+            ArgumentOutOfRangeException.ThrowIfNegative(forceTolerance);
+            return state == SlotContactState.Open ? null : slot.GetContactStop(state);
         }
 
         private static void ValidateFinite(double value, string parameterName)

@@ -47,6 +47,20 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
     public object AddReferenceLoad(int[] ids, double[] factors) =>
         Record(nameof(AddReferenceLoad), ids, null, factors);
 
+    public object AddRepeatLoad(int[] ids, double[] factors) =>
+        Record(nameof(AddRepeatLoad), ids, null, factors);
+
+    public int[]? PrimaryCaseIds { get; set; }
+    public new int GetPrimaryLoadCaseCount() =>
+        PrimaryCaseIds?.Length ?? base.GetPrimaryLoadCaseCount();
+    public new bool GetPrimaryLoadCaseNumbers(ref object ids)
+    {
+        if (PrimaryCaseIds == null)
+            return base.GetPrimaryLoadCaseNumbers(ref ids);
+        ids = PrimaryCaseIds;
+        return true;
+    }
+
     public int GetConcForceCount(int id) => id == 13 ? 2 : 1;
     public int GetConcMomentCount(int id) => 0;
     public int GetUDLLoadCount(int id) => 0;
@@ -158,6 +172,19 @@ internal static class SingleLoadAssignmentFixture
                 new[] { "activate primary 7", "activate reference 7" }) ||
             start.MemberLoadItems.Count != 4 || end.MemberLoadItems.Count != 2)
             throw new InvalidOperationException("The installed grouped write changed assignment order, case family or managed results.");
+    }
+
+    internal static void VerifyRepeat()
+    {
+        var native = new SingleLoadAssignmentNative { PrimaryCaseIds = [3, 5, 7], Reply = 1 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        var factors = new Dictionary<int, double> { [5] = -1.25, [3] = 0 };
+        var load = wrapper.Load;
+        if (!ReferenceEquals(load.AddRepeatLoadsTo(7, factors), load) ||
+            native.Operation != "AddRepeatLoad" || native.Writes != 1 || native.ReferenceActive ||
+            native.ActiveCase != 7 || !native.Ids.SequenceEqual(new[] { 5, 3 }) ||
+            !native.Values.SequenceEqual(new[] { -1.25, 0 }))
+            throw new InvalidOperationException("Repeat load IDs, paired factors, activation or dispatch changed.");
     }
 
     internal static void VerifyNodalGroupsAndReferences()

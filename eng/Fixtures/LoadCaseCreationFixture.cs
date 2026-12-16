@@ -202,6 +202,29 @@ internal static class LoadCaseCreationFixture
             throw new InvalidOperationException("Case record clearing selected the wrong family or changed the submission order.");
     }
 
+    internal static void VerifyFlaggedAndSingleReferenceClearing()
+    {
+        var native = new LoadCaseCreationNative();
+        native.PrimaryIds.Add(4);
+        native.ReferenceIds.Add(3);
+        using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+        IOSLoad load = wrapper.Load;
+        var concrete = (OSLoadAdapter)load;
+        ILoadCase primary = new CaseDefinition(3, "Primary", LoadCaseType.PrimaryLoad, LoadType.None);
+        ILoadCase reference = new CaseDefinition(4, "Reference", LoadCaseType.ReferenceLoad, LoadType.None);
+        ILoadCase[] records = [reference, primary, new LoadCase(3, "Reference", LoadCaseType.ReferenceLoad), reference, primary];
+
+        bool primaryCleared = load.ClearPrimaryLoadCases(lcs: records, isReferenceLoad: false);
+        bool referencesCleared = concrete.ClearPrimaryLoadCases(loadCases: records, isReferenceLoad: true);
+        bool referenceCleared = load.ClearReferenceLoadCase(loadCase: reference);
+
+        if (!primaryCleared || !referencesCleared || !referenceCleared || native.Clears.Count != 2 ||
+            native.Clears[0].IsReferenceLoad || !native.Clears[0].Ids.SequenceEqual(new[] { 3, 3 }) ||
+            !native.Clears[1].IsReferenceLoad || !native.Clears[1].Ids.SequenceEqual(new[] { 4, 3, 4 }) ||
+            !native.DedicatedReferenceClears.Single().SequenceEqual(new[] { 4 }))
+            throw new InvalidOperationException("Clearing did not select the requested case family and native operation.");
+    }
+
     internal static void VerifyClearing()
     {
         var native = new LoadCaseCreationNative();

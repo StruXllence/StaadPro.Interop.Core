@@ -808,6 +808,29 @@ bool cleared = wrapper.Load.ClearPrimaryLoadCases(lcIds: new[] { 27, 28 }, isRef
 Console.WriteLine(cleared);
       </code></example>
     </member>
+    <member name="ClearPrimaryLoadCasesByRecordFamily">
+      <summary>Clears load items from case records in the requested family while retaining their definitions.</summary>
+      <param name="lcs">A sequence of non-null case records with at most 100,000 entries. Records in the selected family supply their positive case numbers.</param>
+      <param name="loadCases">A sequence of non-null case records with at most 100,000 entries. Records in the selected family supply their positive case numbers.</param>
+      <param name="isReferenceLoad">Use <see langword="false"/> to select primary records or <see langword="true"/> to select reference records.</param>
+      <returns><see langword="true"/> when OpenSTAAD acknowledges the clear or no records match the selected family. <see langword="false"/> when OpenSTAAD reports a clearing failure.</returns>
+      <remarks>
+        <para>Enumerates the sequence once and selects by case family, even when numbers overlap across families. Preserves order and repeated numbers. Verifies every selected number in the requested inventory before sending one batch and the family flag to OpenSTAAD.</para>
+        <para>An empty selection makes no native calls. Use the current Load adapter on the owning COM thread. Inspect the selected case contents after a failed or interrupted call before trying again.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">The case sequence is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">A selected case number is nonpositive.</exception>
+      <exception cref="ArgumentException">The selection contains a null case record or more than 100,000 entries.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">A selected number is absent from the requested family, or the binding, inventory or native acknowledgement is invalid.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+      <example><code>
+var references = wrapper.Load.GetReferenceLoadCasesFromIds(new[] { 27, 28 });
+bool cleared = wrapper.Load.ClearPrimaryLoadCases(references, isReferenceLoad: true);
+Console.WriteLine(cleared);
+      </code></example>
+    </member>
     <member name="ClearReferenceLoadCasesById">
       <summary>Clears load items from the specified reference load definitions in the active model.</summary>
       <param name="lcIds">The positive reference case numbers. Enumeration occurs once, in order, including duplicates, with at most 100,000 entries.</param>
@@ -846,6 +869,26 @@ Console.WriteLine(cleared);
       <example><code>
 var referenceCases = wrapper.Load.GetReferenceLoadCasesFromIds(new[] { 27, 28 });
 bool cleared = wrapper.Load.ClearReferenceLoadCases(loadCases: referenceCases);
+Console.WriteLine(cleared);
+      </code></example>
+    </member>
+    <member name="ClearReferenceLoadCaseFromCase">
+      <summary>Clears the load items from one reference case while retaining its definition.</summary>
+      <param name="loadCase">A non-null case record from the current model. A record classified as <see cref="LoadCaseType.ReferenceLoad"/> must have a positive case number.</param>
+      <returns><see langword="true"/> when OpenSTAAD acknowledges the clear or when the record belongs to another family. <see langword="false"/> when OpenSTAAD reports a clearing failure.</returns>
+      <remarks>
+        <para>Verifies the number in the reference inventory before submitting the dedicated OpenSTAAD reference clear call. A record from another family is skipped without native calls, even when its number overlaps a reference definition.</para>
+        <para>Use the current Load adapter on the owning COM thread. Inspect the reference case contents after a failed or interrupted native call before trying again.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="loadCase"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The selected reference number is nonpositive.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The selected reference number is absent, or the binding, inventory or native acknowledgement is invalid.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+      <example><code>
+var referenceCase = wrapper.Load.GetReferenceLoadCaseFromId(27);
+bool cleared = wrapper.Load.ClearReferenceLoadCase(loadCase: referenceCase);
 Console.WriteLine(cleared);
       </code></example>
     </member>

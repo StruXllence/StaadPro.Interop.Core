@@ -148,6 +148,13 @@ namespace StaadPro.Interop.Core.Adapters.Models
             Wrapper.UseLoadBinding(this, wrapper =>
                 LoadCaseClearing.Clear((object)wrapper.RawLoad, lcIds, isReferenceLoad));
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCasesByRecordFamily']/*[not(self::param[@name='lcs'])]" />
+        public bool ClearPrimaryLoadCases(IEnumerable<ILoadCase> loadCases, bool isReferenceLoad)
+        {
+            LoadCaseType family = isReferenceLoad ? LoadCaseType.ReferenceLoad : LoadCaseType.PrimaryLoad;
+            return ClearPrimaryLoadCases(LoadCaseClearing.SelectIds(loadCases, family, nameof(loadCases)), isReferenceLoad);
+        }
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearReferenceLoadCasesById']/*" />
         public bool ClearReferenceLoadCases(IEnumerable<int> lcIds) =>
             Wrapper.UseLoadBinding(this, wrapper =>
@@ -156,6 +163,13 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearReferenceLoadCasesFromCases']/*" />
         public bool ClearReferenceLoadCases(IEnumerable<ILoadCase> loadCases) =>
             ClearReferenceLoadCases(LoadCaseClearing.SelectIds(loadCases, LoadCaseType.ReferenceLoad, nameof(loadCases)));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearReferenceLoadCaseFromCase']/*" />
+        public bool ClearReferenceLoadCase(ILoadCase loadCase)
+        {
+            ArgumentNullException.ThrowIfNull(loadCase);
+            return ClearReferenceLoadCases(LoadCaseClearing.SelectIds([loadCase], LoadCaseType.ReferenceLoad, nameof(loadCase)));
+        }
 
         /// <summary>Reads the assigned global forces and moments for one node in an existing load case.</summary>
         /// <param name="lc">Positive-ID primary or reference case from the current model. Every returned record retains this case object.</param>

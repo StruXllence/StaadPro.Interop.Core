@@ -55,6 +55,10 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
+## Version 1.0.0-preview.20261216.4
+
+`ClearReferenceLoadCase(ILoadCase loadCase)` clears a single reference case. The `ClearPrimaryLoadCases` overload for case records and an `isReferenceLoad` flag filters the batch to the requested family before clearing its load items. [Clear load items](docs/Load-Case-Metadata.md#clear-load-items).
+
 ## Version 1.0.0-preview.20261216.3
 
 `ClearPrimaryLoadCase(ILoadCase loadCase)` clears one primary case's load items. `ClearReferenceLoadCases(IEnumerable<ILoadCase> loadCases)` selects the reference cases from a sequence of records and clears their load items. Both retain the case definitions. [Clear load items](docs/Load-Case-Metadata.md#clear-load-items).

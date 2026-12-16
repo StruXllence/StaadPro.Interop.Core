@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261216.4 - 16 December 2026
+
+Added `ClearReferenceLoadCase(ILoadCase loadCase)` and `ClearPrimaryLoadCases(IEnumerable<ILoadCase> lcs, bool isReferenceLoad)`. Both validate selected case numbers before clearing load items. The batch overload selects primary or reference records according to the flag. [Clear load items](Load-Case-Metadata.md#clear-load-items).
+
 ## 1.0.0-preview.20261216.3 - 16 December 2026
 
 Added `ClearPrimaryLoadCase(ILoadCase loadCase)` and `ClearReferenceLoadCases(IEnumerable<ILoadCase> loadCases)`. Both select records by case family and validate the selected case numbers before clearing their load items. [Clear load items](Load-Case-Metadata.md#clear-load-items).

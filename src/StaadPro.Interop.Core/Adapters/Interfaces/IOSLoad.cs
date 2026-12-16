@@ -72,11 +72,17 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewPrimaryLoadFromCase']/*" />
         int CreateNewPrimaryLoadEx(LoadCase lc);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewPrimaryLoadByCaseId']/*" />
+        int CreateNewPrimaryLoadEx2(LoadCase lc);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewReferenceLoadById']/*" />
         int CreateNewReferenceLoad(int lcId, string lcTitle, LoadType loadType);
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewReferenceLoadFromCase']/*" />
         int CreateNewReferenceLoad(LoadCase lc);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCasesById']/*" />
+        bool ClearPrimaryLoadCases(IEnumerable<int> lcIds, bool isReferenceLoad);
 
         /// <summary>Reads the assigned global forces and moments for one node in an existing load case.</summary>
         /// <param name="lc">Positive-ID primary or reference case from the current model. Every returned record retains this case object.</param>

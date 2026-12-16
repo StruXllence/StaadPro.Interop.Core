@@ -25,6 +25,8 @@ public sealed class LoadCaseCreationNative
     public int AutomaticPrimaryId { get; set; } = 41;
     public bool PublishCreatedCase { get; set; } = true;
     public Func<int, object> Reply { get; set; } = static id => id;
+    public List<(int[] Ids, bool IsReferenceLoad)> Clears { get; } = [];
+    public object ClearReply { get; set; } = 1;
 
     public int GetPrimaryLoadCaseCount() => Count(PrimaryIds);
     public int GetReferenceLoadCaseCount() => Count(ReferenceIds);
@@ -50,6 +52,12 @@ public sealed class LoadCaseCreationNative
 
     public object CreateNewReferenceLoad(int id, string title, int loadType) =>
         Create(LoadCaseType.ReferenceLoad, ReferenceIds, id, title, loadType);
+
+    public object ClearPrimaryLoadCase(int[] ids, bool isReferenceLoad)
+    {
+        Clears.Add((ids, isReferenceLoad));
+        return ClearReply;
+    }
 
     private int Count(List<int> ids)
     {
@@ -106,20 +114,45 @@ internal static class LoadCaseCreationFixture
 
         int referenceNumber = load.CreateNewReferenceLoad(lc: reference);
         int primaryNumber = concrete.CreateNewPrimaryLoadEx(lc: primary);
+        var numberedPrimary = new LoadCase(4, " Roof wind ", LoadCaseType.ReferenceLoad, LoadType.Wind);
+        int numberedPrimaryNumber = load.CreateNewPrimaryLoadEx2(lc: numberedPrimary);
         var expected = new[]
         {
             (LoadCaseType.ReferenceLoad, 20, string.Empty, (int)LoadType.Dead),
-            (LoadCaseType.PrimaryLoad, 41, " Office live load ", (int)LoadType.Live)
+            (LoadCaseType.PrimaryLoad, 41, " Office live load ", (int)LoadType.Live),
+            (LoadCaseType.PrimaryLoad, 4, " Roof wind ", (int)LoadType.Wind)
         };
-        if (referenceNumber != 20 || primaryNumber != 41 || native.AutomaticPrimaryCalls != 1 ||
+        if (referenceNumber != 20 || primaryNumber != 41 || numberedPrimaryNumber != 4 || native.AutomaticPrimaryCalls != 1 ||
             !native.Creations.SequenceEqual(expected))
             throw new InvalidOperationException("Creation from a case did not use the fields and native numbering for the requested family.");
 
         if ((reference.Id, reference.Title, reference.CaseType, reference.Type) !=
             (20, string.Empty, LoadCaseType.PrimaryLoad, LoadType.Dead) ||
             (primary.Id, primary.Title, primary.CaseType, primary.Type) !=
-            (20, " Office live load ", LoadCaseType.ReferenceLoad, LoadType.Live))
+            (20, " Office live load ", LoadCaseType.ReferenceLoad, LoadType.Live) ||
+            (numberedPrimary.Id, numberedPrimary.Title, numberedPrimary.CaseType, numberedPrimary.Type) !=
+            (4, " Roof wind ", LoadCaseType.ReferenceLoad, LoadType.Wind))
             throw new InvalidOperationException("Creation changed the supplied load cases.");
+    }
+
+    internal static void VerifyClearing()
+    {
+        var native = new LoadCaseCreationNative();
+        native.PrimaryIds.Add(4);
+        native.ReferenceIds.Add(3);
+        using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+        IOSLoad load = wrapper.Load;
+        var concrete = (OSLoadAdapter)load;
+        int[] selection = [4, 3, 4];
+
+        bool primaryCleared = load.ClearPrimaryLoadCases(lcIds: selection, isReferenceLoad: false);
+        native.ClearReply = true;
+        bool referenceCleared = concrete.ClearPrimaryLoadCases(lcIds: selection, isReferenceLoad: true);
+
+        if (!primaryCleared || !referenceCleared || native.Clears.Count != 2 ||
+            native.Clears[0].IsReferenceLoad || !native.Clears[1].IsReferenceLoad ||
+            native.Clears.Any(call => !call.Ids.SequenceEqual(selection) || ReferenceEquals(call.Ids, selection)))
+            throw new InvalidOperationException("Clearing did not preserve the selected family and ordered ID snapshot.");
     }
 
     internal static void Verify()

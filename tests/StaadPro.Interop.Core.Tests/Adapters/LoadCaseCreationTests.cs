@@ -33,6 +33,9 @@ namespace StaadPro.Interop.Core.Tests.Adapters
                 Is.EqualTo("lc"));
             Assert.That(Assert.Throws<ArgumentNullException>(() => load.CreateNewReferenceLoad(null)).ParamName,
                 Is.EqualTo("lc"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() => load.CreateNewPrimaryLoadEx2(null)).ParamName,
+                Is.EqualTo("lc"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.CreateNewPrimaryLoadEx2(new LoadCase("Unnumbered")));
             Assert.Throws<ArgumentNullException>(() => load.CreateNewPrimaryLoadEx(new LoadCase(7)));
             Assert.Throws<ArgumentNullException>(() => load.CreateNewReferenceLoad(new LoadCase(7)));
             Assert.Throws<ArgumentOutOfRangeException>(() => load.CreateNewPrimaryLoadEx(new LoadCase("Primary", (LoadType)24)));

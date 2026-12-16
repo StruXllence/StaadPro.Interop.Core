@@ -135,7 +135,7 @@ namespace StaadPro.Interop.Core.Services.Load
             return new LoadCase(id, title, LoadCaseType.LoadCombination, LoadType.None);
         }
 
-        private static List<int> CaptureIds(IEnumerable<int> source, string parameter)
+        internal static List<int> CaptureIds(IEnumerable<int> source, string parameter)
         {
             if (source == null) throw new ArgumentNullException(parameter);
             var ids = new List<int>();

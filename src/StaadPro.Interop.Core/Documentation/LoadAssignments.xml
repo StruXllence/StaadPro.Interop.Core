@@ -662,6 +662,27 @@ int primaryNumber = wrapper.Load.CreateNewPrimaryLoadEx(lc: office);
 Console.WriteLine(primaryNumber);
       </code></example>
     </member>
+    <member name="CreateNewPrimaryLoadByCaseId">
+      <summary>Creates an empty primary load case using the number in a detached load case.</summary>
+      <param name="lc">The load case supplying a positive <see cref="LoadCase.Id"/>, a non-null <see cref="LoadCase.Title"/> and a defined engineering <see cref="LoadCase.Type"/>. Pass <see cref="string.Empty"/> for a blank title.</param>
+      <returns>The requested number after OpenSTAAD returns it and the primary inventory contains it.</returns>
+      <remarks>
+        <para>Always creates a primary case. It uses the supplied number, literal title and engineering type and leaves the detached record untouched. The number must be free in both the primary and combination inventories. Reference definitions have their own numbers.</para>
+        <para>OpenSTAAD controls the active case during creation. Call on the owning COM thread and reacquire Load after refreshing the wrapper. Inspect the model before retrying an unconfirmed creation.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">The load case or its title is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The case number is nonpositive or the engineering load type is undefined.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The number already belongs to a primary case or combination, the binding is unusable, or the native reply or inventory cannot confirm creation.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+var wind = new StaadPro.Interop.Core.Entities.LoadCase(27, "Roof wind",
+    loadType: StaadPro.Interop.Core.Enums.LoadType.Wind);
+int primaryNumber = wrapper.Load.CreateNewPrimaryLoadEx2(lc: wind);
+Console.WriteLine(primaryNumber);
+      </code></example>
+    </member>
     <member name="CreateNewReferenceLoadById">
       <summary>Creates an empty reference load definition at the specified reference number.</summary>
       <param name="lcId">A positive reference number that is free in the reference inventory. Primary cases and combinations can use the same number.</param>
@@ -700,6 +721,27 @@ var equipment = new StaadPro.Interop.Core.Entities.LoadCase(27, "Equipment dead 
     StaadPro.Interop.Core.Enums.LoadCaseType.ReferenceLoad, StaadPro.Interop.Core.Enums.LoadType.Dead);
 int referenceNumber = wrapper.Load.CreateNewReferenceLoad(lc: equipment);
 Console.WriteLine(referenceNumber);
+      </code></example>
+    </member>
+    <member name="ClearPrimaryLoadCasesById">
+      <summary>Clears load items from the requested primary cases or reference definitions and retains the definitions.</summary>
+      <param name="lcIds">Positive case numbers from the selected family. The sequence is captured once in order, including repeated numbers, and is limited to 100,000 entries.</param>
+      <param name="isReferenceLoad">Use <see langword="false"/> for primary cases or <see langword="true"/> for reference definitions. Every number is interpreted in that family.</param>
+      <returns><see langword="true"/> for an empty selection or when OpenSTAAD acknowledges the clear. <see langword="false"/> when OpenSTAAD reports a clear failure.</returns>
+      <remarks>
+        <para>Verifies every requested number in the selected inventory before sending one Int32 array and the family flag to OpenSTAAD. Load combinations are outside the selected inventories. An empty selection completes without reading the inventory or writing to the model.</para>
+        <para>Clearing acts on the current model through the owning COM thread. Reacquire Load after refreshing the wrapper. A failed or interrupted clear can leave some load items removed. Inspect the affected cases before retrying.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="lcIds"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">A case number is zero or negative.</exception>
+      <exception cref="ArgumentException">The sequence exceeds 100,000 entries.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding is unusable, a number is absent from the selected inventory, or the inventory or native status is invalid.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call fails with its original exception.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks a required operation.</exception>
+      <example><code>
+bool cleared = wrapper.Load.ClearPrimaryLoadCases(lcIds: new[] { 27, 28 }, isReferenceLoad: false);
+Console.WriteLine(cleared);
       </code></example>
     </member>
   </members>

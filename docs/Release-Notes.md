@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261216 - 16 December 2026
+
+Added `CreateNewPrimaryLoadEx2(LoadCase lc)` for numbered primary case creation from a detached record and `ClearPrimaryLoadCases(lcIds, isReferenceLoad)` for clearing load items from a selected case family. Both qualify case numbers against the model inventories. [Create a load case](Load-Case-Metadata.md#create-a-load-case) · [Clear load items](Load-Case-Metadata.md#clear-load-items).
+
 ## 1.0.0-preview.20261215.5 - 15 December 2026
 
 Added `CreateNewReferenceLoad(LoadCase lc)` for an explicitly numbered reference definition and `CreateNewPrimaryLoadEx(LoadCase lc)` for an automatically numbered primary case. Both accept detached load cases, preserve their values and return verified case numbers. [Create a load case](Load-Case-Metadata.md#create-a-load-case).

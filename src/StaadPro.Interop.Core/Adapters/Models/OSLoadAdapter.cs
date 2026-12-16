@@ -109,6 +109,13 @@ namespace StaadPro.Interop.Core.Adapters.Models
             return CreateNewPrimaryLoad(lc.Title, lc.Type);
         }
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewPrimaryLoadByCaseId']/*" />
+        public int CreateNewPrimaryLoadEx2(LoadCase lc)
+        {
+            ArgumentNullException.ThrowIfNull(lc);
+            return CreateNewPrimaryLoad(lc.Id, lc.Title, lc.Type);
+        }
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewReferenceLoadById']/*" />
         public int CreateNewReferenceLoad(int lcId, string lcTitle, LoadType loadType) =>
             Wrapper.UseLoadBinding(this, wrapper =>
@@ -120,6 +127,11 @@ namespace StaadPro.Interop.Core.Adapters.Models
             ArgumentNullException.ThrowIfNull(lc);
             return CreateNewReferenceLoad(lc.Id, lc.Title, lc.Type);
         }
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCasesById']/*" />
+        public bool ClearPrimaryLoadCases(IEnumerable<int> lcIds, bool isReferenceLoad) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+                LoadCaseClearing.Clear((object)wrapper.RawLoad, lcIds, isReferenceLoad));
 
         /// <summary>Reads the assigned global forces and moments for one node in an existing load case.</summary>
         /// <param name="lc">Positive-ID primary or reference case from the current model. Every returned record retains this case object.</param>

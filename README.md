@@ -55,6 +55,10 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
+## Version 1.0.0-preview.20261216
+
+`CreateNewPrimaryLoadEx2(LoadCase lc)` creates a primary case at the record's number. `ClearPrimaryLoadCases(lcIds, isReferenceLoad)` clears load items from the selected primary cases or reference definitions. [Load case creation and clearing](docs/Load-Case-Metadata.md#create-a-load-case).
+
 ## Version 1.0.0-preview.20261215.5
 
 `CreateNewReferenceLoad(LoadCase lc)` creates a reference definition from the record’s number, title and engineering type. `CreateNewPrimaryLoadEx(LoadCase lc)` uses the title and engineering type with automatic numbering. Both return the verified number. [Create a load case](docs/Load-Case-Metadata.md#create-a-load-case).

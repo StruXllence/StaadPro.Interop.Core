@@ -179,6 +179,29 @@ internal static class LoadCaseCreationFixture
             throw new InvalidOperationException("Reference clearing did not use the dedicated native route.");
     }
 
+    internal static void VerifyClearingFromCaseRecords()
+    {
+        var native = new LoadCaseCreationNative();
+        native.PrimaryIds.Add(4);
+        native.ReferenceIds.Add(3);
+        using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+        IOSLoad load = wrapper.Load;
+        var concrete = (OSLoadAdapter)load;
+        ILoadCase primary = new CaseDefinition(3, "Primary", LoadCaseType.PrimaryLoad, LoadType.None);
+        ILoadCase reference = new CaseDefinition(4, "Reference", LoadCaseType.ReferenceLoad, LoadType.None);
+        ILoadCase[] records = [reference, primary, new LoadCase(3, "Reference", LoadCaseType.ReferenceLoad), reference];
+
+        bool primaryCleared = load.ClearPrimaryLoadCase(loadCase: primary);
+        bool referencesCleared = concrete.ClearReferenceLoadCases(loadCases: records);
+
+        var primaryBatch = native.Clears.Single();
+        var referenceBatch = native.DedicatedReferenceClears.Single();
+        if (!primaryCleared || !referencesCleared ||
+            primaryBatch.IsReferenceLoad || !primaryBatch.Ids.SequenceEqual(new[] { 3 }) ||
+            !referenceBatch.SequenceEqual(new[] { 4, 3, 4 }))
+            throw new InvalidOperationException("Case record clearing selected the wrong family or changed the submission order.");
+    }
+
     internal static void VerifyClearing()
     {
         var native = new LoadCaseCreationNative();

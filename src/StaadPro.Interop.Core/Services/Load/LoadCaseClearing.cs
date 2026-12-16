@@ -29,22 +29,22 @@ namespace StaadPro.Interop.Core.Services.Load
             return NativeValues.ReadBoolean(reply, "ClearReferenceLoadCase status");
         }
 
-        internal static IEnumerable<int> SelectPrimaryIds(IEnumerable<ILoadCase> loadCases)
+        internal static IEnumerable<int> SelectIds(IEnumerable<ILoadCase> loadCases, LoadCaseType family, string parameterName)
         {
-            ArgumentNullException.ThrowIfNull(loadCases);
+            ArgumentNullException.ThrowIfNull(loadCases, parameterName);
             int count = 0;
             foreach (ILoadCase loadCase in loadCases)
             {
                 if (++count > LoadCaseMetadataReader.MaximumCases)
-                    throw new ArgumentException("The selection exceeds 100,000 case records.", nameof(loadCases));
+                    throw new ArgumentException("The selection exceeds 100,000 case records.", parameterName);
                 if (loadCase == null)
-                    throw new ArgumentException("The selection contains a null case record.", nameof(loadCases));
-                if (loadCase.CaseType != LoadCaseType.PrimaryLoad)
+                    throw new ArgumentException("The selection contains a null case record.", parameterName);
+                if (loadCase.CaseType != family)
                     continue;
 
                 int id = loadCase.Id;
                 if (id <= 0)
-                    throw new ArgumentOutOfRangeException(nameof(loadCases), "Every selected primary case number must be positive.");
+                    throw new ArgumentOutOfRangeException(parameterName, "Every selected case number must be positive.");
                 yield return id;
             }
         }

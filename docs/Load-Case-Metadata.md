@@ -34,13 +34,13 @@ Choose a free number for the case family. Primary cases and combinations share t
 
 ## Clear load items
 
-Use `ClearPrimaryLoadCases(lcIds)` to empty primary cases by number and retain their definitions. Pass `IEnumerable<ILoadCase>` to select from case records instead. This overload skips reference cases and combinations, preserves the order and duplicates of the selected primary cases, and validates their IDs in the current model.
+Use `ClearPrimaryLoadCase(loadCase)` for a single `ILoadCase` classified as primary. Use `ClearPrimaryLoadCases(lcIds)` to empty primary cases by number and retain their definitions. Pass `IEnumerable<ILoadCase>` to select from case records instead. This overload skips reference cases and combinations, preserves the order and duplicates of the selected primary cases, and validates their IDs in the current model.
 
 Use `ClearPrimaryLoadCases(lcIds, isReferenceLoad)` to choose the case family explicitly. Pass `false` for primary case numbers or `true` for reference definition numbers. The same number can belong to both families. [Bentley OpenSTAAD load-case operations](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.1/ReadMe/en/topics/ReadMe/c-stpst_Revision_History_220100.html).
 
 The wrapper validates all IDs in the selected inventory before sending one batch to OpenSTAAD. An empty selection returns `true`. The wrapper maps OpenSTAAD status 1 to `true` and status 0 to `false`. Inspect the affected cases after a failed call before trying again.
 
-Use `ClearReferenceLoadCases(lcIds)` for the dedicated OpenSTAAD reference-clearing route. It checks the reference inventory before one dispatch. Case numbers that exist solely in the primary inventory are rejected. Use `ClearPrimaryLoadCases(lcIds)` for primary items.
+Use `ClearReferenceLoadCases(lcIds)` to clear reference cases by number or `ClearReferenceLoadCases(loadCases)` to select reference records from an `IEnumerable<ILoadCase>`. Both routes check the reference inventory and use the dedicated OpenSTAAD reference clear call. The record overload preserves order and duplicates. For an empty selection, use `Array.Empty<int>()` or `Array.Empty<ILoadCase>()` to select the desired overload.
 
 ## IDs, input enumeration and duplicates
 

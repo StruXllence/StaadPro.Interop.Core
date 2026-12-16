@@ -134,7 +134,14 @@ namespace StaadPro.Interop.Core.Adapters.Models
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCasesFromCases']/*" />
         public bool ClearPrimaryLoadCases(IEnumerable<ILoadCase> loadCases) =>
-            ClearPrimaryLoadCases(LoadCaseClearing.SelectPrimaryIds(loadCases));
+            ClearPrimaryLoadCases(LoadCaseClearing.SelectIds(loadCases, LoadCaseType.PrimaryLoad, nameof(loadCases)));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCaseFromCase']/*" />
+        public bool ClearPrimaryLoadCase(ILoadCase loadCase)
+        {
+            ArgumentNullException.ThrowIfNull(loadCase);
+            return ClearPrimaryLoadCases(LoadCaseClearing.SelectIds([loadCase], LoadCaseType.PrimaryLoad, nameof(loadCase)));
+        }
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCasesById']/*" />
         public bool ClearPrimaryLoadCases(IEnumerable<int> lcIds, bool isReferenceLoad) =>
@@ -145,6 +152,10 @@ namespace StaadPro.Interop.Core.Adapters.Models
         public bool ClearReferenceLoadCases(IEnumerable<int> lcIds) =>
             Wrapper.UseLoadBinding(this, wrapper =>
                 LoadCaseClearing.ClearReference((object)wrapper.RawLoad, lcIds));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearReferenceLoadCasesFromCases']/*" />
+        public bool ClearReferenceLoadCases(IEnumerable<ILoadCase> loadCases) =>
+            ClearReferenceLoadCases(LoadCaseClearing.SelectIds(loadCases, LoadCaseType.ReferenceLoad, nameof(loadCases)));
 
         /// <summary>Reads the assigned global forces and moments for one node in an existing load case.</summary>
         /// <param name="lc">Positive-ID primary or reference case from the current model. Every returned record retains this case object.</param>

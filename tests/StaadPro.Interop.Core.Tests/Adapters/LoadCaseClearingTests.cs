@@ -78,13 +78,72 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             var native = new LoadCaseCreationNative { ClearReply = 0 };
             using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
 
-            Assert.That(wrapper.Load.ClearReferenceLoadCases([]), Is.True);
+            Assert.That(wrapper.Load.ClearReferenceLoadCases(Array.Empty<int>()), Is.True);
             Assert.That(native.InventoryCalls, Is.Zero);
             Assert.Throws<InvalidOperationException>(() => wrapper.Load.ClearReferenceLoadCases([4, 3]));
             Assert.That(native.DedicatedReferenceClears, Is.Empty);
             Assert.That(wrapper.Load.ClearReferenceLoadCases([4]), Is.False);
             Assert.That(native.DedicatedReferenceClears, Has.Count.EqualTo(1));
             Assert.That(native.Clears, Is.Empty);
+        }
+
+        [Test]
+        public void ClearsOnePrimaryRecordAndTheReferenceRecordsFromAMixedBatch() =>
+            LoadCaseCreationFixture.VerifyClearingFromCaseRecords();
+
+        [Test]
+        public void SingleRecordClearingSkipsOtherFamiliesAndValidatesPrimaryIds()
+        {
+            var native = new LoadCaseCreationNative();
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            var load = wrapper.Load;
+            var reference = new LoadCase(3, "Shared number", LoadCaseType.ReferenceLoad);
+
+            Assert.That(load.ClearPrimaryLoadCase(reference), Is.True);
+            Assert.That(Assert.Throws<ArgumentNullException>(() => load.ClearPrimaryLoadCase(null)).ParamName,
+                Is.EqualTo("loadCase"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => load.ClearPrimaryLoadCase(new LoadCase(0))).ParamName,
+                Is.EqualTo("loadCase"));
+            Assert.That(native.InventoryCalls, Is.Zero);
+            Assert.Throws<InvalidOperationException>(() => load.ClearPrimaryLoadCase(new LoadCase(4)));
+            Assert.That(native.Clears, Is.Empty);
+        }
+
+        [Test]
+        public void ReferenceRecordClearingValidatesTheWholeSelectionBeforeDispatch()
+        {
+            var native = new LoadCaseCreationNative();
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            var load = wrapper.Load;
+            var primary = new LoadCase(4);
+            var reference = new LoadCase(4, "Reference", LoadCaseType.ReferenceLoad);
+
+            Assert.That(load.ClearReferenceLoadCases(loadCases: [primary]), Is.True);
+            Assert.That(load.ClearReferenceLoadCases(Array.Empty<ILoadCase>()), Is.True);
+            Assert.That(Assert.Throws<ArgumentNullException>(() => load.ClearReferenceLoadCases(loadCases: null)).ParamName,
+                Is.EqualTo("loadCases"));
+            Assert.Throws<ArgumentException>(() => load.ClearReferenceLoadCases(loadCases: [reference, null]));
+            Assert.Throws<ArgumentException>(() => load.ClearReferenceLoadCases(Enumerable.Repeat<ILoadCase>(primary, 100001)));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.ClearReferenceLoadCases(loadCases: [new LoadCase(0, "Invalid reference", LoadCaseType.ReferenceLoad)]));
+            Assert.That(native.InventoryCalls, Is.Zero);
+            Assert.Throws<InvalidOperationException>(() =>
+                load.ClearReferenceLoadCases(loadCases: [reference, new LoadCase(3, "Missing reference", LoadCaseType.ReferenceLoad)]));
+            Assert.That(native.Clears, Is.Empty);
+            Assert.That(native.DedicatedReferenceClears, Is.Empty);
+        }
+
+        [Test]
+        public void CaseRecordClearingReturnsNativeFailureWithoutRetrying()
+        {
+            var native = new LoadCaseCreationNative { ClearReply = 0 };
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            var load = wrapper.Load;
+
+            Assert.That(load.ClearPrimaryLoadCase(new LoadCase(3)), Is.False);
+            Assert.That(load.ClearReferenceLoadCases(loadCases: [new LoadCase(4, "Reference", LoadCaseType.ReferenceLoad)]), Is.False);
+            Assert.That(native.Clears, Has.Count.EqualTo(1));
+            Assert.That(native.DedicatedReferenceClears, Has.Count.EqualTo(1));
         }
 
         [TestCase(3, 4, false)]

@@ -767,6 +767,26 @@ var cases = new StaadPro.Interop.Core.Entities.ILoadCase[]
 Console.WriteLine(wrapper.Load.ClearPrimaryLoadCases(cases));
       </code></example>
     </member>
+    <member name="ClearPrimaryLoadCaseFromCase">
+      <summary>Clears the load items from one primary case while retaining its definition.</summary>
+      <param name="loadCase">A non-null case record from the current model. A record classified as <see cref="LoadCaseType.PrimaryLoad"/> must have a positive case number.</param>
+      <returns><see langword="true"/> when OpenSTAAD acknowledges the clear or when the record belongs to another family. <see langword="false"/> when OpenSTAAD reports a clearing failure.</returns>
+      <remarks>
+        <para>Reads the record's case family and number. A primary record targets the primary inventory, including when a reference definition shares the same number. A record from another family is skipped without native calls.</para>
+        <para>Verifies the number in the current model before submitting the clear. Use the current Load adapter on the owning COM thread. Inspect the case contents after a failed or interrupted native call before trying again.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="loadCase"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The selected primary case number is nonpositive.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The selected primary number is absent, or the binding, inventory or native acknowledgement is invalid.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+      <example><code>
+var primaryCase = wrapper.Load.GetPrimaryLoadCaseFromId(27);
+bool cleared = wrapper.Load.ClearPrimaryLoadCase(loadCase: primaryCase);
+Console.WriteLine(cleared);
+      </code></example>
+    </member>
     <member name="ClearPrimaryLoadCasesById">
       <summary>Clears load items from the requested primary cases or reference definitions and retains the definitions.</summary>
       <param name="lcIds">Positive case numbers from the selected family. The sequence is captured once in order, including repeated numbers, and is limited to 100,000 entries.</param>
@@ -805,6 +825,27 @@ Console.WriteLine(cleared);
       <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The binding lacks a required native operation.</exception>
       <example><code>
 bool cleared = wrapper.Load.ClearReferenceLoadCases(new[] { 27, 28 });
+Console.WriteLine(cleared);
+      </code></example>
+    </member>
+    <member name="ClearReferenceLoadCasesFromCases">
+      <summary>Clears load items from reference case records while retaining their definitions.</summary>
+      <param name="loadCases">A sequence of non-null case records with at most 100,000 entries. Records classified as <see cref="LoadCaseType.ReferenceLoad"/> supply their positive case numbers.</param>
+      <returns><see langword="true"/> for an empty reference selection or a native success acknowledgement. <see langword="false"/> when OpenSTAAD reports a clearing failure.</returns>
+      <remarks>
+        <para>Enumerates the input once and selects reference records in supplied order, including duplicates. Other families are skipped even when they share numbers with reference definitions. Checks every selected number against the current reference inventory before one dedicated OpenSTAAD clear call.</para>
+        <para>A selection with no reference records makes no native calls. Use the current Load adapter on the owning COM thread. Inspect the selected case contents after a failed or interrupted call before trying again.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="loadCases"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">A selected reference case number is nonpositive.</exception>
+      <exception cref="ArgumentException">The selection contains a null record or more than 100,000 entries.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">A selected reference number is absent, or the binding, inventory or native acknowledgement is invalid.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+      <example><code>
+var referenceCases = wrapper.Load.GetReferenceLoadCasesFromIds(new[] { 27, 28 });
+bool cleared = wrapper.Load.ClearReferenceLoadCases(loadCases: referenceCases);
 Console.WriteLine(cleared);
       </code></example>
     </member>

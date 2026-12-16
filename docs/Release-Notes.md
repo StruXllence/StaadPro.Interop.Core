@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261216.3 - 16 December 2026
+
+Added `ClearPrimaryLoadCase(ILoadCase loadCase)` and `ClearReferenceLoadCases(IEnumerable<ILoadCase> loadCases)`. Both select records by case family and validate the selected case numbers before clearing their load items. [Clear load items](Load-Case-Metadata.md#clear-load-items).
+
 ## 1.0.0-preview.20261216.2 - 16 December 2026
 
 Added two `ClearPrimaryLoadCases` overloads for primary case numbers and `ILoadCase` records. Both verify the target numbers against the current model before clearing load items. The record overload selects entries classified as primary and preserves their order. [Clear load items](Load-Case-Metadata.md#clear-load-items).

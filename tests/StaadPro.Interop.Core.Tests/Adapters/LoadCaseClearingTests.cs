@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using System.Threading;
 using NUnit.Framework;
+using StaadPro.Interop.Core.Entities;
+using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models;
 
 namespace StaadPro.Interop.Core.Tests.Adapters
@@ -27,6 +29,43 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.Throws<ArgumentException>(() => load.ClearPrimaryLoadCases(Enumerable.Repeat(3, 100001), false));
             Assert.That(native.InventoryCalls, Is.Zero);
             Assert.That(native.Clears, Is.Empty);
+        }
+
+        [Test]
+        public void PrimaryOnlyOverloadsClearTheSameQualifiedBatch() =>
+            LoadCaseCreationFixture.VerifyPrimaryOnlyClearing();
+
+        [Test]
+        public void CaseRecordClearingRejectsInvalidRecordsAndSkipsOtherFamilies()
+        {
+            var native = new LoadCaseCreationNative();
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            var load = wrapper.Load;
+            var reference = new LoadCase(3, "Reference", LoadCaseType.ReferenceLoad);
+
+            Assert.That(load.ClearPrimaryLoadCases(new ILoadCase[] { reference }), Is.True);
+            Assert.That(load.ClearPrimaryLoadCases(Array.Empty<int>()), Is.True);
+            Assert.That(Assert.Throws<ArgumentNullException>(() => load.ClearPrimaryLoadCases((ILoadCase[])null)).ParamName, Is.EqualTo("loadCases"));
+            Assert.Throws<ArgumentException>(() => load.ClearPrimaryLoadCases(new ILoadCase[] { new LoadCase(3), null }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => load.ClearPrimaryLoadCases(new ILoadCase[] { new LoadCase(0) }));
+            Assert.Throws<ArgumentException>(() => load.ClearPrimaryLoadCases(Enumerable.Repeat<ILoadCase>(reference, 100001)));
+            Assert.That(native.InventoryCalls, Is.Zero);
+            Assert.That(native.Clears, Is.Empty);
+        }
+
+        [Test]
+        public void PrimaryOnlyClearingRejectsUnknownIdsBeforeAnyMutation()
+        {
+            var native = new LoadCaseCreationNative();
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            var load = wrapper.Load;
+
+            Assert.Throws<InvalidOperationException>(() => load.ClearPrimaryLoadCases(new[] { 3, 4 }));
+            Assert.Throws<InvalidOperationException>(() => load.ClearPrimaryLoadCases(new ILoadCase[] { new LoadCase(3), new LoadCase(4) }));
+            Assert.That(native.Clears, Is.Empty);
+            native.ClearReply = false;
+            Assert.That(load.ClearPrimaryLoadCases(new[] { 3 }), Is.False);
+            Assert.That(native.Clears, Has.Count.EqualTo(1));
         }
 
         [Test]

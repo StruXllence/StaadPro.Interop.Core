@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Services.Interop;
 
@@ -26,6 +27,26 @@ namespace StaadPro.Interop.Core.Services.Load
 
             object reply = ((dynamic)binding).ClearReferenceLoadCase(ids);
             return NativeValues.ReadBoolean(reply, "ClearReferenceLoadCase status");
+        }
+
+        internal static IEnumerable<int> SelectPrimaryIds(IEnumerable<ILoadCase> loadCases)
+        {
+            ArgumentNullException.ThrowIfNull(loadCases);
+            int count = 0;
+            foreach (ILoadCase loadCase in loadCases)
+            {
+                if (++count > LoadCaseMetadataReader.MaximumCases)
+                    throw new ArgumentException("The selection exceeds 100,000 case records.", nameof(loadCases));
+                if (loadCase == null)
+                    throw new ArgumentException("The selection contains a null case record.", nameof(loadCases));
+                if (loadCase.CaseType != LoadCaseType.PrimaryLoad)
+                    continue;
+
+                int id = loadCase.Id;
+                if (id <= 0)
+                    throw new ArgumentOutOfRangeException(nameof(loadCases), "Every selected primary case number must be positive.");
+                yield return id;
+            }
         }
 
         private static int[] CaptureExistingCases(object binding, IEnumerable<int> lcIds, LoadCaseType family)

@@ -81,6 +81,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewReferenceLoadFromCase']/*" />
         int CreateNewReferenceLoad(LoadCase lc);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCasesPrimaryOnly']/*" />
+        bool ClearPrimaryLoadCases(IEnumerable<int> lcIds);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCasesFromCases']/*" />
+        bool ClearPrimaryLoadCases(IEnumerable<ILoadCase> loadCases);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCasesById']/*" />
         bool ClearPrimaryLoadCases(IEnumerable<int> lcIds, bool isReferenceLoad);
 

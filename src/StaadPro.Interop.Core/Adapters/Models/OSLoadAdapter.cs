@@ -128,6 +128,14 @@ namespace StaadPro.Interop.Core.Adapters.Models
             return CreateNewReferenceLoad(lc.Id, lc.Title, lc.Type);
         }
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCasesPrimaryOnly']/*" />
+        public bool ClearPrimaryLoadCases(IEnumerable<int> lcIds) =>
+            ClearPrimaryLoadCases(lcIds, isReferenceLoad: false);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCasesFromCases']/*" />
+        public bool ClearPrimaryLoadCases(IEnumerable<ILoadCase> loadCases) =>
+            ClearPrimaryLoadCases(LoadCaseClearing.SelectPrimaryIds(loadCases));
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCasesById']/*" />
         public bool ClearPrimaryLoadCases(IEnumerable<int> lcIds, bool isReferenceLoad) =>
             Wrapper.UseLoadBinding(this, wrapper =>

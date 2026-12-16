@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261216.2 - 16 December 2026
+
+Added two `ClearPrimaryLoadCases` overloads for primary case numbers and `ILoadCase` records. Both verify the target numbers against the current model before clearing load items. The record overload selects entries classified as primary and preserves their order. [Clear load items](Load-Case-Metadata.md#clear-load-items).
+
 ## 1.0.0-preview.20261216.1 - 16 December 2026
 
 Added `ClearReferenceLoadCases` with reference-case inventory validation and `AssignOpenSlidingSupport` with verified assignment of the configured open restraints. [Reference load clearing](Load-Case-Metadata.md#clear-load-items) · [Support assignment](Geometry-Incidence.md#merge-existing-nodes-and-assign-a-linear-support).

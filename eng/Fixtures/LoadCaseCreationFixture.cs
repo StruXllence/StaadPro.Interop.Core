@@ -143,6 +143,31 @@ internal static class LoadCaseCreationFixture
             throw new InvalidOperationException("Creation changed the supplied load cases.");
     }
 
+    internal static void VerifyPrimaryOnlyClearing()
+    {
+        var native = new LoadCaseCreationNative();
+        native.PrimaryIds.Add(7);
+        native.ReferenceIds.Add(3);
+        using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+
+        if (!wrapper.Load.ClearPrimaryLoadCases(new[] { 7, 3, 7 }))
+            throw new InvalidOperationException("Primary ID clearing failed.");
+
+        ILoadCase[] records =
+        [
+            new LoadCase(3, "Reference", LoadCaseType.ReferenceLoad),
+            new LoadCase(20, "Combination", LoadCaseType.LoadCombination),
+            new CaseDefinition(7, "Primary", LoadCaseType.PrimaryLoad, LoadType.None),
+            new LoadCase(3),
+            new LoadCase(7)
+        ];
+        if (!wrapper.Load.ClearPrimaryLoadCases(records) ||
+            native.Clears.Count != 2 || native.DedicatedReferenceClears.Count != 0 ||
+            native.Clears.Any(batch => batch.IsReferenceLoad || !batch.Ids.SequenceEqual(new[] { 7, 3, 7 })) ||
+            native.InventoryCalls != 6)
+            throw new InvalidOperationException("Both primary clearing overloads must use the same ordered primary batch.");
+    }
+
     internal static void VerifyReferenceClearing()
     {
         var native = new LoadCaseCreationNative();

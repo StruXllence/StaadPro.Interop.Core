@@ -723,6 +723,50 @@ int referenceNumber = wrapper.Load.CreateNewReferenceLoad(lc: equipment);
 Console.WriteLine(referenceNumber);
       </code></example>
     </member>
+    <member name="ClearPrimaryLoadCasesPrimaryOnly">
+      <summary>Clears load items from existing primary cases identified by number and retains their definitions.</summary>
+      <param name="lcIds">Positive primary case numbers in submission order. Repeated numbers are preserved. Supply at most 100,000 entries.</param>
+      <returns>True for an empty primary selection or native success. False when OpenSTAAD reports failure.</returns>
+      <remarks>
+        <para>Each number is interpreted in the primary inventory. If the same number also exists as a reference definition, this overload targets the primary case. Use the record overload to select primary cases by classification or ClearReferenceLoadCases for the dedicated reference route.</para>
+        <para>Captures the input once, validates all numbers, then dispatches one batch on the owning COM thread. An empty sequence makes no native calls. Check the case contents after a failed or interrupted native call before retrying.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="lcIds"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">A selected primary case number is nonpositive.</exception>
+      <exception cref="ArgumentException">The input has more than 100,000 entries.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding is unusable, a selected number is absent from the primary inventory, or the native acknowledgement is invalid.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+      <example><code>
+bool cleared = wrapper.Load.ClearPrimaryLoadCases(new[] { 27, 28 });
+Console.WriteLine(cleared);
+      </code></example>
+    </member>
+    <member name="ClearPrimaryLoadCasesFromCases">
+      <summary>Clears load items from records classified as primary cases and retains their definitions.</summary>
+      <param name="loadCases">A sequence of non-null case records with at most 100,000 entries. Only records classified as primary contribute their IDs.</param>
+      <returns>True for an empty primary selection or native success. False when OpenSTAAD reports failure.</returns>
+      <remarks>
+        <para>Use this overload for a selection of case records. Reference cases and combinations are skipped, even if their numbers overlap the primary inventory. The case IDs are captured in the supplied order, including duplicates, and verified against the current model's primary inventory before one native call.</para>
+        <para>Use the number overload when you already have primary IDs. An empty selection or a selection with no primary records makes no native calls. Call on the owning COM thread and inspect case contents after any reported or interrupted native failure.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="loadCases"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">A selected primary case number is nonpositive.</exception>
+      <exception cref="ArgumentException">The input contains a null record or more than 100,000 entries.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding is unusable, a selected number is absent from the primary inventory, or the native acknowledgement is invalid.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+      <example><code>
+var cases = new StaadPro.Interop.Core.Entities.ILoadCase[]
+{
+    new StaadPro.Interop.Core.Entities.LoadCase(27),
+    new StaadPro.Interop.Core.Entities.LoadCase(28)
+};
+Console.WriteLine(wrapper.Load.ClearPrimaryLoadCases(cases));
+      </code></example>
+    </member>
     <member name="ClearPrimaryLoadCasesById">
       <summary>Clears load items from the requested primary cases or reference definitions and retains the definitions.</summary>
       <param name="lcIds">Positive case numbers from the selected family. The sequence is captured once in order, including repeated numbers, and is limited to 100,000 entries.</param>

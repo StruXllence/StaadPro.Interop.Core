@@ -744,5 +744,25 @@ bool cleared = wrapper.Load.ClearPrimaryLoadCases(lcIds: new[] { 27, 28 }, isRef
 Console.WriteLine(cleared);
       </code></example>
     </member>
+    <member name="ClearReferenceLoadCasesById">
+      <summary>Clears load items from the specified reference load definitions in the active model.</summary>
+      <param name="lcIds">The positive reference case numbers. Enumeration occurs once, in order, including duplicates, with at most 100,000 entries.</param>
+      <returns>True for an empty selection or a native success acknowledgement. False when OpenSTAAD reports a clearing failure.</returns>
+      <remarks>
+        <para>Checks every number against the reference case inventory, then passes one Int32 array to the dedicated ClearReferenceLoadCase function. Use ClearPrimaryLoadCases with isReferenceLoad set to false for primary cases. An empty selection makes no native calls.</para>
+        <para>Use the current Load adapter on the wrapper's owning COM thread. The native operation clears assigned load items. Inspect the case contents after a failed or interrupted call before deciding whether to retry.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="lcIds"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">A case number is nonpositive.</exception>
+      <exception cref="ArgumentException">The request exceeds 100,000 entries.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding, case inventory or acknowledgement is invalid, or a requested reference case is absent.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native call failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The binding lacks a required native operation.</exception>
+      <example><code>
+bool cleared = wrapper.Load.ClearReferenceLoadCases(new[] { 27, 28 });
+Console.WriteLine(cleared);
+      </code></example>
+    </member>
   </members>
 </doc>

@@ -215,6 +215,8 @@ Pass physical-member objects to `SelectMultiplePhysicalMembers` when you already
 
 Use `MergeNodesExtended` with the current `wrapper.Root`, a retained node, and the distinct nodes to merge, including the retained ID. The adapter checks the input IDs before the merge and verifies the node inventory after it. STAAD.Pro updates connectivity. Review the affected members, elements and assignments before saving.
 
+For a configured `SlotSupport`, call `AssignOpenSlidingSupport(slot)` to assign its open restraints to its unsupported node. It preserves the free sliding translation and the other five restraints. It returns the verified support reference. Prepare engaged stops separately.
+
 `AssignNewLinearSupport` takes the target node and six global restraints in `SlotBaseRestraints`. Use a node that has no support. Supply translational springs in force per length and rotational springs in moment per rotation, using the units expected by the model. The returned number is the definition reference OpenSTAAD reports on the target node. If assignment or verification fails, look for a definition created before the failure.
 
 ~~~csharp

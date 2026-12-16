@@ -29,6 +29,25 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.That(native.Clears, Is.Empty);
         }
 
+        [Test]
+        public void ClearsReferenceCasesThroughTheDedicatedNativeCall() =>
+            LoadCaseCreationFixture.VerifyReferenceClearing();
+
+        [Test]
+        public void ValidatesReferenceSelectionBeforeDispatchAndPreservesNativeFailure()
+        {
+            var native = new LoadCaseCreationNative { ClearReply = 0 };
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+
+            Assert.That(wrapper.Load.ClearReferenceLoadCases([]), Is.True);
+            Assert.That(native.InventoryCalls, Is.Zero);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.ClearReferenceLoadCases([4, 3]));
+            Assert.That(native.DedicatedReferenceClears, Is.Empty);
+            Assert.That(wrapper.Load.ClearReferenceLoadCases([4]), Is.False);
+            Assert.That(native.DedicatedReferenceClears, Has.Count.EqualTo(1));
+            Assert.That(native.Clears, Is.Empty);
+        }
+
         [TestCase(3, 4, false)]
         [TestCase(4, 3, true)]
         [TestCase(3, 20, false)]

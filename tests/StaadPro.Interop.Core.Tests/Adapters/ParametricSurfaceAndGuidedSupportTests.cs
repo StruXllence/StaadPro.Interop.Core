@@ -114,6 +114,21 @@ namespace StaadPro.Interop.Core.Tests.Adapters
         }
 
         [Test]
+        public void AssignsOnlyTheOpenRestraintsOfASlidingSupport()
+        {
+            var native = new LinearSupportNative();
+            using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative(), native));
+            var slot = new SlotSupport(SlotBaseRestraints.GuidedPin(11, GlobalAxis.Y), GlobalAxis.Y, null, new SlotEnd(0.02, 100));
+            Assert.Throws<ArgumentNullException>(() => wrapper.Support.AssignOpenSlidingSupport(null));
+            Assert.That(native.Calls, Is.Empty);
+
+            Assert.That(wrapper.Support.AssignOpenSlidingSupport(slot), Is.EqualTo(31));
+            Assert.That(native.Releases, Is.EqualTo(new[] { 0d, 1, 0, 1, 1, 1 }));
+            Assert.That(native.Stiffnesses, Is.All.Zero);
+            Assert.That(native.AssignedNodes, Is.EqualTo(new[] { 11 }));
+        }
+
+        [Test]
         public void RejectsSupportOverwriteAndUnverifiedAssignments()
         {
             var native = new LinearSupportNative { Type = 3 };

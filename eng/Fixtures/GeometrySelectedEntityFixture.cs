@@ -755,6 +755,20 @@ internal static class GeometrySelectedEntityFixture
             throw new InvalidOperationException("Installed enforced support displacement changed.");
     }
 
+    internal static void VerifyOpenSlidingSupport()
+    {
+        var support = new LinearSupportNative();
+        using var wrapper = new OpenStaadWrapper(new GeometrySelectedEntityRoot(new GeometrySelectedEntityNative(), support));
+        var axis = StaadPro.Interop.Core.Enums.GlobalAxis.X;
+        var open = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(11, axis);
+        var slot = new StaadPro.Interop.Core.Models.Support.SlotSupport(open, axis, null, new StaadPro.Interop.Core.Models.Support.SlotEnd(0.02, 100));
+        if (wrapper.Support.AssignOpenSlidingSupport(slot) != 31 ||
+            !support.AssignedNodes.SequenceEqual(new[] { 11 }) ||
+            !support.Releases.SequenceEqual(new[] { 1d, 0, 0, 1, 1, 1 }) ||
+            support.Stiffnesses.Any(value => value != 0d))
+            throw new InvalidOperationException("Installed open sliding support did not use the open-state restraints.");
+    }
+
     internal static void VerifyNodeMergeAndSupport()
     {
         var native = new GeometrySelectedEntityNative();

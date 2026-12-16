@@ -59,6 +59,14 @@ public sealed class LoadCaseCreationNative
         return ClearReply;
     }
 
+    public List<int[]> DedicatedReferenceClears { get; } = new();
+
+    public object ClearReferenceLoadCase(int[] ids)
+    {
+        DedicatedReferenceClears.Add(ids);
+        return ClearReply;
+    }
+
     private int Count(List<int> ids)
     {
         InventoryCalls++;
@@ -133,6 +141,17 @@ internal static class LoadCaseCreationFixture
             (numberedPrimary.Id, numberedPrimary.Title, numberedPrimary.CaseType, numberedPrimary.Type) !=
             (4, " Roof wind ", LoadCaseType.ReferenceLoad, LoadType.Wind))
             throw new InvalidOperationException("Creation changed the supplied load cases.");
+    }
+
+    internal static void VerifyReferenceClearing()
+    {
+        var native = new LoadCaseCreationNative();
+        using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+        native.ReferenceIds.Add(7);
+        if (!wrapper.Load.ClearReferenceLoadCases(new[] { 7, 4, 7 }) ||
+            !native.DedicatedReferenceClears.Single().SequenceEqual(new[] { 7, 4, 7 }) ||
+            native.Clears.Count != 0 || native.InventoryCalls != 2)
+            throw new InvalidOperationException("Reference clearing did not use the dedicated native route.");
     }
 
     internal static void VerifyClearing()

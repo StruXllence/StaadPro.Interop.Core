@@ -74,5 +74,28 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// Console.WriteLine(reference);
         /// </code></example>
         int AssignNewLinearSupport(SlotBaseRestraints definition);
+
+        /// <summary>Assigns the open-state restraints of a sliding support to its analytical node.</summary>
+        /// <param name="slot">The support definition whose open restraints free travel along the selected global translation.</param>
+        /// <returns>The positive support definition reference verified on the node.</returns>
+        /// <remarks>
+        /// Use this when preparing the open state from an existing sliding support definition. The other five degrees
+        /// and their stiffnesses come from the open restraints in the active model's units. This creates one ordinary
+        /// linear support through <see cref="IOSSupport.AssignNewLinearSupport(SlotBaseRestraints)"/>. Travel stops are
+        /// used by the contact workflow. The target node must exist and have no support. Call from the wrapper's owning
+        /// COM thread. Check for a created definition if assignment or read-back fails, and save explicitly.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="slot"/> is null.</exception>
+        /// <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+        /// <exception cref="InvalidOperationException">The binding or target node is invalid, or creation, assignment or read-back fails.</exception>
+        /// <exception cref="System.Runtime.InteropServices.COMException">A native call failed.</exception>
+        /// <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+        /// <example><code>
+        /// var axis = StaadPro.Interop.Core.Enums.GlobalAxis.X;
+        /// var open = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(11, axis);
+        /// var slot = new StaadPro.Interop.Core.Models.Support.SlotSupport(open, axis, null, new StaadPro.Interop.Core.Models.Support.SlotEnd(0.01));
+        /// Console.WriteLine(wrapper.Support.AssignOpenSlidingSupport(slot));
+        /// </code></example>
+        int AssignOpenSlidingSupport(SlotSupport slot);
     }
 }

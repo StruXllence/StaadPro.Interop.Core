@@ -38,6 +38,8 @@ Use `ClearPrimaryLoadCases(lcIds, isReferenceLoad)` to empty existing load cases
 
 The wrapper validates all IDs in the selected inventory before sending one batch to OpenSTAAD. An empty selection returns `true`. The wrapper maps OpenSTAAD status 1 to `true` and status 0 to `false`. Inspect the affected cases after a failed call before trying again.
 
+Use `ClearReferenceLoadCases(lcIds)` for the dedicated OpenSTAAD reference-clearing route. It checks the reference inventory before one dispatch. Case numbers that exist solely in the primary inventory are rejected. Use `ClearPrimaryLoadCases(lcIds, false)` for primary items.
+
 ## IDs, input enumeration and duplicates
 
 IDs must be positive; the native zero/active-case shortcut is not accepted. List input must be non-null and is enumerated once under the Load operation lease. Every ID is validated and captured before native reads. A failing enumerator or invalid ID throws without returning partial data.

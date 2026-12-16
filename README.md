@@ -55,6 +55,10 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
+## Version 1.0.0-preview.20261216.1
+
+`ClearReferenceLoadCases` clears load items through the dedicated reference-case route. `AssignOpenSlidingSupport` assigns the open restraints from a configured sliding support. [Load clearing](docs/Load-Case-Metadata.md#clear-load-items) · [Support assignment](docs/Geometry-Incidence.md#merge-existing-nodes-and-assign-a-linear-support).
+
 ## Version 1.0.0-preview.20261216
 
 `CreateNewPrimaryLoadEx2(LoadCase lc)` creates a primary case at the record's number. `ClearPrimaryLoadCases(lcIds, isReferenceLoad)` clears load items from the selected primary cases or reference definitions. [Load case creation and clearing](docs/Load-Case-Metadata.md#create-a-load-case).

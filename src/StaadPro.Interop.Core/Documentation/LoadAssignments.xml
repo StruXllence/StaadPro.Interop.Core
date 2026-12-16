@@ -787,6 +787,27 @@ bool cleared = wrapper.Load.ClearPrimaryLoadCase(loadCase: primaryCase);
 Console.WriteLine(cleared);
       </code></example>
     </member>
+    <member name="ClearPrimaryLoadCaseByFamily">
+      <summary>Clears the load items of one case in the requested family and retains its definition.</summary>
+      <param name="loadCase">A non-null case record from the current model. A record in the selected family supplies its positive case number.</param>
+      <param name="isReferenceLoad">Use <see langword="false"/> for a primary case or <see langword="true"/> for a reference case.</param>
+      <returns><see langword="true"/> when OpenSTAAD acknowledges the clear or the record belongs to another family. <see langword="false"/> when OpenSTAAD reports a clearing failure.</returns>
+      <remarks>
+        <para>Checks the record's family before reading the model. The flag and case classification must agree for the case to be selected. A matching number is validated against its family inventory before one call to OpenSTAAD ClearPrimaryLoadCase with the flag.</para>
+        <para>Use the current Load adapter on the owning COM thread. Inspect the case contents after a failed or interrupted native call before trying again.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="loadCase"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The selected case number is nonpositive.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The selected number is absent from the requested family, or the binding, inventory or acknowledgement is invalid.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+      <example><code>
+var referenceCase = wrapper.Load.GetReferenceLoadCaseFromId(27);
+bool cleared = wrapper.Load.ClearPrimaryLoadCase(loadCase: referenceCase, isReferenceLoad: true);
+Console.WriteLine(cleared);
+      </code></example>
+    </member>
     <member name="ClearPrimaryLoadCasesById">
       <summary>Clears load items from the requested primary cases or reference definitions and retains the definitions.</summary>
       <param name="lcIds">Positive case numbers from the selected family. The sequence is captured once in order, including repeated numbers, and is limited to 100,000 entries.</param>
@@ -890,6 +911,28 @@ Console.WriteLine(cleared);
 var referenceCase = wrapper.Load.GetReferenceLoadCaseFromId(27);
 bool cleared = wrapper.Load.ClearReferenceLoadCase(loadCase: referenceCase);
 Console.WriteLine(cleared);
+      </code></example>
+    </member>
+    <member name="CreateLoadList">
+      <summary>Adds a load case list or load envelope list to the current model.</summary>
+      <param name="loadListType">Use <see cref="LoadListType.LoadList"/> for case and combination numbers or <see cref="LoadListType.EnvelopList"/> for envelope numbers.</param>
+      <param name="loadCaseIds">The positive numbers for the selected list type. The non-null sequence is captured in order, including duplicates, with at most 100,000 entries.</param>
+      <returns>The original boxed integral zero success status returned by OpenSTAAD.</returns>
+      <remarks>
+        <para>Submits one Int32 array and the list type to OpenSTAAD. OpenSTAAD determines whether the requested numbers exist and handles an empty list. The new list can affect subsequent commands that use it.</para>
+        <para>Use the current Load adapter on the owning COM thread. Inspect the model after a failed or interrupted call before trying again.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="loadCaseIds"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The list type is undefined or a supplied number is nonpositive.</exception>
+      <exception cref="ArgumentException">The sequence exceeds 100,000 entries.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="InvalidOperationException">The binding is unusable, or OpenSTAAD returns a nonzero status or a malformed result such as a Boolean.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">A required native operation is unavailable.</exception>
+      <example><code>
+object status = wrapper.Load.CreateLoadList(
+    loadListType: StaadPro.Interop.Core.Enums.LoadListType.EnvelopList, loadCaseIds: new[] { 7, 8 });
+Console.WriteLine(status);
       </code></example>
     </member>
   </members>

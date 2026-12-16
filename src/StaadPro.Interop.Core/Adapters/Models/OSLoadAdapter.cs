@@ -143,6 +143,14 @@ namespace StaadPro.Interop.Core.Adapters.Models
             return ClearPrimaryLoadCases(LoadCaseClearing.SelectIds([loadCase], LoadCaseType.PrimaryLoad, nameof(loadCase)));
         }
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCaseByFamily']/*" />
+        public bool ClearPrimaryLoadCase(ILoadCase loadCase, bool isReferenceLoad)
+        {
+            ArgumentNullException.ThrowIfNull(loadCase);
+            LoadCaseType family = isReferenceLoad ? LoadCaseType.ReferenceLoad : LoadCaseType.PrimaryLoad;
+            return ClearPrimaryLoadCases(LoadCaseClearing.SelectIds([loadCase], family, nameof(loadCase)), isReferenceLoad);
+        }
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCasesById']/*" />
         public bool ClearPrimaryLoadCases(IEnumerable<int> lcIds, bool isReferenceLoad) =>
             Wrapper.UseLoadBinding(this, wrapper =>
@@ -170,6 +178,11 @@ namespace StaadPro.Interop.Core.Adapters.Models
             ArgumentNullException.ThrowIfNull(loadCase);
             return ClearReferenceLoadCases(LoadCaseClearing.SelectIds([loadCase], LoadCaseType.ReferenceLoad, nameof(loadCase)));
         }
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadList']/*" />
+        public dynamic CreateLoadList(LoadListType loadListType, IEnumerable<int> loadCaseIds) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+                LoadListCreation.Create((object)wrapper.RawLoad, loadListType, loadCaseIds));
 
         /// <summary>Reads the assigned global forces and moments for one node in an existing load case.</summary>
         /// <param name="lc">Positive-ID primary or reference case from the current model. Every returned record retains this case object.</param>

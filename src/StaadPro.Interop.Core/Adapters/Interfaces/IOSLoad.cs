@@ -90,6 +90,9 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCaseFromCase']/*" />
         bool ClearPrimaryLoadCase(ILoadCase loadCase);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCaseByFamily']/*" />
+        bool ClearPrimaryLoadCase(ILoadCase loadCase, bool isReferenceLoad);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearPrimaryLoadCasesById']/*" />
         bool ClearPrimaryLoadCases(IEnumerable<int> lcIds, bool isReferenceLoad);
 
@@ -104,6 +107,9 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ClearReferenceLoadCaseFromCase']/*" />
         bool ClearReferenceLoadCase(ILoadCase loadCase);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadList']/*" />
+        dynamic CreateLoadList(LoadListType loadListType, IEnumerable<int> loadCaseIds);
 
         /// <summary>Reads the assigned global forces and moments for one node in an existing load case.</summary>
         /// <param name="lc">Positive-ID primary or reference case from the current model. Every returned record retains this case object.</param>

@@ -27,6 +27,8 @@ public sealed class LoadCaseCreationNative
     public Func<int, object> Reply { get; set; } = static id => id;
     public List<(int[] Ids, bool IsReferenceLoad)> Clears { get; } = [];
     public object ClearReply { get; set; } = 1;
+    public List<(int Type, int[] Ids)> CreatedLists { get; } = [];
+    public object ListReply { get; set; } = 0;
 
     public int GetPrimaryLoadCaseCount() => Count(PrimaryIds);
     public int GetReferenceLoadCaseCount() => Count(ReferenceIds);
@@ -65,6 +67,12 @@ public sealed class LoadCaseCreationNative
     {
         DedicatedReferenceClears.Add(ids);
         return ClearReply;
+    }
+
+    public object CreateLoadList(int type, int[] ids)
+    {
+        CreatedLists.Add((type, ids));
+        return ListReply;
     }
 
     private int Count(List<int> ids)
@@ -223,6 +231,46 @@ internal static class LoadCaseCreationFixture
             !native.Clears[1].IsReferenceLoad || !native.Clears[1].Ids.SequenceEqual(new[] { 4, 3, 4 }) ||
             !native.DedicatedReferenceClears.Single().SequenceEqual(new[] { 4 }))
             throw new InvalidOperationException("Clearing did not select the requested case family and native operation.");
+    }
+
+    internal static void VerifySingleCaseClearingByFamily()
+    {
+        var native = new LoadCaseCreationNative();
+        native.ReferenceIds.Add(3);
+        using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+        IOSLoad load = wrapper.Load;
+        var concrete = (OSLoadAdapter)load;
+        ILoadCase primary = new CaseDefinition(3, "Primary", LoadCaseType.PrimaryLoad, LoadType.None);
+        ILoadCase reference = new CaseDefinition(3, "Reference", LoadCaseType.ReferenceLoad, LoadType.None);
+
+        if (!load.ClearPrimaryLoadCase(loadCase: primary, isReferenceLoad: false) ||
+            !concrete.ClearPrimaryLoadCase(loadCase: reference, isReferenceLoad: true) ||
+            native.Clears.Count != 2 || native.Clears[0].IsReferenceLoad || !native.Clears[1].IsReferenceLoad ||
+            native.Clears.Any(batch => !batch.Ids.SequenceEqual(new[] { 3 })) ||
+            native.DedicatedReferenceClears.Count != 0)
+            throw new InvalidOperationException("Single-case clearing did not use the selected family and flag.");
+    }
+
+    internal static void VerifyLoadListCreation()
+    {
+        var native = new LoadCaseCreationNative { ListReply = (short)0 };
+        using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+        IOSLoad load = wrapper.Load;
+        var concrete = (OSLoadAdapter)load;
+        int[] numbers = [20, 3, 20];
+        object standardReply = load.CreateLoadList(loadListType: LoadListType.LoadList, loadCaseIds: numbers);
+
+        native.ListReply = 0L;
+        int[] envelopes = [7, 4];
+        object envelopeReply = concrete.CreateLoadList(loadListType: LoadListType.EnvelopList, loadCaseIds: envelopes);
+
+        if (standardReply is not short standard || standard != 0 ||
+            !ReferenceEquals(envelopeReply, native.ListReply) || native.CreatedLists.Count != 2 ||
+            native.CreatedLists[0].Type != 0 || native.CreatedLists[1].Type != 1 ||
+            !native.CreatedLists[0].Ids.SequenceEqual(numbers) || !native.CreatedLists[1].Ids.SequenceEqual(envelopes) ||
+            ReferenceEquals(native.CreatedLists[0].Ids, numbers) || ReferenceEquals(native.CreatedLists[1].Ids, envelopes) ||
+            native.InventoryCalls != 0)
+            throw new InvalidOperationException("Load list creation did not preserve the selector, input snapshot or native result.");
     }
 
     internal static void VerifyClearing()

@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261217 - 17 December 2026
+
+Added `ClearPrimaryLoadCase(ILoadCase loadCase, bool isReferenceLoad)` for single-record clearing in the requested family. Added `CreateLoadList(LoadListType loadListType, IEnumerable<int> loadCaseIds)` for case, combination, or envelope lists. Load list creation returns OpenSTAAD's integral zero status on success. [Load case operations](Load-Case-Metadata.md#clear-load-items).
+
 ## 1.0.0-preview.20261216.4 - 16 December 2026
 
 Added `ClearReferenceLoadCase(ILoadCase loadCase)` and `ClearPrimaryLoadCases(IEnumerable<ILoadCase> lcs, bool isReferenceLoad)`. Both validate selected case numbers before clearing load items. The batch overload selects primary or reference records according to the flag. [Clear load items](Load-Case-Metadata.md#clear-load-items).

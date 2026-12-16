@@ -205,6 +205,31 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             Assert.That(native.Clears, Has.Count.EqualTo(1));
         }
 
+        [Test]
+        public void ClearsOneRecordUsingTheRequestedFamilyFlag() =>
+            LoadCaseCreationFixture.VerifySingleCaseClearingByFamily();
+
+        [Test]
+        public void SingleFlaggedClearSkipsARecordInAnotherFamilyEvenWhenItsNumberOverlaps()
+        {
+            var native = new LoadCaseCreationNative();
+            native.ReferenceIds.Add(3);
+            native.PrimaryIds.Add(4);
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            var load = wrapper.Load;
+
+            Assert.That(load.ClearPrimaryLoadCase(new LoadCase(3), isReferenceLoad: true), Is.True);
+            Assert.That(load.ClearPrimaryLoadCase(new LoadCase(4, "Reference", LoadCaseType.ReferenceLoad),
+                isReferenceLoad: false), Is.True);
+            Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                load.ClearPrimaryLoadCase(null, isReferenceLoad: true)).ParamName, Is.EqualTo("loadCase"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.ClearPrimaryLoadCase(new LoadCase(0, "Reference", LoadCaseType.ReferenceLoad),
+                    isReferenceLoad: true)).ParamName, Is.EqualTo("loadCase"));
+            Assert.That(native.InventoryCalls, Is.Zero);
+            Assert.That(native.Clears, Is.Empty);
+        }
+
         [TestCase(3, 4, false)]
         [TestCase(4, 3, true)]
         [TestCase(3, 20, false)]

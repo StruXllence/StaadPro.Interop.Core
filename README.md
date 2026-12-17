@@ -8,6 +8,8 @@
 
 [![Draftzy](https://img.shields.io/badge/Draftzy-CAD-2563EB?style=flat-square)](https://struxllence.com/apps/windows/draftzy/) [![DiskContour](https://img.shields.io/badge/DiskContour-Storage%20analyzer-087E8B?style=flat-square)](https://struxllence.com/software/#diskcontour) [![Typluency](https://img.shields.io/badge/Typluency-Typing%20tutor-6D28D9?style=flat-square)](https://struxllence.com/apps/windows/typluency/)
 
+Explore [ReInventCapture](https://struxllence.com/apps/windows/reinventcapture/), whose Windows installer is pending, and follow [ReInventAudio](https://struxllence.com/software/#reinventaudio) and [ReInventVideo](https://struxllence.com/software/#reinventvideo) in development. [Windows software catalog](https://struxllence.com/software/).
+
 **Automate Bentley STAAD.Pro from C# on Windows.** Attach to an OpenSTAAD session, read or edit analytical geometry, work with load cases, and retrieve analysis results through typed APIs with XML IntelliSense.
 
 The package ships a `net9.0-windows` assembly. The installed-package checks also cover `net10.0-windows` consumers. Running OpenSTAAD calls requires a separately installed and licensed STAAD.Pro. For .NET Framework 4.8.1, use [StaadPro.Interop](https://github.com/StruXllence/StaadPro.Interop).
@@ -58,6 +60,10 @@ internal static class Program
 ~~~
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
+
+## Version 1.0.0-preview.20261217.4
+
+`AddSelfweightInXYZTo` assigns self-weight to selected analytical entities in a primary or reference case. `SlotBaseRestraints.ToFixedBut` exports six global releases and stiffnesses for reuse. [Self-weight assignment](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Case-Metadata.md#assign-self-weight-to-selected-entities) · [Sliding supports](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Geometry-Incidence.md#open-state-sliding-supports).
 
 ## Version 1.0.0-preview.20261217.3
 

@@ -50,6 +50,9 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
     public object AddRepeatLoad(int[] ids, double[] factors) =>
         Record(nameof(AddRepeatLoad), ids, null, factors);
 
+    public object AddSelfWeightInXYZToGeometry(int[] ids, int direction, double factor) =>
+        Record(nameof(AddSelfWeightInXYZToGeometry), ids, direction, [factor]);
+
     public int[]? PrimaryCaseIds { get; set; }
     public new int GetPrimaryLoadCaseCount() =>
         PrimaryCaseIds?.Length ?? base.GetPrimaryLoadCaseCount();
@@ -101,6 +104,25 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
 
 internal static class SingleLoadAssignmentFixture
 {
+    internal static void VerifySelectedSelfWeight()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = true };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        var concrete = (OSLoadAdapter)load;
+        int[] ids = [21, 13, 21];
+        if (!ReferenceEquals(load.AddSelfweightInXYZTo(loadCaseId: 7, lcType: LoadCaseType.PrimaryLoad, entities: ids), load) ||
+            native.ReferenceActive || native.ActiveCase != 7 || native.Writes != 1 ||
+            native.Operation != "AddSelfWeightInXYZToGeometry" || native.Direction != 2 || native.Values.Single() != -1 ||
+            ReferenceEquals(native.Ids, ids) || !native.Ids.SequenceEqual(ids))
+            throw new InvalidOperationException("The primary self-weight assignment changed its activation or argument contract.");
+
+        native.Reply = (short)-1;
+        if (!ReferenceEquals(concrete.AddSelfweightInXYZTo(7, LoadCaseType.ReferenceLoad, ids, SelfWeightDirection.GlobalZ, 0.5), load) ||
+            !native.ReferenceActive || native.Writes != 2 || native.Direction != 3 || native.Values.Single() != 0.5)
+            throw new InvalidOperationException("The reference self-weight assignment changed its activation or argument contract.");
+    }
+
     internal static void Verify()
     {
         var native = new SingleLoadAssignmentNative();

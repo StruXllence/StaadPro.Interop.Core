@@ -120,6 +120,10 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadList']/*" />
         dynamic CreateLoadList(LoadListType loadListType, IEnumerable<int> loadCaseIds);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSelfweightInXYZTo']/*" />
+        IOSLoad AddSelfweightInXYZTo(int loadCaseId, LoadCaseType lcType, IEnumerable<int> entities,
+            SelfWeightDirection loadDirection = SelfWeightDirection.GlobalY, double factor = -1);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList);
 

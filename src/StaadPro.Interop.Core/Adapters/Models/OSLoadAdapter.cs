@@ -208,6 +208,15 @@ namespace StaadPro.Interop.Core.Adapters.Models
             Wrapper.UseLoadBinding(this, wrapper =>
                 LoadListCreation.Create((object)wrapper.RawLoad, loadListType, loadCaseIds));
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSelfweightInXYZTo']/*" />
+        public IOSLoad AddSelfweightInXYZTo(int loadCaseId, LoadCaseType lcType, IEnumerable<int> entities,
+            SelfWeightDirection loadDirection = SelfWeightDirection.GlobalY, double factor = -1) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                SelfWeightAssignment.Add((object)wrapper.RawLoad, loadCaseId, lcType, entities, loadDirection, factor);
+                return this;
+            });
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         public IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList) =>
             Wrapper.UseLoadBinding(this, wrapper =>

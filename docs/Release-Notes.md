@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261217.4 - 17 December 2026
+
+Added `AddSelfweightInXYZTo` for selected beams, plates or solids in primary and reference cases. Added `SlotBaseRestraints.ToFixedBut` to export ordered global release flags and spring stiffnesses. [Self-weight assignment](Load-Case-Metadata.md#assign-self-weight-to-selected-entities) · [Sliding supports](Geometry-Incidence.md#open-state-sliding-supports).
+
 ## 1.0.0-preview.20261217.3 - 17 December 2026
 
 `CreateReferenceLoadCases` validates and creates explicitly numbered reference definitions and verifies them against the model inventory. `SlotBaseRestraints.FromFixedBut` converts six global release flags and spring stiffnesses into a detached restraint value. [Reference cases](Load-Case-Metadata.md#create-a-set-of-reference-load-cases) · [Sliding supports](Geometry-Incidence.md#open-state-sliding-supports).

@@ -277,3 +277,9 @@ Envelope classification/membership and ordinary combination coefficients are cov
 Call `wrapper.Load.AddDisplacementToEnforcedSupport(11, 17, GlobalAxis.X, -0.002)` to add a prescribed global X translation at node 11 in existing primary case 17. Use the active model's input length units and a node with an Enforced or Enforced But support. For Enforced But, the chosen translation must be enforced.
 
 The adapter verifies the support and primary-case inventory and checks the active case before and after assignment. The target remains active after activation. Inspect the active model before retrying after a dispatch or verification failure. Save and analyze separately. [Bentley support displacement specification](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/STD_SUPPORT_DISPLACEMENT.html).
+
+## Assign self-weight to selected entities
+
+Use `AddSelfweightInXYZTo(17, LoadCaseType.PrimaryLoad, new[] { 101, 102 })` to assign self-weight along global Y with factor −1 to the selected analytical entities. Use `LoadCaseType.ReferenceLoad` for a reference case and `SelfWeightDirection` to select a different global axis. The multiplier is dimensionless. Supply positive beam, plate or solid numbers that OpenSTAAD accepts in the current model. [Bentley OpenSTAAD notes](https://docs.bentley.com/LiveContent/web/STAAD.Pro_2024_ReadMe_EN/topics/ReadMe/c-stpst_Revision_History_240000.html).
+
+The adapter validates the selection before activating the existing case and confirms the native assignment. An empty selection leaves the active case alone. A nonempty assignment leaves the selected case active after activation. Save separately and inspect the model before retrying after a dispatched failure.

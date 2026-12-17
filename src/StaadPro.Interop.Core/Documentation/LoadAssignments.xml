@@ -1051,5 +1051,30 @@ wrapper.Load.CreateLoadEnvelopExt(envelopId: 8, envelopType: StaadPro.Interop.Co
     loadCombinations: new[] { existingCombination });
       </code></example>
     </member>
+    <member name="AddSelfweightInXYZTo">
+      <summary>Assigns self-weight to selected beams, plates or solids in a primary or reference load case.</summary>
+      <param name="loadCaseId">Positive number of an existing case in the selected family.</param>
+      <param name="lcType">The primary or reference family. The case is resolved in that family's inventory before activation.</param>
+      <param name="entities">Non-null sequence of up to 100,000 positive analytical entity numbers supported by OpenSTAAD. The sequence is snapshotted once with order and duplicates preserved. An empty sequence returns before case activation.</param>
+      <param name="loadDirection">Global axis using native X=1, Y=2 or Z=3. The default is global Y.</param>
+      <param name="factor">Finite dimensionless multiplier with its original sign. The default is -1.</param>
+      <returns>The receiving <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad"/> after a confirmed assignment or an empty selection.</returns>
+      <remarks>
+        <para>Validates the entire selection, confirms activation in the requested family and sends a single <c>AddSelfWeightInXYZToGeometry</c> call with an independent Int32 array, a numeric axis and the factor. The adapter checks the acknowledgement and active case after dispatch. OpenSTAAD determines entity eligibility and model-specific numbering.</para>
+        <para>Call on the owning COM thread. The selected case stays active after activation. Save explicitly. Inspect the model before retrying after a dispatch or verification failure because a load may have been added.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="entities"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">A case or entity number is nonpositive, the axis is undefined, or the factor is nonfinite.</exception>
+      <exception cref="ArgumentException">The selection exceeds 100,000 entries.</exception>
+      <exception cref="NotSupportedException">The case family does not support this assignment.</exception>
+      <exception cref="InvalidOperationException">The Load binding is unusable, the case is missing, or OpenSTAAD cannot confirm activation, the assignment or the final active case.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The installed native binding lacks a required operation.</exception>
+      <example><code>
+wrapper.Load.AddSelfweightInXYZTo(loadCaseId: 17, lcType: StaadPro.Interop.Core.Enums.LoadCaseType.PrimaryLoad,
+    entities: new[] { 101, 102 }, loadDirection: StaadPro.Interop.Core.Enums.SelfWeightDirection.GlobalY, factor: -1.0);
+      </code></example>
+    </member>
   </members>
 </doc>

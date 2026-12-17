@@ -10,6 +10,21 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     public sealed class LinearSupportFormattingTests
     {
         [Test]
+        public void ExportsFixedButRestraintsInNativeDegreeOrder()
+        {
+            var releases = new[] { false, true, false, true, false, false };
+            var springs = new[] { 20d, 0, 0, 0, 30, 0 };
+            var restraints = SlotBaseRestraints.FromFixedBut(17, releases, springs);
+
+            var exported = SlotBaseRestraints.ToFixedBut(restraints);
+            Assert.That(exported.ReleaseFlags, Is.EqualTo(releases));
+            Assert.That(exported.SpringStiffnesses, Is.EqualTo(springs));
+            Assert.That(SlotBaseRestraints.FromFixedBut(17, exported.ReleaseFlags, exported.SpringStiffnesses).Degrees,
+                Is.EqualTo(restraints.Degrees));
+            Assert.Throws<ArgumentNullException>(() => SlotBaseRestraints.ToFixedBut(null));
+        }
+
+        [Test]
         public void OmitsImplicitFixedDegreesAndQualifiesMissingInput()
         {
             var fixedSupport = new SlotBaseRestraints(17, default, default, default, default, default, default);

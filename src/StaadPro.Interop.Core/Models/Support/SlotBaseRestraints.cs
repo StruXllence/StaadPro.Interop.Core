@@ -83,6 +83,30 @@ namespace StaadPro.Interop.Core.Models.Support
             return new SlotBaseRestraints(nodeId, degrees);
         }
 
+        /// <summary>Exports a global restraint value as a fixed-but definition.</summary>
+        /// <param name="restraints">The six ordinary global restraints to export.</param>
+        /// <returns>A detached definition with release flags and stiffnesses in FX, FY, FZ, MX, MY and MZ order.</returns>
+        /// <remarks>Released degrees become true flags with zero stiffness. Fixed degrees have false flags and zero stiffness. Springs retain their supplied stiffnesses and use false release flags. This conversion performs no native access or unit conversion. Supply the node number separately when importing the definition with <see cref="FromFixedBut"/>.</remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="restraints"/> is null.</exception>
+        /// <example><code>
+        /// var restraints = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(17, StaadPro.Interop.Core.Enums.GlobalAxis.X);
+        /// var definition = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.ToFixedBut(restraints);
+        /// System.Console.WriteLine(definition.ReleaseFlags[0]);
+        /// </code></example>
+        public static FixedButSupportDefinition ToFixedBut(SlotBaseRestraints restraints)
+        {
+            ArgumentNullException.ThrowIfNull(restraints);
+            var releaseFlags = new bool[restraints.Degrees.Count];
+            var springStiffnesses = new double[restraints.Degrees.Count];
+            for (int index = 0; index < restraints.Degrees.Count; index++)
+            {
+                SlotDofRestraint degree = restraints.Degrees[index];
+                releaseFlags[index] = degree.Kind == SlotDofKind.Released;
+                springStiffnesses[index] = degree.Stiffness;
+            }
+            return new FixedButSupportDefinition(releaseFlags, springStiffnesses);
+        }
+
         /// <summary>Returns a copy with one global translation released.</summary>
         /// <param name="axis">Global translation to release.</param>
         /// <returns>A detached restraint for the same node. The five other restraints and their stiffnesses are preserved.</returns>

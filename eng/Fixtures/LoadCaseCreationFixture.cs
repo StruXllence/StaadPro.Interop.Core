@@ -36,6 +36,18 @@ public sealed class LoadCaseCreationNative
     public int GetReferenceLoadCaseCount() => Count(ReferenceIds);
     public int GetLoadCombinationCaseCount() => Count(CombinationIds);
 
+    public List<(int Combination, int Source, double Factor)> CombinationFactors { get; } = [];
+    public Func<int, int, object> FactorReply { get; set; } = static (_, _) => 0;
+
+    public object CreateNewLoadCombination(string title, int id) =>
+        Create(LoadCaseType.LoadCombination, CombinationIds, id, title, (int)LoadType.None);
+
+    public object AddLoadAndFactorToCombination(int combination, int source, double factor)
+    {
+        CombinationFactors.Add((combination, source, factor));
+        return FactorReply(combination, source);
+    }
+
     public bool GetPrimaryLoadCaseNumbers(ref object result)
     {
         Copy(PrimaryIds, ref result);
@@ -107,6 +119,50 @@ public sealed class LoadCaseCreationNative
 
 internal static class LoadCaseCreationFixture
 {
+    internal static void VerifyPrimaryBatchCreation()
+    {
+        var native = new LoadCaseCreationNative();
+        using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+        IOSLoad load = wrapper.Load;
+        var cases = new HashSet<ILoadCase>
+        {
+            new CaseDefinition(11, " Wind ", LoadCaseType.PrimaryLoad, LoadType.Wind),
+            new LoadCase(4, "Dead", loadType: LoadType.Dead)
+        };
+        if (!ReferenceEquals(load.CreatePrimaryLoadCases(primaryLoads: cases), load) ||
+            !native.Creations.SequenceEqual(new[]
+            {
+                (LoadCaseType.PrimaryLoad, 4, "Dead", (int)LoadType.Dead),
+                (LoadCaseType.PrimaryLoad, 11, " Wind ", (int)LoadType.Wind)
+            }) ||
+            !native.PrimaryIds.SequenceEqual(new[] { 3, 4, 11 }) || native.AutomaticPrimaryCalls != 0 ||
+            !native.ReferenceIds.SequenceEqual(new[] { 4 }) || native.InventoryCalls != 8)
+            throw new InvalidOperationException("Primary creation did not preserve explicit numbers and verify the batch inventory.");
+    }
+
+    internal static void VerifyCombinationBatchCreation()
+    {
+        var native = new LoadCaseCreationNative();
+        native.PrimaryIds.Add(7);
+        using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+        IOSLoad load = wrapper.Load;
+        EditorLoadCombination[] input =
+        [
+            new(22, " First ", "7 1.5 3 -0.75"),
+            new(24, "Skipped", "3 0"),
+            new(21, "Second", "3 2")
+        ];
+        if (!ReferenceEquals(load.CreateLoadCombinations(loadCombinations: input), load) ||
+            !native.Creations.SequenceEqual(new[]
+            {
+                (LoadCaseType.LoadCombination, 22, " First ", (int)LoadType.None),
+                (LoadCaseType.LoadCombination, 21, "Second", (int)LoadType.None)
+            }) ||
+            !native.CombinationFactors.SequenceEqual(new[] { (22, 7, 1.5), (22, 3, -0.75), (21, 3, 2d) }) ||
+            !native.CombinationIds.SequenceEqual(new[] { 20, 22, 21 }) || native.InventoryCalls != 7)
+            throw new InvalidOperationException("Combination creation did not preserve headers, signed factors and verified numbers.");
+    }
+
     internal static void VerifyDirectCreation()
     {
         var native = new LoadCaseCreationNative();

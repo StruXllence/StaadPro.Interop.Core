@@ -7,11 +7,11 @@ using StaadPro.Interop.Core.Base;
 namespace StaadPro.Interop.Core.Entities
 {
     /// <summary>Represents a detached editor combination with an ID, a title and case/factor text.</summary>
-    /// <remarks>Construction and parsing operate entirely on managed data. Envelope creation uses the combination ID after validating its definition.</remarks>
+    /// <remarks>Construction and parsing operate entirely on managed data. Combination creation uses its title, ID and parsed factors. Envelope creation uses its ID after validating the definition.</remarks>
     public sealed class EditorLoadCombination : LoadCombination, IEquatable<EditorLoadCombination>
     {
         /// <summary>Stores the combination identity, title and original text.</summary>
-        /// <param name="id">Combination number. Envelope creation requires a positive ID for each retained definition.</param>
+        /// <param name="id">Positive combination number for each definition retained for creation or envelope membership.</param>
         /// <param name="title">Literal combination title.</param>
         /// <param name="combinationText">Whitespace-separated pairs of case numbers and factors, such as <c>17 1.5 41 -0.75</c>. Use invariant-culture numbers.</param>
         /// <remarks>Parsing is deferred until <see cref="Factors"/> or <see cref="IsValid()"/> is used.</remarks>
@@ -61,9 +61,10 @@ namespace StaadPro.Interop.Core.Entities
         /// <summary>Checks whether the combination contains at least one pair and has only nonzero case numbers and factors.</summary>
         /// <returns><see langword="true"/> if the parsed pairs meet the predicate.</returns>
         /// <remarks>Checks the text independently of the combination ID or the current model. Parsing exceptions from <see cref="Factors"/> propagate.</remarks>
-        public bool IsValid()
+        public bool IsValid() => HasUsableFactors(Factors);
+
+        internal static bool HasUsableFactors(Dictionary<int, double> factors)
         {
-            Dictionary<int, double> factors = Factors;
             foreach (KeyValuePair<int, double> pair in factors)
             {
                 if (pair.Key == 0 || pair.Value == 0)

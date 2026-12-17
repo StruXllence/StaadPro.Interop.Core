@@ -32,6 +32,12 @@ You can also pass a detached `LoadCase`. `CreateNewReferenceLoad(lc)` uses `Id`,
 
 Choose a free number for the case family. Primary cases and combinations share their numbers. Reference definitions have their own numbers. The wrapper checks for conflicts before writing and confirms the newly created case in its inventory. If either the native reply or inventory cannot confirm creation, inspect the model before retrying. [Bentley primary load creation](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/User_Interface/r-stpst-dbox_Create_Primary_Load_Case.html) · [Bentley reference load numbering](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v19/en/GUID-328BD1B9-DC11-4F3F-996B-369645A3CD72.html).
 
+## Create a set of primary load cases
+
+Pass a `HashSet<ILoadCase>` to `CreatePrimaryLoadCases(primaryLoads)` for explicitly numbered primary creation. The method captures each number, title and engineering type and checks for duplicates and conflicts with existing primary cases or combinations. It submits cases by ascending ID and returns the Load adapter after checking the final inventory. A null or empty set makes no writes. Use the automatic numbering overload of `CreateNewPrimaryLoad` when STAAD should assign a number.
+
+A failure can leave earlier cases in the model. Inspect the inventory before submitting the remaining cases.
+
 ## Clear load items
 
 Use `ClearPrimaryLoadCase(loadCase)` for a single `ILoadCase` classified as primary. Use `ClearPrimaryLoadCases(lcIds)` to empty primary cases by number and retain their definitions. Pass `IEnumerable<ILoadCase>` to select from case records instead. This overload skips reference cases and combinations, preserves the order and duplicates of the selected primary cases, and validates their IDs in the current model.

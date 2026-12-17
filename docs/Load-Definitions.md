@@ -34,6 +34,12 @@ All calls use the existing shared Load operation lease on the constructing COM t
 
 Managed tests and an installed NuGet consumer verify statuses, buffers, bounds, rechecks, ownership, metadata, signatures and expanded XML/examples. No live native definition read or new native-build/engineering acceptance was performed.
 
+## Create load combinations
+
+Use `CreateLoadCombinations(loadCombinations)` with editor records that refer to existing primary cases. For example, `new EditorLoadCombination(201, "Strength", "17 1.5 41 -0.75")` uses signed factors for cases 17 and 41. The wrapper checks that combination numbers are free and that all source case numbers exist before creating any combination. [Bentley combination definition documentation](https://prd-aws-docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/Modeling_Mode/t-stpst_Define_New_Load_Combination_Manual.html).
+
+The method skips null and blank definitions and definitions with zero case numbers or factors. An empty or null sequence makes no writes. OpenSTAAD must acknowledge each new number and each added factor, and the final combination inventory must contain the new numbers. A failing write can leave earlier combinations or a partially populated combination in the model. Inspect the model before retrying and save separately.
+
 ## Create a load envelope
 
 Use `CreateLoadEnvelopExt` with a positive envelope number, a `LoadEnvelopType` classification and either case numbers or editor records for combinations that already exist in the model. The record overload uses `EditorLoadCombination.Id` for membership. It parses the case/factor text with invariant culture, skipping null records, blank definitions and definitions with a zero case number or factor. Malformed text and nonpositive member IDs fail before dispatch. OpenSTAAD decides which cases are eligible for the requested envelope. [Bentley load-envelope documentation](https://prd-aws-docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.0/Help/en/topics/Commands_TechRef/r-stpst_Load_Envelope.html).

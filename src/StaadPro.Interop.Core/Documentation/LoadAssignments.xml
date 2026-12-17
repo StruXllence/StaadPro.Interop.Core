@@ -601,6 +601,51 @@ var reference = new StaadPro.Interop.Core.Entities.LoadCase(27, "Equipment dead 
 wrapper.Load.CreateNewLoadCase(lc: reference);
       </code></example>
     </member>
+    <member name="CreatePrimaryLoadCases">
+      <summary>Creates numbered primary load cases in ascending case-number order.</summary>
+      <param name="primaryLoads">A set of up to 100,000 primary case records. Each requires a unique positive ID, a non-null title and a defined engineering load type. A null or empty set requests no writes.</param>
+      <returns>The current <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad"/> adapter after checking the created cases.</returns>
+      <remarks>
+        <para>Uses the number, title and engineering type from each record. Use the automatic numbering overload of CreateNewPrimaryLoad when you want STAAD to assign a number. Checks for number conflicts with primary cases and combinations before writing.</para>
+        <para>Call from the wrapper's owning COM thread. Each native call must return the requested number. The final primary inventory must contain every created case. Earlier cases or a partial write can remain if a later write fails. Inspect the model before retrying and save explicitly.</para>
+      </remarks>
+      <exception cref="ArgumentNullException">A case title is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">A case number is nonpositive or its engineering load type is undefined.</exception>
+      <exception cref="ArgumentException">The batch exceeds 100,000 cases or contains a null, non-primary or duplicate-number record.</exception>
+      <exception cref="InvalidOperationException">The binding or native reply is invalid, a number is occupied, or creation cannot be confirmed.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper has been disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The binding lacks a required native operation.</exception>
+      <example><code>
+var cases = new System.Collections.Generic.HashSet&lt;StaadPro.Interop.Core.Entities.ILoadCase&gt;
+{
+    new StaadPro.Interop.Core.Entities.LoadCase(17, "Dead", loadType: StaadPro.Interop.Core.Enums.LoadType.Dead),
+    new StaadPro.Interop.Core.Entities.LoadCase(41, "Wind", loadType: StaadPro.Interop.Core.Enums.LoadType.Wind)
+};
+wrapper.Load.CreatePrimaryLoadCases(cases);
+      </code></example>
+    </member>
+    <member name="CreateLoadCombinations">
+      <summary>Creates ordinary load combinations and applies editor-supplied signed factors.</summary>
+      <param name="loadCombinations">An ordered sequence of editor definitions with positive unique IDs, non-null titles and case/factor text. A null sequence requests no writes.</param>
+      <returns>The current <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad"/> adapter after checking the created combinations.</returns>
+      <remarks>
+        <para>Uses invariant-culture pairs of existing primary case numbers and dimensionless signed factors. Skips null and blank definitions and definitions containing a zero case number or factor. Malformed text fails validation. Use CreateLoadEnvelopExt to group existing cases in an envelope.</para>
+        <para>Captures up to 100,000 records and 100,000 retained pairs. Checks combination numbers and source cases before any writes. Checks each header and factor acknowledgement and verifies the created numbers in the final combination inventory.</para>
+        <para>Call from the wrapper's owning COM thread. Earlier combinations and a partially populated combination can remain if a write fails. Inspect the model before retrying and save explicitly.</para>
+      </remarks>
+      <exception cref="ArgumentOutOfRangeException">A retained combination ID is nonpositive.</exception>
+      <exception cref="ArgumentException">A title is null, a combination ID or source case is repeated, or a batch limit was exceeded.</exception>
+      <exception cref="FormatException">A case or factor token is malformed, out of range or nonfinite.</exception>
+      <exception cref="InvalidOperationException">Pair text is missing or incomplete, the binding or native reply is invalid, an ID conflicts with the inventory, or creation cannot be confirmed.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper has been disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The binding lacks a required native operation.</exception>
+      <example><code>
+var combination = new StaadPro.Interop.Core.Entities.EditorLoadCombination(201, "Strength", "17 1.5 41 -0.75");
+wrapper.Load.CreateLoadCombinations(new[] { combination });
+      </code></example>
+    </member>
     <member name="CreateNewPrimaryLoadById">
       <summary>Creates an empty primary load case at an explicitly chosen case number.</summary>
       <param name="lcId">The positive case number to create. The primary and combination inventories must both be free at this number.</param>

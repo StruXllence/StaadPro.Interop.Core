@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261217.2 - 17 December 2026
+
+Added `CreateLoadCombinations` for editor combinations and `CreatePrimaryLoadCases` for explicitly numbered primary cases. Both validate the full batch, check each native acknowledgement, and verify the created numbers. [Create load combinations](Load-Definitions.md#create-load-combinations) · [Create primary cases](Load-Case-Metadata.md#create-a-set-of-primary-load-cases).
+
 ## 1.0.0-preview.20261217.1 - 17 December 2026
 
 Added `CreateLoadEnvelopExt` overloads for explicit case numbers and `EditorLoadCombination` records. Both validate membership before dispatch and return the Load adapter after native confirmation. The record overload uses the numbers of existing combinations without changing their factors. [Create a load envelope](Load-Definitions.md#create-a-load-envelope).

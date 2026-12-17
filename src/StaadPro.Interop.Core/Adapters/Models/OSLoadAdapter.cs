@@ -92,6 +92,22 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return this;
             });
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreatePrimaryLoadCases']/*" />
+        public IOSLoad CreatePrimaryLoadCases(HashSet<ILoadCase> primaryLoads) =>
+            Wrapper.UseLoadBinding<IOSLoad>(this, wrapper =>
+            {
+                LoadCaseCreation.CreatePrimaryBatch((object)wrapper.RawLoad, primaryLoads);
+                return this;
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadCombinations']/*" />
+        public IOSLoad CreateLoadCombinations(IEnumerable<EditorLoadCombination> loadCombinations) =>
+            Wrapper.UseLoadBinding<IOSLoad>(this, wrapper =>
+            {
+                LoadCombinationCreation.Create((object)wrapper.RawLoad, loadCombinations);
+                return this;
+            });
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewPrimaryLoadById']/*" />
         public int CreateNewPrimaryLoad(int lcId, string lcTitle, LoadType loadType) =>
             Wrapper.UseLoadBinding(this, wrapper =>

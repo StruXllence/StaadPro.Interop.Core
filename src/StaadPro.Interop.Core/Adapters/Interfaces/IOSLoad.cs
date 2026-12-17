@@ -63,6 +63,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewLoadCase']/*" />
         IOSLoad CreateNewLoadCase(ILoadCase lc);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreatePrimaryLoadCases']/*" />
+        IOSLoad CreatePrimaryLoadCases(HashSet<ILoadCase> primaryLoads);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadCombinations']/*" />
+        IOSLoad CreateLoadCombinations(IEnumerable<EditorLoadCombination> loadCombinations);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateNewPrimaryLoadById']/*" />
         int CreateNewPrimaryLoad(int lcId, string lcTitle, LoadType loadType);
 

@@ -935,5 +935,51 @@ object status = wrapper.Load.CreateLoadList(
 Console.WriteLine(status);
       </code></example>
     </member>
+    <member name="CreateLoadEnvelopeFromIds">
+      <summary>Creates a load envelope from explicit case numbers in the current STAAD model.</summary>
+      <param name="envelopId">Positive number for the envelope.</param>
+      <param name="envelopType">Classification from <see cref="StaadPro.Interop.Core.Enums.LoadEnvelopType"/>. The native codes range from 0 through 6.</param>
+      <param name="loadCaseList">Non-null sequence of up to 100,000 positive case numbers. The method snapshots the sequence once and preserves order and duplicates. An empty sequence is forwarded for native handling.</param>
+      <returns>The receiving <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad"/> after OpenSTAAD acknowledges creation.</returns>
+      <remarks>
+        <para>Validates the envelope identity, type and complete membership before calling <c>CreateLoadEnvelop</c> once with the numeric ID, numeric type and independent Int32 array. Boolean true, integer 1 and the raw VARIANT true representation -1 are accepted. OpenSTAAD decides case suitability, duplicate membership, empty membership and conflicts with existing envelope numbers.</para>
+        <para>Runs synchronously on the owning COM thread under the current Load binding. Reacquire the adapter after a refresh. To read the resulting membership, use <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad.GetLoadEnvelopeDetail(int)"/>. Save changes explicitly. A failed native call can leave changes in the model, so inspect model state before retrying.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="loadCaseList"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The envelope or a case number is nonpositive, or the classification is undefined.</exception>
+      <exception cref="ArgumentException">The input contains more than 100,000 case numbers.</exception>
+      <exception cref="InvalidOperationException">The binding is unusable or OpenSTAAD refuses creation or returns a malformed status.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The OpenSTAAD operation fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The installed native binding lacks the required signature.</exception>
+      <example><code>
+wrapper.Load.CreateLoadEnvelopExt(envelopId: 7, envelopType: StaadPro.Interop.Core.Enums.LoadEnvelopType.Serviceability,
+    loadCaseList: new[] { 17, 41 });
+      </code></example>
+    </member>
+    <member name="CreateLoadEnvelopeFromCombinations">
+      <summary>Creates a load envelope using the numbers of existing combinations described by editor records.</summary>
+      <param name="envelopId">Positive number for the envelope.</param>
+      <param name="envelopType">Classification from <see cref="StaadPro.Interop.Core.Enums.LoadEnvelopType"/>. The native codes range from 0 through 6.</param>
+      <param name="loadCombinations">Non-null sequence of up to 100,000 definitions. Null entries and definitions with empty or zero-valued case/factor pairs are skipped. Each retained combination number must be positive.</param>
+      <returns>The receiving <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad"/> after OpenSTAAD acknowledges creation.</returns>
+      <remarks>
+        <para>Enumerates the input once and checks the text with <see cref="StaadPro.Interop.Core.Entities.EditorLoadCombination.IsValid()"/>. Sends only the retained combination numbers in their original order, including duplicates. The combination cases must already exist in the model. Their factors are used for input validation and remain unchanged by envelope creation.</para>
+        <para>Calls <c>CreateLoadEnvelop</c> once, after all input has been validated. Boolean true, integer 1 and raw VARIANT true (-1) are accepted. When no records qualify, OpenSTAAD receives an empty array and decides whether to accept it. Reacquire the adapter after refresh and call on its owning COM thread. Use <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad.GetLoadEnvelopeDetail(int)"/> for read-back and save separately. Inspect the model after a failed native call before retrying.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="loadCombinations"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The envelope ID or a retained combination number is nonpositive, or the classification is undefined.</exception>
+      <exception cref="ArgumentException">There are more than 100,000 records, or an editor record repeats a source case number.</exception>
+      <exception cref="FormatException">A record contains invalid numeric text, a fractional or out-of-range source case number, or a nonfinite factor.</exception>
+      <exception cref="InvalidOperationException">Combination text is missing or incomplete, the binding is unusable, or OpenSTAAD rejects the request or returns a malformed status.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The OpenSTAAD operation fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The installed native binding lacks the required signature.</exception>
+      <example><code>
+var existingCombination = new StaadPro.Interop.Core.Entities.EditorLoadCombination(201, "Strength combination", "17 1.5 41 -0.75");
+wrapper.Load.CreateLoadEnvelopExt(envelopId: 8, envelopType: StaadPro.Interop.Core.Enums.LoadEnvelopType.Strength,
+    loadCombinations: new[] { existingCombination });
+      </code></example>
+    </member>
   </members>
 </doc>

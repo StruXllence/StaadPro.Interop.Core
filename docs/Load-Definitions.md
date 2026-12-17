@@ -33,3 +33,16 @@ if (combination != null)
 All calls use the existing shared Load operation lease on the constructing COM thread, including validation and result qualification. Refresh invalidates captured adapters. Stale/manual-noncurrent adapters, other threads and reentrant Root/Load/Output/lifecycle calls are rejected. Original exceptions/HRESULTs propagate, and synchronous COM can block. Rechecks detect some changes but cannot make these sequential reads atomic with external model edits. There is no implicit activation, analysis, save, conversion, retry or native mutation.
 
 Managed tests and an installed NuGet consumer verify statuses, buffers, bounds, rechecks, ownership, metadata, signatures and expanded XML/examples. No live native definition read or new native-build/engineering acceptance was performed.
+
+## Create a load envelope
+
+Use `CreateLoadEnvelopExt` with a positive envelope number, a `LoadEnvelopType` classification and either case numbers or editor records for combinations that already exist in the model. The record overload uses `EditorLoadCombination.Id` for membership. It parses the case/factor text with invariant culture, skipping null records, blank definitions and definitions with a zero case number or factor. Malformed text and nonpositive member IDs fail before dispatch. OpenSTAAD decides which cases are eligible for the requested envelope. [Bentley load-envelope documentation](https://prd-aws-docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.0/Help/en/topics/Commands_TechRef/r-stpst_Load_Envelope.html).
+
+Both overloads preserve order and duplicates and pass at most 100,000 entries. An empty selection is passed to OpenSTAAD. The adapter checks the acknowledgement and returns the same `IOSLoad` instance. Call `GetLoadEnvelopeDetail` to read back membership and save the model separately. Inspect the model if a dispatched call fails.
+
+~~~csharp
+// In the current model with existing cases 17 and 41 and combination 201.
+wrapper.Load.CreateLoadEnvelopExt(7, LoadEnvelopType.Serviceability, new[] { 17, 41 });
+var editorCombination = new EditorLoadCombination(201, "Strength combination", "17 1.5 41 -0.75");
+wrapper.Load.CreateLoadEnvelopExt(8, LoadEnvelopType.Strength, new[] { editorCombination });
+~~~

@@ -184,6 +184,22 @@ namespace StaadPro.Interop.Core.Adapters.Models
             Wrapper.UseLoadBinding(this, wrapper =>
                 LoadListCreation.Create((object)wrapper.RawLoad, loadListType, loadCaseIds));
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
+        public IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                LoadEnvelopeCreation.Create((object)wrapper.RawLoad, envelopId, envelopType, loadCaseList);
+                return this;
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromCombinations']/*" />
+        public IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<EditorLoadCombination> loadCombinations) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                LoadEnvelopeCreation.Create((object)wrapper.RawLoad, envelopId, envelopType, loadCombinations);
+                return this;
+            });
+
         /// <summary>Reads the assigned global forces and moments for one node in an existing load case.</summary>
         /// <param name="lc">Positive-ID primary or reference case from the current model. Every returned record retains this case object.</param>
         /// <param name="nId">Positive analytical node number in the current model.</param>

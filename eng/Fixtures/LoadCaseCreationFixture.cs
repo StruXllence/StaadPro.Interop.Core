@@ -29,6 +29,8 @@ public sealed class LoadCaseCreationNative
     public object ClearReply { get; set; } = 1;
     public List<(int Type, int[] Ids)> CreatedLists { get; } = [];
     public object ListReply { get; set; } = 0;
+    public List<(int Number, int Type, int[] Ids)> CreatedEnvelopes { get; } = [];
+    public object? EnvelopeReply { get; set; } = true;
 
     public int GetPrimaryLoadCaseCount() => Count(PrimaryIds);
     public int GetReferenceLoadCaseCount() => Count(ReferenceIds);
@@ -73,6 +75,12 @@ public sealed class LoadCaseCreationNative
     {
         CreatedLists.Add((type, ids));
         return ListReply;
+    }
+
+    public object? CreateLoadEnvelop(int number, int type, int[] ids)
+    {
+        CreatedEnvelopes.Add((number, type, ids));
+        return EnvelopeReply;
     }
 
     private int Count(List<int> ids)
@@ -249,6 +257,43 @@ internal static class LoadCaseCreationFixture
             native.Clears.Any(batch => !batch.Ids.SequenceEqual(new[] { 3 })) ||
             native.DedicatedReferenceClears.Count != 0)
             throw new InvalidOperationException("Single-case clearing did not use the selected family and flag.");
+    }
+
+    internal static void VerifyEnvelopeCreation()
+    {
+        var native = new LoadCaseCreationNative();
+        using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+        IOSLoad load = wrapper.Load;
+        var concrete = (OSLoadAdapter)load;
+        int[] numbers = [17, 41, 17];
+        int enumerations = 0;
+        var existing = new EditorLoadCombination(201, "Strength combination", "17 1.5\r\n41 -0.75");
+
+        IOSLoad first = load.CreateLoadEnvelopExt(envelopId: 7, envelopType: LoadEnvelopType.Serviceability, loadCaseList: numbers);
+        native.EnvelopeReply = (short)-1;
+        IOSLoad second = concrete.CreateLoadEnvelopExt(envelopId: 8, envelopType: LoadEnvelopType.Strength, loadCombinations: Combinations());
+
+        if (!ReferenceEquals(first, load) || !ReferenceEquals(second, load) || enumerations != 1 ||
+            native.CreatedEnvelopes.Count != 2 || native.InventoryCalls != 0 || native.Creations.Count != 0)
+            throw new InvalidOperationException("Envelope creation must use the current binding and submit one command per request.");
+
+        var (firstNumber, firstType, firstIds) = native.CreatedEnvelopes[0];
+        var (secondNumber, secondType, secondIds) = native.CreatedEnvelopes[1];
+        if (firstNumber != 7 || firstType != 2 || ReferenceEquals(firstIds, numbers) || !firstIds.SequenceEqual(numbers) ||
+            secondNumber != 8 || secondType != 5 || !secondIds.SequenceEqual(new[] { 201, 305, 201 }))
+            throw new InvalidOperationException("Envelope creation must preserve the selected IDs, order, duplication and native codes.");
+
+        IEnumerable<EditorLoadCombination> Combinations()
+        {
+            enumerations++;
+            yield return existing;
+            yield return null!;
+            yield return new EditorLoadCombination(202, "Blank", " ");
+            yield return new EditorLoadCombination(203, "Zero factor", "17 0");
+            yield return new EditorLoadCombination(204, "Zero case", "0 0.5");
+            yield return new EditorLoadCombination(305, "Another combination", "41 1");
+            yield return existing;
+        }
     }
 
     internal static void VerifyLoadListCreation()

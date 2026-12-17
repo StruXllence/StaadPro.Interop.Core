@@ -55,9 +55,9 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
-## Version 1.0.0-preview.20261217
+## Version 1.0.0-preview.20261217.1
 
-`ClearPrimaryLoadCase(loadCase, isReferenceLoad)` clears one record in the selected case family. `CreateLoadList(loadListType, loadCaseIds)` adds a list of load cases, combinations, or envelopes to the current model. [Clear load items](docs/Load-Case-Metadata.md#clear-load-items) · [Create a load list](docs/Load-Case-Metadata.md#create-a-load-list).
+`CreateLoadEnvelopExt` creates a load envelope from case numbers or `EditorLoadCombination` records for existing combinations. Both overloads return the Load adapter after OpenSTAAD confirms creation. [Create a load envelope](docs/Load-Definitions.md#create-a-load-envelope).
 
 ## Version 1.0.0-preview.20261216.4
 

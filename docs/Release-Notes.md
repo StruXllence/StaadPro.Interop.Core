@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261217.1 - 17 December 2026
+
+Added `CreateLoadEnvelopExt` overloads for explicit case numbers and `EditorLoadCombination` records. Both validate membership before dispatch and return the Load adapter after native confirmation. The record overload uses the numbers of existing combinations without changing their factors. [Create a load envelope](Load-Definitions.md#create-a-load-envelope).
+
 ## 1.0.0-preview.20261217 - 17 December 2026
 
 Added `ClearPrimaryLoadCase(ILoadCase loadCase, bool isReferenceLoad)` for single-record clearing in the requested family. Added `CreateLoadList(LoadListType loadListType, IEnumerable<int> loadCaseIds)` for case, combination, or envelope lists. Load list creation returns OpenSTAAD's integral zero status on success. [Load case operations](Load-Case-Metadata.md#clear-load-items).

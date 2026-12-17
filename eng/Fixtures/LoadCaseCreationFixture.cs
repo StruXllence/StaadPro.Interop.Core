@@ -140,6 +140,27 @@ internal static class LoadCaseCreationFixture
             throw new InvalidOperationException("Primary creation did not preserve explicit numbers and verify the batch inventory.");
     }
 
+    internal static void VerifyReferenceBatchCreation()
+    {
+        var native = new LoadCaseCreationNative();
+        using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+        IOSLoad load = wrapper.Load;
+        var cases = new HashSet<ILoadCase>
+        {
+            new CaseDefinition(20, " Live ", LoadCaseType.ReferenceLoad, LoadType.Live),
+            new LoadCase(3, "Dead", LoadCaseType.ReferenceLoad, LoadType.Dead)
+        };
+        if (!ReferenceEquals(load.CreateReferenceLoadCases(referenceLoads: cases), load) ||
+            !native.Creations.SequenceEqual(new[]
+            {
+                (LoadCaseType.ReferenceLoad, 3, "Dead", (int)LoadType.Dead),
+                (LoadCaseType.ReferenceLoad, 20, " Live ", (int)LoadType.Live)
+            }) ||
+            !native.ReferenceIds.SequenceEqual(new[] { 4, 3, 20 }) || native.InventoryCalls != 4 ||
+            !native.PrimaryIds.SequenceEqual(new[] { 3 }) || !native.CombinationIds.SequenceEqual(new[] { 20 }))
+            throw new InvalidOperationException("Reference creation did not preserve the reference namespace and verify the batch inventory.");
+    }
+
     internal static void VerifyCombinationBatchCreation()
     {
         var native = new LoadCaseCreationNative();

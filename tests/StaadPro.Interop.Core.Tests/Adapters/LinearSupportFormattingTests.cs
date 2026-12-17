@@ -67,6 +67,40 @@ namespace StaadPro.Interop.Core.Tests.Adapters
         }
 
         [Test]
+        public void ImportsFixedButWithTheOriginalDegreeOrderAndIndependentStorage()
+        {
+            bool[] releases = [false, true, false, true, false, false];
+            double[] springs = [0, 0, 15, 0, 9, 0];
+            var restraint = SlotBaseRestraints.FromFixedBut(17, releases, springs);
+            releases[0] = true;
+            springs[2] = 110;
+
+            Assert.That(restraint.Node, Is.EqualTo(17));
+            Assert.That(StaadInput.FormatLinearSupport(restraint), Is.EqualTo("17 FIXED BUT FY MX KFZ 15 KMY 9"));
+            Assert.That(restraint.WithReleasedAxis(GlobalAxis.Z).Degrees[2].Kind, Is.EqualTo(SlotDofKind.Released));
+            Assert.That(restraint.Degrees[2].Stiffness, Is.EqualTo(15));
+        }
+
+        [TestCase(-1d)]
+        [TestCase(double.NaN)]
+        [TestCase(double.PositiveInfinity)]
+        public void RejectsInvalidFixedButSpringStiffness(double stiffness)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                SlotBaseRestraints.FromFixedBut(17, new bool[6], [0, 0, 0, 0, 0, stiffness]));
+        }
+
+        [Test]
+        public void RejectsConflictingOrIncompleteFixedButDegrees()
+        {
+            Assert.Throws<ArgumentNullException>(() => SlotBaseRestraints.FromFixedBut(17, null, new double[6]));
+            Assert.Throws<ArgumentException>(() => SlotBaseRestraints.FromFixedBut(17, new bool[5], new double[6]));
+            Assert.Throws<ArgumentException>(() => SlotBaseRestraints.FromFixedBut(17, new bool[6], new double[7]));
+            Assert.Throws<ArgumentException>(() =>
+                SlotBaseRestraints.FromFixedBut(17, [true, false, false, false, false, false], [1, 0, 0, 0, 0, 0]));
+        }
+
+        [Test]
         public void OpenCommandsValidateNullAndInvalidAxis()
         {
             Assert.Throws<ArgumentNullException>(() => StaadInput.BuildOpen(null, GlobalAxis.X));

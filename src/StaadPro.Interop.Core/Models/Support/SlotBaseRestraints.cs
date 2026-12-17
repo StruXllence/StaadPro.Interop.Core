@@ -36,6 +36,53 @@ namespace StaadPro.Interop.Core.Models.Support
         /// <summary>Gets the immutable restraints in FX, FY, FZ, MX, MY and MZ order.</summary>
         public IReadOnlyList<SlotDofRestraint> Degrees { get; }
 
+        /// <summary>Converts six fixed-but release flags and spring stiffnesses into ordinary global restraints.</summary>
+        /// <param name="nodeId">Positive analytical node number to record in the result.</param>
+        /// <param name="releaseFlags">Exactly six flags in FX, FY, FZ, MX, MY and MZ order. True releases the corresponding degree.</param>
+        /// <param name="springStiffnesses">Exactly six finite, nonnegative stiffnesses in the same order and in the model's expected units. Zero means no spring on that degree.</param>
+        /// <returns>A detached restraint value that owns a snapshot of the six converted degrees.</returns>
+        /// <remarks>
+        /// <para>A degree with a positive stiffness becomes a spring. A degree with zero stiffness is released or fixed according to its flag.
+        /// A release flag and positive stiffness on the same degree conflict.</para>
+        /// <para>This conversion requires no STAAD session. Use <see cref="WithReleasedAxis"/> to free the intended sliding translation before constructing a <see cref="SlotSupport"/> if it is currently fixed or elastic.</para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">Either input list is null.</exception>
+        /// <exception cref="ArgumentException">A list has a length other than six or a degree is both released and elastic.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="nodeId"/> is nonpositive, or a stiffness is nonfinite or negative.</exception>
+        /// <example><code>
+        /// var baseRestraints = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.FromFixedBut(
+        ///     17, new[] { true, false, false, true, true, true }, new[] { 0.0, 2500.0, 0.0, 0.0, 0.0, 0.0 });
+        /// System.Console.WriteLine(baseRestraints.Degrees[1].Stiffness);
+        /// </code></example>
+        public static SlotBaseRestraints FromFixedBut(int nodeId, IReadOnlyList<bool> releaseFlags,
+            IReadOnlyList<double> springStiffnesses)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nodeId);
+            ArgumentNullException.ThrowIfNull(releaseFlags);
+            ArgumentNullException.ThrowIfNull(springStiffnesses);
+            const int degreeCount = 6;
+            if (releaseFlags.Count != degreeCount)
+                throw new ArgumentException("Exactly six release flags are required.", nameof(releaseFlags));
+            if (springStiffnesses.Count != degreeCount)
+                throw new ArgumentException("Exactly six spring stiffnesses are required.", nameof(springStiffnesses));
+
+            var degrees = new SlotDofRestraint[degreeCount];
+            for (int index = 0; index < degrees.Length; index++)
+            {
+                bool released = releaseFlags[index];
+                double stiffness = springStiffnesses[index];
+                if (!double.IsFinite(stiffness) || stiffness < 0)
+                    throw new ArgumentOutOfRangeException(nameof(springStiffnesses), $"Stiffness at index {index} must be finite and nonnegative.");
+                if (released && stiffness > 0)
+                    throw new ArgumentException($"Degree at index {index} cannot be both released and elastic.", nameof(springStiffnesses));
+
+                degrees[index] = stiffness > 0 ? SlotDofRestraint.Spring(stiffness) :
+                    released ? SlotDofRestraint.Released : SlotDofRestraint.Fixed;
+            }
+
+            return new SlotBaseRestraints(nodeId, degrees);
+        }
+
         /// <summary>Returns a copy with one global translation released.</summary>
         /// <param name="axis">Global translation to release.</param>
         /// <returns>A detached restraint for the same node. The five other restraints and their stiffnesses are preserved.</returns>

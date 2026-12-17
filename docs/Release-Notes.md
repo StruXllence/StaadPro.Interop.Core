@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261217.3 - 17 December 2026
+
+`CreateReferenceLoadCases` validates and creates explicitly numbered reference definitions and verifies them against the model inventory. `SlotBaseRestraints.FromFixedBut` converts six global release flags and spring stiffnesses into a detached restraint value. [Reference cases](Load-Case-Metadata.md#create-a-set-of-reference-load-cases) · [Sliding supports](Geometry-Incidence.md#open-state-sliding-supports).
+
 ## 1.0.0-preview.20261217.2 - 17 December 2026
 
 Added `CreateLoadCombinations` for editor combinations and `CreatePrimaryLoadCases` for explicitly numbered primary cases. Both validate the full batch, check each native acknowledgement, and verify the created numbers. [Create load combinations](Load-Definitions.md#create-load-combinations) · [Create primary cases](Load-Case-Metadata.md#create-a-set-of-primary-load-cases).

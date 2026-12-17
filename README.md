@@ -4,6 +4,10 @@
 
 [![Build and Test Core](https://github.com/StruXllence/StaadPro.Interop.Core/actions/workflows/build-and-test.yml/badge.svg?branch=staadpro-interop-core)](https://github.com/StruXllence/StaadPro.Interop.Core/actions/workflows/build-and-test.yml?query=branch%3Astaadpro-interop-core) [![NuGet latest preview](https://img.shields.io/nuget/vpre/StaadPro.Interop.Core?style=flat-square&label=nuget&color=F78C1E)](https://www.nuget.org/packages/StaadPro.Interop.Core) [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-007EC6?style=flat-square)](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/LICENSE) [![.NET 9.0 Windows](https://img.shields.io/badge/.NET-9.0%20Windows-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Installation.md)
 
+**More from StruXllence**
+
+[![Draftzy](https://img.shields.io/badge/Draftzy-CAD-2563EB?style=flat-square)](https://struxllence.com/apps/windows/draftzy/) [![DiskContour](https://img.shields.io/badge/DiskContour-Storage%20analyzer-087E8B?style=flat-square)](https://struxllence.com/software/#diskcontour) [![Typluency](https://img.shields.io/badge/Typluency-Typing%20tutor-6D28D9?style=flat-square)](https://struxllence.com/apps/windows/typluency/)
+
 **Automate Bentley STAAD.Pro from C# on Windows.** Attach to an OpenSTAAD session, read or edit analytical geometry, work with load cases, and retrieve analysis results through typed APIs with XML IntelliSense.
 
 The package ships a `net9.0-windows` assembly. The installed-package checks also cover `net10.0-windows` consumers. Running OpenSTAAD calls requires a separately installed and licensed STAAD.Pro. For .NET Framework 4.8.1, use [StaadPro.Interop](https://github.com/StruXllence/StaadPro.Interop).
@@ -54,6 +58,10 @@ internal static class Program
 ~~~
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
+
+## Version 1.0.0-preview.20261217.3
+
+`CreateReferenceLoadCases` validates and creates explicitly numbered reference definitions and verifies them against the model inventory. `SlotBaseRestraints.FromFixedBut` converts six global release flags and spring stiffnesses into a detached restraint value. [Reference cases](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Case-Metadata.md#create-a-set-of-reference-load-cases) · [Sliding supports](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Geometry-Incidence.md#open-state-sliding-supports).
 
 ## Version 1.0.0-preview.20261217.2
 

@@ -601,6 +601,31 @@ var reference = new StaadPro.Interop.Core.Entities.LoadCase(27, "Equipment dead 
 wrapper.Load.CreateNewLoadCase(lc: reference);
       </code></example>
     </member>
+    <member name="CreateReferenceLoadCases">
+      <summary>Creates a set of explicitly numbered reference load definitions in the acquired STAAD.Pro model.</summary>
+      <param name="referenceLoads">Up to 100,000 reference cases with distinct positive IDs, non-null titles and defined engineering load types. A null or empty set requests no changes.</param>
+      <returns>The same Load adapter after OpenSTAAD confirms every requested ID in the reference inventory.</returns>
+      <remarks>
+        <para>Validates all entries and checks their IDs against existing reference definitions before the first write. The reference namespace is independent of primary and combination numbers. Cases are created in ascending ID order.</para>
+        <para>Use <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad.CreateNewReferenceLoad(int, string, StaadPro.Interop.Core.Enums.LoadType)"/> for one explicitly numbered definition. Use <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad.CreatePrimaryLoadCases"/> for numbered primary cases.</para>
+        <para>This operation creates metadata for each definition. It leaves load assignments and model saving to the caller. The native calls are sequential. If a later call fails, earlier definitions can remain in the model. Inspect the current inventory before retrying.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException">A case title is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A case number is nonpositive or its engineering load type is undefined.</exception>
+      <exception cref="System.ArgumentException">The batch exceeds 100,000 cases or contains a null, non-reference or duplicate-number entry.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper has been disposed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks a required native operation.</exception>
+      <exception cref="System.InvalidOperationException">An ID already exists, the Load binding is unavailable, or OpenSTAAD failed to confirm creation or inventory.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native inventory or creation operation failed.</exception>
+      <example><code>
+var cases = new System.Collections.Generic.HashSet&lt;StaadPro.Interop.Core.Entities.ILoadCase&gt;
+{
+    new StaadPro.Interop.Core.Entities.LoadCase(11, "Gravity reference", StaadPro.Interop.Core.Enums.LoadCaseType.ReferenceLoad, StaadPro.Interop.Core.Enums.LoadType.Dead),
+    new StaadPro.Interop.Core.Entities.LoadCase(12, "Occupancy reference", StaadPro.Interop.Core.Enums.LoadCaseType.ReferenceLoad, StaadPro.Interop.Core.Enums.LoadType.Live)
+};
+wrapper.Load.CreateReferenceLoadCases(cases);
+      </code></example>
+    </member>
     <member name="CreatePrimaryLoadCases">
       <summary>Creates numbered primary load cases in ascending case-number order.</summary>
       <param name="primaryLoads">A set of up to 100,000 primary case records. Each requires a unique positive ID, a non-null title and a defined engineering load type. A null or empty set requests no writes.</param>

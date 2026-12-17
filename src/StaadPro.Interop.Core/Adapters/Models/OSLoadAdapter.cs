@@ -100,6 +100,14 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return this;
             });
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateReferenceLoadCases']/*" />
+        public IOSLoad CreateReferenceLoadCases(HashSet<ILoadCase> referenceLoads) =>
+            Wrapper.UseLoadBinding<IOSLoad>(this, wrapper =>
+            {
+                LoadCaseCreation.CreateReferenceBatch((object)wrapper.RawLoad, referenceLoads);
+                return this;
+            });
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadCombinations']/*" />
         public IOSLoad CreateLoadCombinations(IEnumerable<EditorLoadCombination> loadCombinations) =>
             Wrapper.UseLoadBinding<IOSLoad>(this, wrapper =>

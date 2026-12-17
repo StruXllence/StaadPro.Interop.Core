@@ -31,43 +31,57 @@ namespace StaadPro.Interop.Core.Services.Load
             return lcId;
         }
 
-        internal static void CreatePrimaryBatch(object binding, HashSet<ILoadCase> primaryLoads)
-        {
-            if (primaryLoads == null || primaryLoads.Count == 0)
-                return;
-            if (primaryLoads.Count > LoadCaseMetadataReader.MaximumCases)
-                throw new ArgumentException("At most 100,000 primary definitions may be submitted.", nameof(primaryLoads));
+        internal static void CreatePrimaryBatch(object binding, HashSet<ILoadCase> primaryLoads) =>
+            CreateBatch(binding, primaryLoads, LoadCaseType.PrimaryLoad, nameof(primaryLoads));
 
-            var definitions = new List<PrimaryDefinition>(primaryLoads.Count);
+        internal static void CreateReferenceBatch(object binding, HashSet<ILoadCase> referenceLoads) =>
+            CreateBatch(binding, referenceLoads, LoadCaseType.ReferenceLoad, nameof(referenceLoads));
+
+        private static void CreateBatch(object binding, HashSet<ILoadCase> cases, LoadCaseType family, string parameterName)
+        {
+            if (cases == null || cases.Count == 0)
+                return;
+
+            bool primary = family == LoadCaseType.PrimaryLoad;
+            string kind = primary ? "primary load case" : "reference load definition";
+            if (cases.Count > LoadCaseMetadataReader.MaximumCases)
+                throw new ArgumentException($"At most {LoadCaseMetadataReader.MaximumCases:N0} {kind} entries may be submitted.", parameterName);
+
+            var definitions = new List<NumberedDefinition>(cases.Count);
             var requested = new HashSet<int>();
-            foreach (ILoadCase loadCase in primaryLoads)
+            foreach (ILoadCase loadCase in cases)
             {
-                if (loadCase == null || loadCase.CaseType != LoadCaseType.PrimaryLoad)
-                    throw new ArgumentException("Every definition must be a non-null primary load case.", nameof(primaryLoads));
+                if (loadCase == null || loadCase.CaseType != family)
+                    throw new ArgumentException($"Every entry must be a non-null {kind}.", parameterName);
 
                 int id = loadCase.Id;
                 string title = loadCase.Title;
                 LoadType type = loadCase.Type;
-                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id, nameof(primaryLoads));
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id, parameterName);
                 ValidateDefinition(title, type);
                 if (!requested.Add(id))
-                    throw new ArgumentException($"The batch repeats primary load case number {id}.", nameof(primaryLoads));
-                definitions.Add(new PrimaryDefinition(id, title, type));
+                    throw new ArgumentException($"The batch repeats {kind} number {id}.", parameterName);
+                definitions.Add(new NumberedDefinition(id, title, type));
             }
 
-            var occupied = new HashSet<int>(LoadCaseMetadataReader.ReadIds(binding, LoadCaseType.PrimaryLoad));
-            occupied.UnionWith(LoadCaseMetadataReader.ReadIds(binding, LoadCaseType.LoadCombination));
+            var occupied = new HashSet<int>(LoadCaseMetadataReader.ReadIds(binding, family));
+            string occupiedKind = kind;
+            if (primary)
+            {
+                occupied.UnionWith(LoadCaseMetadataReader.ReadIds(binding, LoadCaseType.LoadCombination));
+                occupiedKind += " or load combination";
+            }
             foreach (int id in requested)
             {
                 if (occupied.Contains(id))
-                    throw new InvalidOperationException($"OpenSTAAD already has a primary load case or load combination numbered {id}.");
+                    throw new InvalidOperationException($"OpenSTAAD already has a {occupiedKind} numbered {id}.");
             }
 
             definitions.Sort((left, right) => left.Id.CompareTo(right.Id));
-            foreach (PrimaryDefinition definition in definitions)
-                WriteNumbered(binding, definition.Id, definition.Title, definition.Type, LoadCaseType.PrimaryLoad);
+            foreach (NumberedDefinition definition in definitions)
+                WriteNumbered(binding, definition.Id, definition.Title, definition.Type, family);
 
-            ConfirmBatchInventory(binding, LoadCaseType.PrimaryLoad, requested, "primary load case");
+            ConfirmBatchInventory(binding, family, requested, kind);
         }
 
         internal static int CreatePrimary(object binding, string lcTitle, LoadType loadType)
@@ -114,7 +128,7 @@ namespace StaadPro.Interop.Core.Services.Load
             }
         }
 
-        private sealed record PrimaryDefinition(int Id, string Title, LoadType Type);
+        private sealed record NumberedDefinition(int Id, string Title, LoadType Type);
 
         private static void ValidateDefinition(string lcTitle, LoadType loadType)
         {

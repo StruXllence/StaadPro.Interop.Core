@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using NUnit.Framework;
 using StaadPro.Interop.Core.Entities;
@@ -15,6 +16,47 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             LoadCaseCreationFixture.VerifyPrimaryBatchCreation();
 
         [Test]
+        public void CreatesAndConfirmsExplicitReferenceNumbersInAscendingOrder() =>
+            LoadCaseCreationFixture.VerifyReferenceBatchCreation();
+
+        [Test]
+        public void RejectsInvalidReferenceDefinitionsBeforeAnyWrite()
+        {
+            var native = new LoadCaseCreationNative();
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+            var load = wrapper.Load;
+            var valid = new LoadCase(11, "First", LoadCaseType.ReferenceLoad);
+
+            Assert.Throws<ArgumentException>(() => load.CreateReferenceLoadCases([valid, null]));
+            Assert.Throws<ArgumentException>(() => load.CreateReferenceLoadCases([valid, new LoadCase(12, "Primary")]));
+            var duplicateIds = new HashSet<ILoadCase>(ReferenceEqualityComparer.Instance)
+            {
+                valid,
+                new LoadCase(11, "Duplicate", LoadCaseType.ReferenceLoad)
+            };
+            Assert.Throws<ArgumentException>(() => load.CreateReferenceLoadCases(duplicateIds));
+            Assert.That(native.InventoryCalls, Is.Zero);
+
+            Assert.Throws<InvalidOperationException>(() => load.CreateReferenceLoadCases(
+                [valid, new LoadCase(4, "Occupied", LoadCaseType.ReferenceLoad)]));
+            Assert.That(native.Creations, Is.Empty);
+        }
+
+        [Test]
+        public void StopsReferenceCreationAtTheFirstBadAcknowledgement()
+        {
+            var native = new LoadCaseCreationNative { Reply = id => id == 12 ? -1 : id };
+            using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
+
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.CreateReferenceLoadCases(
+                [new LoadCase(11, "First", LoadCaseType.ReferenceLoad),
+                 new LoadCase(12, "Second", LoadCaseType.ReferenceLoad),
+                 new LoadCase(13, "Third", LoadCaseType.ReferenceLoad)]));
+            Assert.That(native.Creations.ConvertAll(item => item.Id), Is.EqualTo(new[] { 11, 12 }));
+            Assert.That(native.ReferenceIds, Does.Contain(11));
+        }
+
+        [Test]
         public void CreatesCombinationHeadersAndUsesTheSignedFactors() =>
             LoadCaseCreationFixture.VerifyCombinationBatchCreation();
 
@@ -27,6 +69,8 @@ namespace StaadPro.Interop.Core.Tests.Adapters
 
             Assert.That(load.CreatePrimaryLoadCases(null), Is.SameAs(load));
             Assert.That(load.CreatePrimaryLoadCases([]), Is.SameAs(load));
+            Assert.That(load.CreateReferenceLoadCases(null), Is.SameAs(load));
+            Assert.That(load.CreateReferenceLoadCases([]), Is.SameAs(load));
             Assert.That(load.CreateLoadCombinations(null), Is.SameAs(load));
             Assert.That(load.CreateLoadCombinations([null, new EditorLoadCombination(21, "Blank", ""), new EditorLoadCombination(22, "Zero", "0 1")]), Is.SameAs(load));
             Assert.That(native.InventoryCalls, Is.Zero);
@@ -117,12 +161,14 @@ namespace StaadPro.Interop.Core.Tests.Adapters
         }
 
         [Test]
-        public void FinalInventoriesMustConfirmBothKindsOfBatch()
+        public void FinalInventoriesMustConfirmEachKindOfBatch()
         {
             var native = new LoadCaseCreationNative { PublishCreatedCase = false };
             using var wrapper = new OpenStaadWrapper(new LoadCaseCreationRoot(native));
 
             Assert.Throws<InvalidOperationException>(() => wrapper.Load.CreatePrimaryLoadCases([new LoadCase(11, "Unconfirmed")]));
+            Assert.Throws<InvalidOperationException>(() =>
+                wrapper.Load.CreateReferenceLoadCases([new LoadCase(11, "Unconfirmed", LoadCaseType.ReferenceLoad)]));
             Assert.Throws<InvalidOperationException>(() =>
                 wrapper.Load.CreateLoadCombinations([new EditorLoadCombination(21, "Unconfirmed", "3 1")]));
         }

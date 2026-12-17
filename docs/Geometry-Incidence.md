@@ -162,6 +162,8 @@ Use `GetEntitiesInGroupAsync<T>` for one group, with an optional supplied set to
 
 ## Open-state sliding supports
 
+Use `SlotBaseRestraints.FromFixedBut(nodeId, releaseFlags, springStiffnesses)` to convert six global degrees from an existing fixed-but definition. Pass both lists in FX, FY, FZ, MX, MY and MZ order. Zero stiffness leaves a degree fixed or released according to its flag. A positive stiffness is recorded as a spring. The method rejects conflicting releases and springs and preserves the supplied units. Use `WithReleasedAxis` to free the intended translation when preparing the open state.
+
 `StaadInput.BuildOpen(support, GlobalAxis.X)` emits a SUPPORTS fragment that leaves X translation free. It preserves the other five degrees and their spring values and creates no contact or auxiliary entities. Use `ApplyToTemplate` with the matching SUPPORT_LINES marker. Check model stability before analysis.
 
 ## Group inventory tasks and plate group nodes

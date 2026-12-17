@@ -38,6 +38,12 @@ Pass a `HashSet<ILoadCase>` to `CreatePrimaryLoadCases(primaryLoads)` for explic
 
 A failure can leave earlier cases in the model. Inspect the inventory before submitting the remaining cases.
 
+## Create a set of reference load cases
+
+Use `CreateReferenceLoadCases(referenceLoads)` for a `HashSet<ILoadCase>` of explicitly numbered reference definitions. Each case needs a positive ID, title and engineering load type. A number can also belong to a primary case or combination in the same model. The method validates all entries and checks the reference inventory, creates cases by ascending ID and checks the final inventory. Use `CreateNewReferenceLoad` when creating one case.
+
+Creating a definition leaves assignments and saving to the caller. If a native call fails during creation or verification, inspect the current reference inventory before retrying because earlier definitions can remain.
+
 ## Clear load items
 
 Use `ClearPrimaryLoadCase(loadCase)` for a single `ILoadCase` classified as primary. Use `ClearPrimaryLoadCases(lcIds)` to empty primary cases by number and retain their definitions. Pass `IEnumerable<ILoadCase>` to select from case records instead. This overload skips reference cases and combinations, preserves the order and duplicates of the selected primary cases, and validates their IDs in the current model.

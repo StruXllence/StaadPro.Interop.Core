@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using StaadPro.Interop.Core.Enums;
+using StaadPro.Interop.Core.Enums.Support;
 
 namespace StaadPro.Interop.Core.Models.Support
 {
@@ -105,6 +106,40 @@ namespace StaadPro.Interop.Core.Models.Support
                 springStiffnesses[index] = degree.Stiffness;
             }
             return new FixedButSupportDefinition(releaseFlags, springStiffnesses);
+        }
+
+        /// <summary>Imports an observed fixed, pinned or fixed-but support as detached global restraints.</summary>
+        /// <param name="support">An observation whose global axes, model units and absence of directional spring overlays the caller has verified.</param>
+        /// <returns>The observed node and six restraints in FX, FY, FZ, MX, MY and MZ order, preserving spring stiffnesses.</returns>
+        /// <remarks>Each state must agree with its recorded stiffness. The conversion uses the supplied observation without calling STAAD.Pro or converting units. Use <see cref="WithReleasedAxis"/> to release a sliding translation before constructing a <see cref="SlotSupport"/>.</remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="support"/> is null.</exception>
+        /// <exception cref="ArgumentException">The observed support type or a degree's state and stiffness cannot represent ordinary global restraints.</exception>
+        /// <example><code>
+        /// var release = new StaadPro.Interop.Core.Models.Support.SupportDof(
+        ///     StaadPro.Interop.Core.Enums.Support.SupportDofState.Released, 0);
+        /// var observation = new StaadPro.Interop.Core.Models.Support.SupportInformation(
+        ///     17, StaadPro.Interop.Core.Enums.SupportType.FixedBut, release, default, default, default, default, default);
+        /// var restraints = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.FromVerifiedPlainGlobalObservation(observation);
+        /// Console.WriteLine(restraints.Degrees[0].Kind);
+        /// </code></example>
+        public static SlotBaseRestraints FromVerifiedPlainGlobalObservation(SupportInformation support)
+        {
+            ArgumentNullException.ThrowIfNull(support);
+            if (support.Type is not (SupportType.Fixed or SupportType.Pinned or SupportType.FixedBut))
+                throw new ArgumentException("Supply an ordinary fixed, pinned or fixed-but support.", nameof(support));
+
+            return new SlotBaseRestraints(support.NodeId,
+                Import(support.Fx), Import(support.Fy), Import(support.Fz),
+                Import(support.Mx), Import(support.My), Import(support.Mz));
+
+            static SlotDofRestraint Import(SupportDof degree) => degree.State switch
+            {
+                SupportDofState.Fixed when degree.SpringStiffness == 0 => SlotDofRestraint.Fixed,
+                SupportDofState.Released when degree.SpringStiffness == 0 => SlotDofRestraint.Released,
+                SupportDofState.Spring when double.IsFinite(degree.SpringStiffness) && degree.SpringStiffness > 0 =>
+                    SlotDofRestraint.Spring(degree.SpringStiffness),
+                _ => throw new ArgumentException("An observed degree has an incompatible state or spring stiffness.", nameof(support))
+            };
         }
 
         /// <summary>Returns a copy with one global translation released.</summary>

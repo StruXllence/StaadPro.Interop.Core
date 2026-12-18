@@ -10,6 +10,24 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     public sealed class SelfWeightAssignmentTests
     {
         [Test]
+        public void ThreadCountUsesOnePrimaryCaseAssignmentWithTheSuppliedSelection() =>
+            SingleLoadAssignmentFixture.VerifySelfWeightWithThreadCount();
+
+        [Test]
+        public void ThreadCountRejectsNonpositiveValuesAndSkipsAbsentSelections()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var load = wrapper.Load;
+
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => load.AddSelfweightInXYZTo(7, [21], 0)).ParamName,
+                Is.EqualTo("nThreads"));
+            Assert.That(load.AddSelfweightInXYZTo(7, null, 2), Is.SameAs(load));
+            Assert.That(load.AddSelfweightInXYZTo(7, [], 2), Is.SameAs(load));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
         public void AssignsOnlySelectedEntitiesInTheRequestedCaseFamily() => SingleLoadAssignmentFixture.VerifySelectedSelfWeight();
 
         [Test]

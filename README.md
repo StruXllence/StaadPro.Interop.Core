@@ -61,6 +61,10 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
+## Version 1.0.0-preview.20261218
+
+`AddSelfweightInXYZTo` accepts the thread-count signature and submits selected entities in one call on the owning COM thread. `SlotBaseRestraints.FromVerifiedPlainGlobalObservation` converts observed fixed, pinned and fixed-but supports into detached global restraints. [Self-weight assignment](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Case-Metadata.md#assign-self-weight-to-selected-entities) · [Sliding supports](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Geometry-Incidence.md#open-state-sliding-supports).
+
 ## Version 1.0.0-preview.20261217.4
 
 `AddSelfweightInXYZTo` assigns self-weight to selected analytical entities in a primary or reference case. `SlotBaseRestraints.ToFixedBut` exports six global releases and stiffnesses for reuse. [Self-weight assignment](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Case-Metadata.md#assign-self-weight-to-selected-entities) · [Sliding supports](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Geometry-Incidence.md#open-state-sliding-supports).

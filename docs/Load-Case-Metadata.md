@@ -280,6 +280,8 @@ The adapter verifies the support and primary-case inventory and checks the activ
 
 ## Assign self-weight to selected entities
 
+The overload `AddSelfweightInXYZTo(17, new[] { 101, 102 }, nThreads: 4)` targets an existing primary case. It accepts a positive thread count for compatibility and submits one selected-entity call on the owning COM thread. A null or empty selection leaves the active case alone.
+
 Use `AddSelfweightInXYZTo(17, LoadCaseType.PrimaryLoad, new[] { 101, 102 })` to assign self-weight along global Y with factor −1 to the selected analytical entities. Use `LoadCaseType.ReferenceLoad` for a reference case and `SelfWeightDirection` to select a different global axis. The multiplier is dimensionless. Supply positive beam, plate or solid numbers that OpenSTAAD accepts in the current model. [Bentley OpenSTAAD notes](https://docs.bentley.com/LiveContent/web/STAAD.Pro_2024_ReadMe_EN/topics/ReadMe/c-stpst_Revision_History_240000.html).
 
 The adapter validates the selection before activating the existing case and confirms the native assignment. An empty selection leaves the active case alone. A nonempty assignment leaves the selected case active after activation. Save separately and inspect the model before retrying after a dispatched failure.

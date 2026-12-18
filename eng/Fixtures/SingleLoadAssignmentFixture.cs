@@ -104,6 +104,19 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
 
 internal static class SingleLoadAssignmentFixture
 {
+    internal static void VerifySelfWeightWithThreadCount()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = true };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        int[] ids = [21, 13, 21];
+        if (!ReferenceEquals(load.AddSelfweightInXYZTo(loadCaseId: 7, entities: ids, nThreads: 4), load) ||
+            native.ReferenceActive || native.ActiveCase != 7 || native.Writes != 1 ||
+            native.Operation != "AddSelfWeightInXYZToGeometry" || native.Direction != 2 ||
+            native.Values.Single() != -1 || ReferenceEquals(native.Ids, ids) || !native.Ids.SequenceEqual(ids))
+            throw new InvalidOperationException("The thread-count overload must submit one selected primary self-weight assignment.");
+    }
+
     internal static void VerifySelectedSelfWeight()
     {
         var native = new SingleLoadAssignmentNative { Reply = true };

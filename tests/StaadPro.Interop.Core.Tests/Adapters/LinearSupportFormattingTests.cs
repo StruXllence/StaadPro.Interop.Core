@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 using StaadPro.Interop.Core.Enums;
+using StaadPro.Interop.Core.Enums.Support;
 using StaadPro.Interop.Core.Models.Support;
 
 namespace StaadPro.Interop.Core.Tests.Adapters
@@ -9,6 +10,36 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     [TestFixture]
     public sealed class LinearSupportFormattingTests
     {
+        [Test]
+        public void ImportsTheSixObservedGlobalDegreesInTheirOriginalOrder()
+        {
+            var released = new SupportDof(SupportDofState.Released, 0);
+            var spring = new SupportDof(SupportDofState.Spring, 125);
+            var rotation = new SupportDof(SupportDofState.Spring, 60);
+            var observation = new SupportInformation(17, SupportType.FixedBut,
+                released, spring, default, rotation, released, default);
+
+            var restraints = SlotBaseRestraints.FromVerifiedPlainGlobalObservation(observation);
+            Assert.That(restraints.Node, Is.EqualTo(17));
+            Assert.That(restraints.Degrees, Is.EqualTo(new[]
+            {
+                SlotDofRestraint.Released, SlotDofRestraint.Spring(125), SlotDofRestraint.Fixed,
+                SlotDofRestraint.Spring(60), SlotDofRestraint.Released, SlotDofRestraint.Fixed
+            }));
+        }
+
+        [TestCase(SupportType.Inclined, SupportDofState.Fixed, 0)]
+        [TestCase(SupportType.FixedBut, SupportDofState.Released, 1)]
+        [TestCase(SupportType.FixedBut, SupportDofState.Spring, 0)]
+        [TestCase(SupportType.FixedBut, SupportDofState.Spring, double.PositiveInfinity)]
+        public void RejectsIncompatibleObservedTypesAndStiffnesses(SupportType type, SupportDofState state, double stiffness)
+        {
+            var observation = new SupportInformation(17, type,
+                new SupportDof(state, stiffness), default, default, default, default, default);
+            Assert.That(Assert.Throws<ArgumentException>(() => SlotBaseRestraints.FromVerifiedPlainGlobalObservation(observation)).ParamName,
+                Is.EqualTo("support"));
+        }
+
         [Test]
         public void ExportsFixedButRestraintsInNativeDegreeOrder()
         {

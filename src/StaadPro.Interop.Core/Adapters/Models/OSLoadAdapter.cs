@@ -217,6 +217,17 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return this;
             });
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSelfweightInXYZToThreadCount']/*" />
+        public IOSLoad AddSelfweightInXYZTo(int loadCaseId, IEnumerable<int> entities, int nThreads,
+            SelfWeightDirection loadDirection = SelfWeightDirection.GlobalY, double factor = -1) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nThreads);
+                if (entities is not null)
+                    SelfWeightAssignment.Add((object)wrapper.RawLoad, loadCaseId, LoadCaseType.PrimaryLoad, entities, loadDirection, factor);
+                return this;
+            });
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         public IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList) =>
             Wrapper.UseLoadBinding(this, wrapper =>

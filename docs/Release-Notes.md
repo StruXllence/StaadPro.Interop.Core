@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261218 - 18 December 2026
+
+Added the `AddSelfweightInXYZTo` overload with `nThreads`. It applies one selected-entity assignment to the primary case on the owning COM thread. Added `SlotBaseRestraints.FromVerifiedPlainGlobalObservation` to import the six observed restraints of a verified global support. [Self-weight assignment](Load-Case-Metadata.md#assign-self-weight-to-selected-entities) · [Sliding supports](Geometry-Incidence.md#open-state-sliding-supports).
+
 ## 1.0.0-preview.20261217.4 - 17 December 2026
 
 Added `AddSelfweightInXYZTo` for selected beams, plates or solids in primary and reference cases. Added `SlotBaseRestraints.ToFixedBut` to export ordered global release flags and spring stiffnesses. [Self-weight assignment](Load-Case-Metadata.md#assign-self-weight-to-selected-entities) · [Sliding supports](Geometry-Incidence.md#open-state-sliding-supports).

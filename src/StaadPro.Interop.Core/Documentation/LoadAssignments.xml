@@ -1076,5 +1076,27 @@ wrapper.Load.AddSelfweightInXYZTo(loadCaseId: 17, lcType: StaadPro.Interop.Core.
     entities: new[] { 101, 102 }, loadDirection: StaadPro.Interop.Core.Enums.SelfWeightDirection.GlobalY, factor: -1.0);
       </code></example>
     </member>
+    <member name="AddSelfweightInXYZToThreadCount">
+      <summary>Assigns self-weight to selected beams, plates or solids in an existing primary load case.</summary>
+      <param name="loadCaseId">Positive primary case number in the attached model. The primary inventory is checked before activation whenever the selection contains entities.</param>
+      <param name="entities">Up to 100,000 positive analytical entity numbers. The adapter snapshots a non-null sequence once, preserving order and duplicates. Null or empty selections produce no native calls.</param>
+      <param name="nThreads">Positive legacy thread-count argument. The complete selection is submitted in one call on the owning COM thread, regardless of the supplied count.</param>
+      <param name="loadDirection">Global axis. Native X, Y and Z use codes 1, 2 and 3. The default is global Y.</param>
+      <param name="factor">Finite signed dimensionless multiplier. The default is −1.</param>
+      <returns>The receiving <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad"/> after assignment or an empty selection.</returns>
+      <remarks>
+        <para>Preserves the thread-count signature for callers. Validates the selection, activates the requested primary case and makes one <c>AddSelfWeightInXYZToGeometry</c> call with the selected entity numbers. OpenSTAAD determines entity eligibility and model-specific numbering.</para>
+        <para>Use the wrapper's owning COM thread. The adapter checks the native acknowledgement and final active case. Save explicitly. Inspect the model after a failed dispatch or verification before retrying because a load may already have been added.</para>
+      </remarks>
+      <exception cref="ArgumentOutOfRangeException">The thread count, case number or an entity number is nonpositive, the direction is undefined, or the multiplier is nonfinite.</exception>
+      <exception cref="ArgumentException">The selection exceeds 100,000 entries.</exception>
+      <exception cref="InvalidOperationException">The binding is unusable, the primary case is absent, or activation, assignment or the final active case cannot be confirmed.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native binding lacks a required operation.</exception>
+      <example><code>
+wrapper.Load.AddSelfweightInXYZTo(loadCaseId: 17, entities: new[] { 101, 102 }, nThreads: 4);
+      </code></example>
+    </member>
   </members>
 </doc>

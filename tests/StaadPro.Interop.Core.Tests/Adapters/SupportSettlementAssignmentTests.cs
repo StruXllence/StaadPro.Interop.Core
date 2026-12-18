@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using NUnit.Framework;
 using StaadPro.Interop.Core.Entities;
@@ -10,6 +12,67 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     [TestFixture, Apartment(ApartmentState.STA)]
     public sealed class SupportSettlementAssignmentTests
     {
+        [Test]
+        public void SettlementSelectionsPreserveNodeIdsAndActivateTheRequestedCases() =>
+            SingleLoadAssignmentFixture.VerifySupportSettlementSelections();
+
+        [Test]
+        public void SettlementSelectionsRejectMissingAndInvalidNodesBeforeActivation()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var load = wrapper.Load;
+            var primary = new LoadCase(7, "Primary", LoadCaseType.PrimaryLoad);
+
+            Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                load.AddSupportSettlement(primary, node: null, SettlementDirection.Fx, 0)).ParamName, Is.EqualTo("node"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddSupportSettlement(primary, new Node { Id = 0 }, SettlementDirection.Fx, 0)).ParamName, Is.EqualTo("node"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                load.AddSupportSettlement(primary, nodeIds: null, SettlementDirection.Fx, 0)).ParamName, Is.EqualTo("nodeIds"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddSupportSettlement(primary, [11, -1], SettlementDirection.Fx, 0)).ParamName, Is.EqualTo("nodeIds"));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void EmptySettlementSelectionLeavesTheActiveCaseAlone()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var primary = new LoadCase(7, "Primary", LoadCaseType.PrimaryLoad);
+
+            Assert.That(wrapper.Load.AddSupportSettlement(primary, Array.Empty<int>(), SettlementDirection.Fx, 0),
+                Is.SameAs(wrapper.Load));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void OversizedSettlementSelectionIsRejectedBeforeActivation()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var primary = new LoadCase(7, "Primary", LoadCaseType.PrimaryLoad);
+            IEnumerable<int> nodeIds = Enumerable.Repeat(11, 100_001);
+
+            Assert.That(Assert.Throws<ArgumentException>(() =>
+                wrapper.Load.AddSupportSettlement(primary, nodeIds, SettlementDirection.Fx, 0)).ParamName,
+                Is.EqualTo(nameof(nodeIds)));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void SettlementBatchChecksTheActiveCaseAfterOneWrite()
+        {
+            var native = new SingleLoadAssignmentNative { SwitchAfterWrite = 3 };
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var primary = new LoadCase(7, "Primary", LoadCaseType.PrimaryLoad);
+
+            Assert.Throws<InvalidOperationException>(() =>
+                wrapper.Load.AddSupportSettlement(primary, [11, 19], SettlementDirection.Fy, -2.5));
+            Assert.That(native.Writes, Is.EqualTo(1));
+        }
+
         [TestCase(SettlementDirection.Fx, 1)]
         [TestCase(SettlementDirection.Fy, 2)]
         [TestCase(SettlementDirection.Fz, 3)]

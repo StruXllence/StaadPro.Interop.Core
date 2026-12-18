@@ -304,3 +304,16 @@ wrapper.Load.AddSupportSettlement(settlementCase, nodeId: 11, direction: Settlem
 ~~~
 
 The adapter qualifies and activates the requested case, verifies one native write and checks that the requested case is still active. Save separately. Inspect the model before retrying a dispatched failure. [Bentley support displacement specification](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/STD_SUPPORT_DISPLACEMENT.html).
+
+## Assign support settlement to a node selection
+
+Pass a `Node` to apply the displacement at the record's ID. Pass `IEnumerable<int>` to apply the same displacement at each selected node in one native call. Both overloads use the load case's primary or reference family and the same settlement scale as the single-number overload.
+
+~~~csharp
+var settlementCase = new StaadPro.Interop.Core.Entities.LoadCase(17, "Settlement", LoadCaseType.PrimaryLoad);
+var supportedNode = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
+wrapper.Load.AddSupportSettlement(settlementCase, node: supportedNode, direction: SettlementDirection.Fy, mmSettlement: -2.5);
+wrapper.Load.AddSupportSettlement(settlementCase, nodeIds: new[] { 19, 23 }, direction: SettlementDirection.Fy, mmSettlement: -2.5);
+~~~
+
+The adapter snapshots the ID sequence once and preserves its order and repetitions. Supply positive analytical node numbers with supports eligible for the selected direction. An empty sequence leaves the active case alone. For native metre units, −2.5 mm again sends −0.0025. [Single-node scale and native direction details](#assign-support-settlement-to-one-node).

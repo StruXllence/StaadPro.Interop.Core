@@ -256,7 +256,24 @@ namespace StaadPro.Interop.Core.Adapters.Models
         public IOSLoad AddSupportSettlement(ILoadCase lc, int nodeId, SettlementDirection direction, double mmSettlement) =>
             Wrapper.UseLoadBinding(this, wrapper =>
             {
-                SupportSettlementAssignment.Add((object)wrapper.RawLoad, lc, nodeId, direction, mmSettlement);
+                SupportSettlementAssignment.Add((object)wrapper.RawLoad, lc, nodeId, direction, mmSettlement, nameof(nodeId));
+                return this;
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSupportSettlementByNode']/*" />
+        public IOSLoad AddSupportSettlement(ILoadCase lc, Node node, SettlementDirection direction, double mmSettlement) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentNullException.ThrowIfNull(node);
+                SupportSettlementAssignment.Add((object)wrapper.RawLoad, lc, node.Id, direction, mmSettlement, nameof(node));
+                return this;
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSupportSettlementByNodeIds']/*" />
+        public IOSLoad AddSupportSettlement(ILoadCase lc, IEnumerable<int> nodeIds, SettlementDirection direction, double mmSettlement) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                SupportSettlementAssignment.Add((object)wrapper.RawLoad, lc, nodeIds, direction, mmSettlement);
                 return this;
             });
 

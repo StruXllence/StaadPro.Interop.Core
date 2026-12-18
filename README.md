@@ -61,6 +61,10 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
+## Version 1.0.0-preview.20261218.3
+
+`AddSupportSettlement` accepts a single `Node` or a sequence of node numbers. Pass a primary or reference load case and one signed settlement to apply to the selection. [Support settlement](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Case-Metadata.md#assign-support-settlement-to-a-node-selection).
+
 ## Version 1.0.0-preview.20261218.2
 
 `AddAxialThermalGradientTo` accepts the thread-count signature and applies one uniform temperature load on the owning COM thread. `AddSupportSettlement` applies a displacement to one analytical node in a primary or reference load case. [Temperature assignment](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Case-Metadata.md#assign-a-uniform-temperature-change) · [Support settlement](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Case-Metadata.md#assign-support-settlement-to-one-node).

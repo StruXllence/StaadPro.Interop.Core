@@ -112,6 +112,39 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
 
 internal static class SingleLoadAssignmentFixture
 {
+    internal static void VerifySupportSettlementSelections()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)0 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        var primary = new LoadCase(7, "Primary settlement", LoadCaseType.PrimaryLoad);
+        var reference = new LoadCase(7, "Reference settlement", LoadCaseType.ReferenceLoad);
+        var node = new Node { Id = 11 };
+        if (!ReferenceEquals(load.AddSupportSettlement(lc: primary, node: node,
+                direction: SettlementDirection.Fy, mmSettlement: -2.5), load) ||
+            native.ActiveCase != 7 || native.ReferenceActive || native.Writes != 1 ||
+            native.Operation != "AddSupportDisplacement" || native.Direction != 2 ||
+            native.Ids.Single() != 11 || native.Values.Single() != -0.0025)
+            throw new InvalidOperationException("The node settlement changed its case, direction, node ID or scale.");
+
+        int enumerations = 0;
+        int[] ids = [19, 11, 19];
+        if (!ReferenceEquals(((OSLoadAdapter)load).AddSupportSettlement(lc: reference, nodeIds: Selection(),
+                direction: SettlementDirection.Fz, mmSettlement: 4.5), load) ||
+            native.ActiveCase != 7 || !native.ReferenceActive || native.Writes != 2 ||
+            native.Direction != 3 || native.Values.Single() != 0.0045 ||
+            !native.Ids.SequenceEqual(ids) || enumerations != 1 ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("The batch settlement changed its case, enumeration, selection, scale or thread.");
+
+        IEnumerable<int> Selection()
+        {
+            enumerations++;
+            foreach (int id in ids)
+                yield return id;
+        }
+    }
+
     internal static void VerifyThreadCountTemperatureAndSupportSettlement()
     {
         var native = new SingleLoadAssignmentNative { Reply = (short)0 };

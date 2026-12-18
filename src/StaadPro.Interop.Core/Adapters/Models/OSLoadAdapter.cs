@@ -245,6 +245,21 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return this;
             });
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddAxialThermalGradientToThreadCount']/*" />
+        public IOSLoad AddAxialThermalGradientTo(int loadCaseId, IEnumerable<int> entities, double axialThermalGradient, int nThreads)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nThreads);
+            return AddAxialThermalGradientTo(loadCaseId, entities, axialThermalGradient);
+        }
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSupportSettlementByNodeId']/*" />
+        public IOSLoad AddSupportSettlement(ILoadCase lc, int nodeId, SettlementDirection direction, double mmSettlement) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                SupportSettlementAssignment.Add((object)wrapper.RawLoad, lc, nodeId, direction, mmSettlement);
+                return this;
+            });
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         public IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList) =>
             Wrapper.UseLoadBinding(this, wrapper =>

@@ -13,6 +13,7 @@ using StaadPro.Interop.Core.Models;
 public sealed class SingleLoadAssignmentNative : NodalLoadNative
 {
     public int Writes { get; private set; }
+    public int WriteThreadId { get; private set; }
     public string? Operation { get; private set; }
     public int[] Ids { get; private set; } = [];
     public int? Direction { get; private set; }
@@ -56,6 +57,9 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
     public object AddTemperatureLoad(int[] ids, double uniformChange, double topToBottom, double sideToSide) =>
         Record(nameof(AddTemperatureLoad), ids, null, [uniformChange, topToBottom, sideToSide]);
 
+    public object AddSupportDisplacement(int[] ids, int direction, double displacement) =>
+        Record(nameof(AddSupportDisplacement), ids, direction, [displacement]);
+
     public int[]? PrimaryCaseIds { get; set; }
     public new int GetPrimaryLoadCaseCount() =>
         PrimaryCaseIds?.Length ?? base.GetPrimaryLoadCaseCount();
@@ -90,6 +94,7 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
     private object Record(string operation, int[] ids, int? direction, double[] values)
     {
         Writes++;
+        WriteThreadId = Environment.CurrentManagedThreadId;
         Operation = operation;
         Ids = ids;
         Direction = direction;
@@ -107,6 +112,29 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
 
 internal static class SingleLoadAssignmentFixture
 {
+    internal static void VerifyThreadCountTemperatureAndSupportSettlement()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)0 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        int callerThread = Environment.CurrentManagedThreadId;
+        if (!ReferenceEquals(load.AddAxialThermalGradientTo(loadCaseId: 7, entities: [21, 13, 21],
+                axialThermalGradient: -12.5, nThreads: 4), load) ||
+            native.ReferenceActive || native.ActiveCase != 7 || native.Writes != 1 ||
+            native.WriteThreadId != callerThread || native.Operation != "AddTemperatureLoad" ||
+            !native.Ids.SequenceEqual(new[] { 21, 13, 21 }) ||
+            !native.Values.SequenceEqual(new[] { -12.5, 0d, 0d }))
+            throw new InvalidOperationException("The thread-count temperature assignment must dispatch once on the owning thread.");
+
+        var reference = new LoadCase(7, "Settlement reference", LoadCaseType.ReferenceLoad);
+        if (!ReferenceEquals(((OSLoadAdapter)load).AddSupportSettlement(lc: reference, nodeId: 11,
+                direction: SettlementDirection.Fy, mmSettlement: -2.5), load) ||
+            !native.ReferenceActive || native.ActiveCase != 7 || native.Writes != 2 ||
+            native.WriteThreadId != callerThread || native.Operation != "AddSupportDisplacement" ||
+            native.Direction != 2 || native.Ids.Single() != 11 || native.Values.Single() != -0.0025)
+            throw new InvalidOperationException("Support settlement changed its case family, node, direction, scale or thread.");
+    }
+
     internal static void VerifyAxialTemperature()
     {
         var native = new SingleLoadAssignmentNative { Reply = (short)0 };

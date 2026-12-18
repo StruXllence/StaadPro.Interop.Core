@@ -134,6 +134,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddAxialThermalGradientToCase']/*" />
         IOSLoad AddAxialThermalGradientTo(ILoadCase loadCase, IEnumerable<int> entities, double axialThermalGradient);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddAxialThermalGradientToThreadCount']/*" />
+        IOSLoad AddAxialThermalGradientTo(int loadCaseId, IEnumerable<int> entities, double axialThermalGradient, int nThreads);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSupportSettlementByNodeId']/*" />
+        IOSLoad AddSupportSettlement(ILoadCase lc, int nodeId, SettlementDirection direction, double mmSettlement);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList);
 

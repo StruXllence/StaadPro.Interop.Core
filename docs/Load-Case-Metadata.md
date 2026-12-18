@@ -291,3 +291,16 @@ The adapter validates the selection before activating the existing case and conf
 Use `AddAxialThermalGradientTo(17, new[] { 101, 102 }, -12.5)` to apply a signed uniform temperature change in primary case 17. The `ILoadCase` overload uses the record's primary or reference case family. Supply the temperature change in units consistent with the material's thermal expansion coefficient. The two transverse temperature differences are zero. [Bentley temperature-load specification](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v17/en/STD_TEMPERATURE_LOAD.html).
 
 The adapter validates and snapshots selected beam or plate numbers before activation, then sends one native assignment. An empty selection leaves the active case alone. Inspect the model before retrying after a failed dispatched call and save explicitly.
+
+The overload `AddAxialThermalGradientTo(17, new[] { 101, 102 }, -12.5, nThreads: 4)` keeps the thread-count signature. Any positive count sends one native assignment on the owning COM thread.
+
+## Assign support settlement to one node
+
+Call `AddSupportSettlement` with a primary or reference case, a positive analytical node number and a `SettlementDirection`. For a translation using native metre units, supply the settlement in millimetres. The adapter sends the value divided by 1,000, so a settlement of −2.5 mm sends −0.0025. The rotation direction codes retain the same scaling. OpenSTAAD decides whether the support and native version accept the selected direction.
+
+~~~csharp
+var settlementCase = new StaadPro.Interop.Core.Entities.LoadCase(17, "Settlement", LoadCaseType.PrimaryLoad);
+wrapper.Load.AddSupportSettlement(settlementCase, nodeId: 11, direction: SettlementDirection.Fy, mmSettlement: -2.5);
+~~~
+
+The adapter qualifies and activates the requested case, verifies one native write and checks that the requested case is still active. Save separately. Inspect the model before retrying a dispatched failure. [Bentley support displacement specification](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/STD_SUPPORT_DISPLACEMENT.html).

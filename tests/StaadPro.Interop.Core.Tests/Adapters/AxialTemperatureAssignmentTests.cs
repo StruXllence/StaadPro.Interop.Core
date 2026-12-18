@@ -15,6 +15,33 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             SingleLoadAssignmentFixture.VerifyAxialTemperature();
 
         [Test]
+        public void ThreadCountTemperatureAndSettlementKeepTheOwningComThread() =>
+            SingleLoadAssignmentFixture.VerifyThreadCountTemperatureAndSupportSettlement();
+
+        [TestCase(0)]
+        [TestCase(-1)]
+        public void RejectsANonpositiveTemperatureThreadCountBeforeActivation(int nThreads)
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+
+            var error = Assert.Throws<ArgumentOutOfRangeException>(() =>
+                wrapper.Load.AddAxialThermalGradientTo(7, [21], 3, nThreads));
+            Assert.That(error.ParamName, Is.EqualTo(nameof(nThreads)));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void EmptyThreadCountTemperatureSelectionLeavesTheActiveCaseAlone()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+
+            Assert.That(wrapper.Load.AddAxialThermalGradientTo(7, [], 0, 4), Is.SameAs(wrapper.Load));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
         public void ValidatesBothTemperatureOverloadsBeforeActivation()
         {
             var native = new SingleLoadAssignmentNative();

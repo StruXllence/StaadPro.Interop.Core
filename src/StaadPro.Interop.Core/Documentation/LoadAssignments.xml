@@ -1142,5 +1142,50 @@ var thermalCase = new StaadPro.Interop.Core.Entities.LoadCase(17, "Thermal refer
 wrapper.Load.AddAxialThermalGradientTo(thermalCase, new[] { 101, 102 }, 22.0);
       </code></example>
     </member>
+    <member name="AddAxialThermalGradientToThreadCount">
+      <summary>Assigns a uniform temperature change in an existing primary load case using the thread-count overload.</summary>
+      <param name="loadCaseId">Positive primary case number. OpenSTAAD must report the case in the primary inventory for a nonempty assignment.</param>
+      <param name="entities">A non-null sequence of up to 100,000 positive beam or plate numbers. The adapter snapshots the sequence once, preserving order and repetitions. An empty selection leaves the active case alone.</param>
+      <param name="axialThermalGradient">Finite signed uniform temperature change, including zero, in units consistent with the material's thermal expansion coefficient.</param>
+      <param name="nThreads">Positive thread count accepted for source compatibility. The assignment runs as one call on the owning COM thread for every supported count.</param>
+      <returns>The current <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad"/> after native confirmation or an empty selection.</returns>
+      <remarks>
+        <para>Validates all entity numbers before activating the primary case. Passes the uniform temperature change and zero for both transverse differences to <c>AddTemperatureLoad</c>.</para>
+        <para>Requires integer zero success and verifies the active case afterward. Save explicitly and inspect the model before retrying a dispatched failure because a load item may already exist.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="entities"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The thread count, case number or an entity number is nonpositive, or the temperature change is nonfinite.</exception>
+      <exception cref="ArgumentException">The selection exceeds 100,000 entries.</exception>
+      <exception cref="InvalidOperationException">The binding or case is unusable, or activation, assignment or the final active case cannot be confirmed.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load interface lacks a required operation.</exception>
+      <example><code>
+wrapper.Load.AddAxialThermalGradientTo(loadCaseId: 17, entities: new[] { 101, 102 }, axialThermalGradient: -12.5, nThreads: 4);
+      </code></example>
+    </member>
+    <member name="AddSupportSettlementByNodeId">
+      <summary>Applies a support displacement to one analytical node in an existing load case.</summary>
+      <param name="lc">Existing primary or reference case with a positive number. The adapter checks the corresponding inventory before activation.</param>
+      <param name="nodeId">Positive analytical node number with a support that accepts the selected displacement.</param>
+      <param name="direction">A defined <see cref="StaadPro.Interop.Core.Enums.SettlementDirection"/>. OpenSTAAD determines which directions the support and native version accept.</param>
+      <param name="mmSettlement">Finite signed settlement, including zero. For translation, supply millimetres for a native call using metres. The adapter sends the value divided by 1,000. For a supported rotation code, supply 1,000 times the native angular input.</param>
+      <returns>The receiving <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad"/> after native confirmation.</returns>
+      <remarks>
+        <para>Sends one <c>AddSupportDisplacement</c> call with a single-element node array and the direction code. The numeric scaling preserves the existing settlement convention. Confirm the native units before assigning the displacement.</para>
+        <para>Uses the wrapper's owning COM thread and verifies integer zero success and the final active case number. The case remains active after activation. Save explicitly. Inspect the model before retrying a dispatched failure because a load item may already exist.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="lc"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The case or node number is nonpositive, the direction is undefined, or the settlement is nonfinite.</exception>
+      <exception cref="NotSupportedException">The case family is neither primary nor reference.</exception>
+      <exception cref="InvalidOperationException">The binding or case is unusable, or activation, displacement or the final active case cannot be confirmed.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load interface lacks a required operation.</exception>
+      <example><code>
+var settlementCase = new StaadPro.Interop.Core.Entities.LoadCase(17, "Support settlement", StaadPro.Interop.Core.Enums.LoadCaseType.PrimaryLoad);
+wrapper.Load.AddSupportSettlement(settlementCase, nodeId: 11, direction: StaadPro.Interop.Core.Enums.SettlementDirection.Fy, mmSettlement: -2.5);
+      </code></example>
+    </member>
   </members>
 </doc>

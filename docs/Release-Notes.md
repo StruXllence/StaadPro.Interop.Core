@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261218.2 - 18 December 2026
+
+Added the `AddAxialThermalGradientTo` overload with `nThreads`. It validates a positive count and submits the selected entities in one call on the owning COM thread. Added `AddSupportSettlement` for a single analytical node by number, with the existing settlement scale and native acknowledgement checks. [Temperature assignment](Load-Case-Metadata.md#assign-a-uniform-temperature-change) · [Support settlement](Load-Case-Metadata.md#assign-support-settlement-to-one-node).
+
 ## 1.0.0-preview.20261218.1 - 18 December 2026
 
 Added the `AddAxialThermalGradientTo` overloads for primary case numbers and primary or reference `ILoadCase` records. Both apply one uniform temperature change to selected beams or plates and leave the two transverse differences at zero. [Temperature load assignment](Load-Case-Metadata.md#assign-a-uniform-temperature-change).

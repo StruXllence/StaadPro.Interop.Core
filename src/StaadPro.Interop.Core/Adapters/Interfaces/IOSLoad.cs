@@ -128,6 +128,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         IOSLoad AddSelfweightInXYZTo(int loadCaseId, IEnumerable<int> entities, int nThreads,
             SelfWeightDirection loadDirection = SelfWeightDirection.GlobalY, double factor = -1);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddAxialThermalGradientToPrimary']/*" />
+        IOSLoad AddAxialThermalGradientTo(int loadCaseId, IEnumerable<int> entities, double axialThermalGradient);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddAxialThermalGradientToCase']/*" />
+        IOSLoad AddAxialThermalGradientTo(ILoadCase loadCase, IEnumerable<int> entities, double axialThermalGradient);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList);
 

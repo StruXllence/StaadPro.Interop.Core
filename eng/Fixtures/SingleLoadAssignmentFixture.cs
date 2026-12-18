@@ -53,6 +53,9 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
     public object AddSelfWeightInXYZToGeometry(int[] ids, int direction, double factor) =>
         Record(nameof(AddSelfWeightInXYZToGeometry), ids, direction, [factor]);
 
+    public object AddTemperatureLoad(int[] ids, double uniformChange, double topToBottom, double sideToSide) =>
+        Record(nameof(AddTemperatureLoad), ids, null, [uniformChange, topToBottom, sideToSide]);
+
     public int[]? PrimaryCaseIds { get; set; }
     public new int GetPrimaryLoadCaseCount() =>
         PrimaryCaseIds?.Length ?? base.GetPrimaryLoadCaseCount();
@@ -104,6 +107,34 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
 
 internal static class SingleLoadAssignmentFixture
 {
+    internal static void VerifyAxialTemperature()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)0 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        var concrete = (OSLoadAdapter)load;
+        int[] selection = [21, 13, 21];
+        if (!ReferenceEquals(load.AddAxialThermalGradientTo(loadCaseId: 7, entities: selection, axialThermalGradient: -12.5), load) ||
+            native.ReferenceActive || native.ActiveCase != 7 || native.Writes != 1 ||
+            native.Operation != "AddTemperatureLoad" || ReferenceEquals(selection, native.Ids) ||
+            !native.Ids.SequenceEqual(selection) || !native.Values.SequenceEqual(new[] { -12.5, 0d, 0d }))
+            throw new InvalidOperationException("The primary temperature assignment changed its case, selection or temperature fields.");
+
+        int enumerations = 0;
+        var reference = new LoadCase(7, "Reference", LoadCaseType.ReferenceLoad);
+        if (!ReferenceEquals(concrete.AddAxialThermalGradientTo(loadCase: reference, entities: ReferenceSelection(), axialThermalGradient: 22), load) ||
+            !native.ReferenceActive || native.ActiveCase != 7 || native.Writes != 2 || enumerations != 1 ||
+            !native.Ids.SequenceEqual(new[] { 21, 13 }) || !native.Values.SequenceEqual(new[] { 22d, 0d, 0d }))
+            throw new InvalidOperationException("The reference temperature assignment changed its family, enumeration or temperature fields.");
+
+        IEnumerable<int> ReferenceSelection()
+        {
+            enumerations++;
+            yield return 21;
+            yield return 13;
+        }
+    }
+
     internal static void VerifySelfWeightWithThreadCount()
     {
         var native = new SingleLoadAssignmentNative { Reply = true };

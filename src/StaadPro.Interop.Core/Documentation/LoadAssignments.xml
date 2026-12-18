@@ -1098,5 +1098,49 @@ wrapper.Load.AddSelfweightInXYZTo(loadCaseId: 17, lcType: StaadPro.Interop.Core.
 wrapper.Load.AddSelfweightInXYZTo(loadCaseId: 17, entities: new[] { 101, 102 }, nThreads: 4);
       </code></example>
     </member>
+    <member name="AddAxialThermalGradientToPrimary">
+      <summary>Assigns a uniform temperature change to selected beams or plates in an existing primary load case.</summary>
+      <param name="loadCaseId">Positive primary load case number. The adapter checks the primary inventory before activating a nonempty assignment.</param>
+      <param name="entities">A non-null sequence of up to 100,000 positive beam or plate numbers. The adapter snapshots it once, preserving order and repetitions. An empty selection leaves the active case alone.</param>
+      <param name="axialThermalGradient">Finite signed uniform temperature change, including zero, in units consistent with the material's coefficient of thermal expansion.</param>
+      <returns>The current <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad"/> after native confirmation or an empty selection.</returns>
+      <remarks>
+        <para>Uses the uniform-temperature field of <c>AddTemperatureLoad</c> and supplies zero for both transverse temperature differences. This can produce axial expansion or contraction in a beam and uniform thermal expansion or contraction in a plate.</para>
+        <para>Validates the complete selection before activation. A nonempty selection produces one native assignment on the owning COM thread. The adapter checks for integer zero success and verifies the active case number afterward. Save explicitly. Inspect the model after a dispatched failure before retrying because the load may already exist.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="entities"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">A case or entity number is nonpositive, or the temperature change is nonfinite.</exception>
+      <exception cref="ArgumentException">The selection exceeds 100,000 entries.</exception>
+      <exception cref="InvalidOperationException">The binding or case is unusable, or OpenSTAAD cannot confirm activation, assignment or the final active case number.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load interface lacks a required operation.</exception>
+      <example><code>
+wrapper.Load.AddAxialThermalGradientTo(loadCaseId: 17, entities: new[] { 101, 102 }, axialThermalGradient: -12.5);
+      </code></example>
+    </member>
+    <member name="AddAxialThermalGradientToCase">
+      <summary>Assigns a uniform temperature change to selected beams or plates in a primary or reference case.</summary>
+      <param name="loadCase">Existing primary or reference case. The adapter captures its positive ID and family before reading the entity selection.</param>
+      <param name="entities">A non-null sequence of up to 100,000 positive beam or plate numbers. The adapter snapshots it once, preserving order and repetitions. An empty selection leaves the active case alone.</param>
+      <param name="axialThermalGradient">Finite signed uniform temperature change, including zero, in units consistent with the material's coefficient of thermal expansion.</param>
+      <returns>The current <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad"/> after native confirmation or an empty selection.</returns>
+      <remarks>
+        <para>Checks the case in its captured family before activation. Pass a reference case to target the reference inventory even when a primary case has the same number. The assignment uses the uniform-temperature field of <c>AddTemperatureLoad</c> and supplies zero for both transverse temperature differences.</para>
+        <para>Submits one native assignment for a nonempty selection on the owning COM thread. Requires integer zero success and the expected active case number afterward. Save explicitly and inspect the model before retrying a failed dispatched assignment.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="loadCase"/> or <paramref name="entities"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">A case or entity number is nonpositive, or the temperature change is nonfinite.</exception>
+      <exception cref="ArgumentException">The selection exceeds 100,000 entries.</exception>
+      <exception cref="NotSupportedException">The supplied case family is neither primary nor reference.</exception>
+      <exception cref="InvalidOperationException">The binding or case is unusable, or OpenSTAAD cannot confirm activation, assignment or the final active case number.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load interface lacks a required operation.</exception>
+      <example><code>
+var thermalCase = new StaadPro.Interop.Core.Entities.LoadCase(17, "Thermal reference", StaadPro.Interop.Core.Enums.LoadCaseType.ReferenceLoad);
+wrapper.Load.AddAxialThermalGradientTo(thermalCase, new[] { 101, 102 }, 22.0);
+      </code></example>
+    </member>
   </members>
 </doc>

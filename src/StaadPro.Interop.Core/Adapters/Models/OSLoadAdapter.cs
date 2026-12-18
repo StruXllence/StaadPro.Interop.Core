@@ -228,6 +228,23 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return this;
             });
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddAxialThermalGradientToPrimary']/*" />
+        public IOSLoad AddAxialThermalGradientTo(int loadCaseId, IEnumerable<int> entities, double axialThermalGradient) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                AxialTemperatureAssignment.Add((object)wrapper.RawLoad, loadCaseId, LoadCaseType.PrimaryLoad, entities, axialThermalGradient);
+                return this;
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddAxialThermalGradientToCase']/*" />
+        public IOSLoad AddAxialThermalGradientTo(ILoadCase loadCase, IEnumerable<int> entities, double axialThermalGradient) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                var (id, family) = LoadCaseActivation.Capture(loadCase, nameof(loadCase));
+                AxialTemperatureAssignment.Add((object)wrapper.RawLoad, id, family, entities, axialThermalGradient);
+                return this;
+            });
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         public IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList) =>
             Wrapper.UseLoadBinding(this, wrapper =>

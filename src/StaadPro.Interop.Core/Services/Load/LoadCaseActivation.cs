@@ -14,12 +14,13 @@ namespace StaadPro.Interop.Core.Services.Load
             return caseId;
         }
 
-        internal static (int Id, LoadCaseType Family) Capture(ILoadCase lc)
+        internal static (int Id, LoadCaseType Family) Capture(ILoadCase lc, string parameterName = null)
         {
-            ArgumentNullException.ThrowIfNull(lc);
+            parameterName ??= nameof(lc);
+            ArgumentNullException.ThrowIfNull(lc, parameterName);
             int caseId = lc.Id;
             LoadCaseType family = lc.CaseType;
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(caseId, nameof(lc));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(caseId, parameterName);
             if (family is not (LoadCaseType.PrimaryLoad or LoadCaseType.ReferenceLoad))
                 throw new NotSupportedException("Select a primary or reference load case.");
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using NUnit.Framework;
 using StaadPro.Interop.Core.Base;
@@ -12,6 +13,59 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     [TestFixture, Apartment(ApartmentState.STA)]
     public sealed class SingleLoadAssignmentTests
     {
+        [Test]
+        public void AssignsWindExposureThroughBothSelections() =>
+            SingleLoadAssignmentFixture.VerifyWindExposureSelections();
+
+        [TestCase(-1d)]
+        [TestCase(double.NaN)]
+        [TestCase(double.PositiveInfinity)]
+        public void WindExposureRejectsAnInvalidFactorBeforeDispatch(double factor)
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+
+            var error = Assert.Throws<ArgumentOutOfRangeException>(() =>
+                wrapper.Load.AddWindExposure(7, factor, new[] { 11 }));
+            Assert.That(error.ParamName, Is.EqualTo("exposureFactor"));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void WindExposureValidatesAllInputsBeforeDispatch()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var load = wrapper.Load;
+
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddWindExposure(0, 1, new[] { 11 })).ParamName, Is.EqualTo("typeNo"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                load.AddWindExposure(7, 1, nodeIds: null)).ParamName, Is.EqualTo("nodeIds"));
+            Assert.Throws<ArgumentException>(() => load.AddWindExposure(7, 1, Array.Empty<int>()));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddWindExposure(7, 1, new[] { 11, 0 })).ParamName, Is.EqualTo("nodeIds"));
+            Assert.Throws<ArgumentException>(() => load.AddWindExposure(7, 1, Enumerable.Repeat(11, 100_001)));
+            Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                load.AddWindExposure(7, 1, nodes: null)).ParamName, Is.EqualTo("nodes"));
+            Assert.Throws<ArgumentException>(() => load.AddWindExposure(7, 1, Array.Empty<Node>()));
+            Assert.That(Assert.Throws<ArgumentException>(() =>
+                load.AddWindExposure(7, 1, new[] { new Node { Id = 11 }, null })).ParamName, Is.EqualTo("nodes"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddWindExposure(7, 1, new[] { new Node { Id = 0 } })).ParamName, Is.EqualTo("nodes"));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void WindExposureRejectsAMalformedNativeStatusWithoutRetry()
+        {
+            var native = new SingleLoadAssignmentNative { Reply = true };
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.AddWindExposure(7, 1, new[] { 11 }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "AddWindExposure" }));
+        }
+
         [Test]
         public void CreatesWindDefinitionsWithExactInputsAndNativeStatus() =>
             SingleLoadAssignmentFixture.VerifyWindDefinition();

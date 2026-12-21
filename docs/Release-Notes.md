@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261221.2 - 21 December 2026
+
+Added both sequence overloads of `AddWindExposure`. They validate all selected nodes before one native call, preserve the supplied order, and return the native status. [Assign wind exposure](Load-Definitions.md#assign-wind-exposure).
+
 ## 1.0.0-preview.20261221.1 - 21 December 2026
 
 Added `AddWindDefinition` to register a named wind definition and return the native status. Added `StaadInput.FormatLinearSupport` for a node number and a typed fixed-but definition. [Wind definitions](Load-Definitions.md#add-a-wind-definition) · [Support formatting](Geometry-Incidence.md#open-state-sliding-supports).

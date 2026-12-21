@@ -303,6 +303,21 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return NativeValues.ReadInt32(status, "AddWindDefinition status");
             });
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddWindExposureByNodeIds']/*" />
+        public int AddWindExposure(int typeNo, double exposureFactor, IEnumerable<int> nodeIds) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+                WindExposureAssignment.Add((object)wrapper.RawLoad, typeNo, exposureFactor, nodeIds, nameof(nodeIds)));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddWindExposureByNodes']/*" />
+        public int AddWindExposure(int typeNo, double exposureFactor, IEnumerable<Node> nodes) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentNullException.ThrowIfNull(nodes);
+                var nodeIds = nodes.Select(node => node?.Id ??
+                    throw new ArgumentException("The selection contains a null node.", nameof(nodes)));
+                return WindExposureAssignment.Add((object)wrapper.RawLoad, typeNo, exposureFactor, nodeIds, nameof(nodes));
+            });
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         public IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList) =>
             Wrapper.UseLoadBinding(this, wrapper =>

@@ -68,6 +68,14 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
         return Record(nameof(AddWindDefinition), [id], null, []);
     }
 
+    public int WindExposureTypeNumber { get; private set; }
+
+    public object AddWindExposure(int typeNo, double exposureFactor, int[] ids)
+    {
+        WindExposureTypeNumber = typeNo;
+        return Record(nameof(AddWindExposure), ids, null, [exposureFactor]);
+    }
+
     public int[]? PrimaryCaseIds { get; set; }
     public new int GetPrimaryLoadCaseCount() =>
         PrimaryCaseIds?.Length ?? base.GetPrimaryLoadCaseCount();
@@ -120,6 +128,36 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
 
 internal static class SingleLoadAssignmentFixture
 {
+    internal static void VerifyWindExposureSelections()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)0 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        int enumerations = 0;
+        int[] requested = [19, 11, 19];
+        if (load.AddWindExposure(typeNo: 7, exposureFactor: 0, nodeIds: NodeIds()) != 0 ||
+            enumerations != 1 || native.WindExposureTypeNumber != 7 ||
+            !native.Ids.SequenceEqual(requested) || native.Values.Single() != 0 ||
+            !native.Calls.SequenceEqual(new[] { "AddWindExposure" }))
+            throw new InvalidOperationException("The node number overload changed the wind exposure inputs or native dispatch.");
+
+        native.Reply = -1;
+        var selectedNode = new Node { Id = 23 };
+        var nodes = new[] { selectedNode, new Node { Id = 11 }, selectedNode };
+        if (((OSLoadAdapter)load).AddWindExposure(typeNo: 8, exposureFactor: 1.25, nodes: nodes) != -1 ||
+            native.WindExposureTypeNumber != 8 || !native.Ids.SequenceEqual(new[] { 23, 11, 23 }) ||
+            native.Values.Single() != 1.25 || !native.Calls.SequenceEqual(new[] { "AddWindExposure", "AddWindExposure" }) ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("The node-record overload changed the exposure, result or calling thread.");
+
+        IEnumerable<int> NodeIds()
+        {
+            enumerations++;
+            foreach (int id in requested)
+                yield return id;
+        }
+    }
+
     internal static void VerifyWindDefinition()
     {
         var native = new SingleLoadAssignmentNative { Reply = (short)0 };

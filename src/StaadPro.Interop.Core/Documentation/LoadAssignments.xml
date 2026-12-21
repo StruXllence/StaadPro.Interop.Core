@@ -1281,5 +1281,50 @@ int status = wrapper.Load.AddWindDefinition(windDefinitionId: 7, definitionName:
 System.Console.WriteLine(status);
       </code></example>
     </member>
+    <member name="AddWindExposureByNodeIds">
+      <summary>Adds an exposure factor to a wind definition for a selection of analytical node numbers.</summary>
+      <param name="typeNo">Positive number of the existing wind definition.</param>
+      <param name="exposureFactor">Finite, nonnegative exposure factor. STAAD.Pro uses it when calculating each exposed joint's effective influence area.</param>
+      <param name="nodeIds">A non-null sequence containing one to 100,000 positive node numbers. The adapter captures it once and retains its order and repetitions.</param>
+      <returns>The native integer status, including zero for success and minus one for a general error.</returns>
+      <remarks>
+        <para>Validates and captures the full selection before submitting one <c>AddWindExposure</c> call on the owning COM thread. OpenSTAAD resolves the definition and nodes in the acquired model.</para>
+        <para>Check the status before using the wind definition. Save the model explicitly. Inspect the definition before retrying after a dispatched failure because the call may already have changed it.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="nodeIds"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The definition or a node number is nonpositive, or the factor is negative or nonfinite.</exception>
+      <exception cref="ArgumentException">The node sequence is empty or exceeds 100,000 entries.</exception>
+      <exception cref="InvalidOperationException">The Load binding is unusable or the returned status cannot be read as an Int32.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load interface lacks AddWindExposure.</exception>
+      <example><code>
+int exposureStatus = wrapper.Load.AddWindExposure(typeNo: 7, exposureFactor: 0.75, nodeIds: new[] { 11, 19 });
+System.Console.WriteLine(exposureStatus);
+      </code></example>
+    </member>
+    <member name="AddWindExposureByNodes">
+      <summary>Adds an exposure factor to a wind definition for the analytical nodes identified by node records.</summary>
+      <param name="typeNo">Positive number of the existing wind definition.</param>
+      <param name="exposureFactor">Finite, nonnegative exposure factor used in the exposed joints' effective influence area.</param>
+      <param name="nodes">A non-null sequence containing one to 100,000 non-null node records with positive IDs in the acquired model.</param>
+      <returns>The native integer status, including zero for success and minus one for a general error.</returns>
+      <remarks>
+        <para>Reads the node IDs once in sequence order, including repetitions. Validates the entire selection before one <c>AddWindExposure</c> call on the owning COM thread.</para>
+        <para>OpenSTAAD resolves the definition and node IDs. Check the returned status, save separately and inspect the definition before retrying after a dispatched failure.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="nodes"/> is null.</exception>
+      <exception cref="ArgumentOutOfRangeException">The definition or a node number is nonpositive, or the factor is negative or nonfinite.</exception>
+      <exception cref="ArgumentException">The selection contains a null record, is empty or exceeds 100,000 entries.</exception>
+      <exception cref="InvalidOperationException">The Load binding is unusable or the returned status cannot be read as an Int32.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load interface lacks AddWindExposure.</exception>
+      <example><code>
+var nodeRecords = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 }, new StaadPro.Interop.Core.Entities.Node { Id = 19 } };
+int exposureStatus = wrapper.Load.AddWindExposure(typeNo: 7, exposureFactor: 1, nodes: nodeRecords);
+System.Console.WriteLine(exposureStatus);
+      </code></example>
+    </member>
   </members>
 </doc>

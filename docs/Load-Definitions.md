@@ -49,6 +49,15 @@ int status = wrapper.Load.AddWindDefinition(windDefinitionId: 7, definitionName:
 System.Console.WriteLine(status);
 ~~~
 
+## Assign wind exposure
+
+Call `AddWindExposure` with an existing wind definition number, a finite nonnegative factor, and the selected analytical node numbers or `Node` records. STAAD.Pro uses the factor in the influence-area calculation for exposed joints. The adapter validates the entire selection, submits it in one call and returns the native integer status. Check for `0` before using the updated definition. [Bentley wind load specification](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.0/Help/en/topics/Commands_TechRef/r-stpst_Definition_of_Wind_Load.html).
+
+~~~csharp
+int exposureStatus = wrapper.Load.AddWindExposure(typeNo: 7, exposureFactor: 0.75, nodeIds: new[] { 11, 19 });
+System.Console.WriteLine(exposureStatus);
+~~~
+
 ## Create a load envelope
 
 Use `CreateLoadEnvelopExt` with a positive envelope number, a `LoadEnvelopType` classification and either case numbers or editor records for combinations that already exist in the model. The record overload uses `EditorLoadCombination.Id` for membership. It parses the case/factor text with invariant culture, skipping null records, blank definitions and definitions with a zero case number or factor. Malformed text and nonpositive member IDs fail before dispatch. OpenSTAAD decides which cases are eligible for the requested envelope. [Bentley load-envelope documentation](https://prd-aws-docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.0/Help/en/topics/Commands_TechRef/r-stpst_Load_Envelope.html).

@@ -61,6 +61,10 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
+## Version 1.0.0-preview.20261221.2
+
+`AddWindExposure` assigns an exposure factor to selected analytical nodes in an existing wind definition. Supply node numbers or `Node` records and check the returned OpenSTAAD status. [Assign wind exposure](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#assign-wind-exposure).
+
 ## Version 1.0.0-preview.20261221.1
 
 Added `AddWindDefinition` to register a named wind definition and return the native status. Added `StaadInput.FormatLinearSupport` for a node number and a typed fixed-but definition. [Wind definitions](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#add-a-wind-definition) · [Support formatting](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Geometry-Incidence.md#open-state-sliding-supports).

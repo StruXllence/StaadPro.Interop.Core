@@ -1,4 +1,4 @@
-# Load-envelope and combination definitions
+# Load definitions
 
 `GetLoadEnvelopeDetail(int envId)` and `GetAllLoadEnvelopeDetails()` return detached editable `LoadEnvelopeDetail` records through `ILoadEnvelopeDetail`. Each record contains `Id`, `EnvelopType`, the separately stored `LoadCasesCount` and a newly owned `HashSet<int>` of `LoadCaseIds`. Classification codes retain `LoadEnvelopType` values None=0, Stress=1, Serviceability=2, Column=3, Connection=4, Strength=5 and Temporary=6.
 
@@ -39,6 +39,15 @@ Managed tests and an installed NuGet consumer verify statuses, buffers, bounds, 
 Use `CreateLoadCombinations(loadCombinations)` with editor records that refer to existing primary cases. For example, `new EditorLoadCombination(201, "Strength", "17 1.5 41 -0.75")` uses signed factors for cases 17 and 41. The wrapper checks that combination numbers are free and that all source case numbers exist before creating any combination. [Bentley combination definition documentation](https://prd-aws-docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/Modeling_Mode/t-stpst_Define_New_Load_Combination_Manual.html).
 
 The method skips null and blank definitions and definitions with zero case numbers or factors. An empty or null sequence makes no writes. OpenSTAAD must acknowledge each new number and each added factor, and the final combination inventory must contain the new numbers. A failing write can leave earlier combinations or a partially populated combination in the model. Inspect the model before retrying and save separately.
+
+## Add a wind definition
+
+Call `AddWindDefinition(windDefinitionId, definitionName)` to register a wind definition and its comment. Supply a positive type number and nonblank text without embedded NUL characters. The wrapper sends the text as supplied and returns the native integer status. Bentley documents `0` for success and `-1` for a general error.
+
+~~~csharp
+int status = wrapper.Load.AddWindDefinition(windDefinitionId: 7, definitionName: "Longitudinal wind");
+System.Console.WriteLine(status);
+~~~
 
 ## Create a load envelope
 

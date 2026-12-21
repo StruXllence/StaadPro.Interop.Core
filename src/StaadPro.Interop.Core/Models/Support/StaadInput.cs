@@ -72,6 +72,23 @@ namespace StaadPro.Interop.Core.Models.Support
             return FormatDisplacement(node, (int)axis, displacement, nameof(displacement));
         }
 
+        /// <summary>Formats a fixed-but definition as a STAAD SUPPORTS declaration for the supplied node.</summary>
+        /// <param name="nodeId">Positive analytical node number for the declaration.</param>
+        /// <param name="definition">Six global release flags and spring stiffnesses in FX, FY, FZ, MX, MY and MZ order.</param>
+        /// <returns>Invariant command text retaining the supplied restraints and stiffness units. All fixed degrees produce FIXED.</returns>
+        /// <remarks>Use this overload when you already have a typed fixed-but definition. The other overload accepts base restraints that include the node number.
+        /// Use <see cref="BuildOpen(SlotBaseRestraints, StaadPro.Interop.Core.Enums.GlobalAxis)"/> to release a translation as part of preparing the open state.</remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="definition"/> is null.</exception>
+        /// <exception cref="ArgumentException">The definition contains incompatible releases or springs.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="nodeId"/> is nonpositive or a spring field exceeds the STAAD command width.</exception>
+        /// <example><code>
+        /// var restraints = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(17, StaadPro.Interop.Core.Enums.GlobalAxis.X);
+        /// var definition = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.ToFixedBut(restraints);
+        /// System.Console.WriteLine(StaadPro.Interop.Core.Models.Support.StaadInput.FormatLinearSupport(nodeId: 19, definition: definition));
+        /// </code></example>
+        public static string FormatLinearSupport(int nodeId, FixedButSupportDefinition definition) =>
+            FormatLinearSupport(SlotBaseRestraints.FromFixedBut(nodeId, definition));
+
         /// <summary>Formats one ordinary global support declaration for use below a STAAD SUPPORTS header.</summary>
         /// <param name="support">Support node and its six global degrees in FX, FY, FZ, MX, MY and MZ order. Supply spring stiffnesses in the model units for each degree.</param>
         /// <returns>Invariant STAAD input text. A fully restrained node emits FIXED. Otherwise FIXED BUT carries releases followed by spring terms. Long declarations use a hyphen and a line feed between continuation lines.</returns>

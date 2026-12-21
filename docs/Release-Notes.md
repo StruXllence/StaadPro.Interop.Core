@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261221.1 - 21 December 2026
+
+Added `AddWindDefinition` to register a named wind definition and return the native status. Added `StaadInput.FormatLinearSupport` for a node number and a typed fixed-but definition. [Wind definitions](Load-Definitions.md#add-a-wind-definition) · [Support formatting](Geometry-Incidence.md#open-state-sliding-supports).
+
 ## 1.0.0-preview.20261221 - 21 December 2026
 
 Added `AddSupportSettlement` for a sequence of `Node` records. The adapter snapshots node IDs before activating the case and submits a single native assignment. Added a typed `SlotBaseRestraints.FromFixedBut` overload that imports a `FixedButSupportDefinition` directly at the supplied node. [Support settlement](Load-Case-Metadata.md#assign-support-settlement-to-a-node-selection) · [Fixed-but restraints](Geometry-Incidence.md#open-state-sliding-supports).

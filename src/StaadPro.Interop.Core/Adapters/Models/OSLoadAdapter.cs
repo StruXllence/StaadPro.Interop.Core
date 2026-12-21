@@ -1,6 +1,7 @@
 using StaadPro.Interop.Core.Base;
 using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Services.Load;
+using StaadPro.Interop.Core.Services.Interop;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -287,6 +288,19 @@ namespace StaadPro.Interop.Core.Adapters.Models
                     throw new ArgumentException("The selection contains a null node.", nameof(nodes)));
                 SupportSettlementAssignment.Add((object)wrapper.RawLoad, lc, nodeIds, direction, mmSettlement, nameof(nodes));
                 return this;
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddWindDefinition']/*" />
+        public int AddWindDefinition(int windDefinitionId, string definitionName) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(windDefinitionId);
+                ArgumentNullException.ThrowIfNull(definitionName);
+                if (string.IsNullOrWhiteSpace(definitionName) || definitionName.Contains('\0'))
+                    throw new ArgumentException("A wind definition requires nonblank text without a NUL character.", nameof(definitionName));
+
+                object status = wrapper.RawLoad.AddWindDefinition(windDefinitionId, definitionName);
+                return NativeValues.ReadInt32(status, "AddWindDefinition status");
             });
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />

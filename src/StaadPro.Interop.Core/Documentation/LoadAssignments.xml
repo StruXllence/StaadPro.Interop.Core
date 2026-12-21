@@ -1260,5 +1260,26 @@ var nodes = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 }, new Sta
 wrapper.Load.AddSupportSettlement(settlementCase, nodes: nodes, direction: StaadPro.Interop.Core.Enums.SettlementDirection.Fy, mmSettlement: -2.5);
       </code></example>
     </member>
+    <member name="AddWindDefinition">
+      <summary>Adds a named wind definition to the acquired STAAD.Pro model.</summary>
+      <param name="windDefinitionId">Positive wind definition type number to submit.</param>
+      <param name="definitionName">Nonblank text for the definition comment. The supplied text is sent unchanged and cannot contain a NUL character.</param>
+      <returns>The native integer status. Bentley documents zero for success and minus one for a general error.</returns>
+      <remarks>
+        <para>Use this operation to register the definition before adding its intensity or exposure data. The adapter submits one native call on the owning COM thread. STAAD decides whether the number and definition can be accepted.</para>
+        <para>The wrapper leaves case selection and model saving to the caller. Inspect the definition inventory before retrying after a native or interoperation error. Reacquire the Load adapter after a wrapper refresh.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="windDefinitionId"/> is nonpositive.</exception>
+      <exception cref="System.ArgumentNullException"><paramref name="definitionName"/> is null.</exception>
+      <exception cref="System.ArgumentException">The definition name is blank or contains a NUL character.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is unusable or OpenSTAAD returned an invalid integer status.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native call failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks AddWindDefinition.</exception>
+      <example><code>
+int status = wrapper.Load.AddWindDefinition(windDefinitionId: 7, definitionName: "Longitudinal wind");
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
   </members>
 </doc>

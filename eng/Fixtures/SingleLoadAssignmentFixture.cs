@@ -60,6 +60,14 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
     public object AddSupportDisplacement(int[] ids, int direction, double displacement) =>
         Record(nameof(AddSupportDisplacement), ids, direction, [displacement]);
 
+    public string? WindDefinitionName { get; private set; }
+
+    public object AddWindDefinition(int id, string name)
+    {
+        WindDefinitionName = name;
+        return Record(nameof(AddWindDefinition), [id], null, []);
+    }
+
     public int[]? PrimaryCaseIds { get; set; }
     public new int GetPrimaryLoadCaseCount() =>
         PrimaryCaseIds?.Length ?? base.GetPrimaryLoadCaseCount();
@@ -112,6 +120,22 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
 
 internal static class SingleLoadAssignmentFixture
 {
+    internal static void VerifyWindDefinition()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)0 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        const string name = "  Roof wind  ";
+        if (wrapper.Load.AddWindDefinition(windDefinitionId: 7, definitionName: name) != 0 ||
+            native.Ids.Single() != 7 || native.WindDefinitionName != name ||
+            !native.Calls.SequenceEqual(new[] { "AddWindDefinition" }) ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("Wind definition changed its input or dispatched unexpected native work.");
+
+        native.Reply = -1;
+        if (wrapper.Load.AddWindDefinition(7, "Existing wind") != -1 || native.Writes != 2)
+            throw new InvalidOperationException("Wind definition did not preserve the failure status.");
+    }
+
     internal static void VerifySupportSettlementSelections()
     {
         var native = new SingleLoadAssignmentNative { Reply = (short)0 };

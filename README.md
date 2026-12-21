@@ -61,6 +61,10 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
+## Version 1.0.0-preview.20261221.1
+
+Added `AddWindDefinition` to register a named wind definition and return the native status. Added `StaadInput.FormatLinearSupport` for a node number and a typed fixed-but definition. [Wind definitions](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#add-a-wind-definition) · [Support formatting](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Geometry-Incidence.md#open-state-sliding-supports).
+
 ## Version 1.0.0-preview.20261221
 
 Added `AddSupportSettlement` for a sequence of `Node` records. The adapter snapshots node IDs before activating the case and submits a single native assignment. Added a typed `SlotBaseRestraints.FromFixedBut` overload that imports a `FixedButSupportDefinition` directly at the supplied node. [Support settlement](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Case-Metadata.md#assign-support-settlement-to-a-node-selection) · [Fixed-but restraints](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Geometry-Incidence.md#open-state-sliding-supports).

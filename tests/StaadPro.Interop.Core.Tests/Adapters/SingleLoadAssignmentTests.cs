@@ -13,6 +13,31 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     public sealed class SingleLoadAssignmentTests
     {
         [Test]
+        public void CreatesWindDefinitionsWithExactInputsAndNativeStatus() =>
+            SingleLoadAssignmentFixture.VerifyWindDefinition();
+
+        [Test]
+        public void ValidatesWindDefinitionsBeforeNativeAccess()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var load = wrapper.Load;
+
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => load.AddWindDefinition(0, "Wind")).ParamName,
+                Is.EqualTo("windDefinitionId"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() => load.AddWindDefinition(7, null)).ParamName,
+                Is.EqualTo("definitionName"));
+            foreach (string name in new[] { "", " \t ", "Wind\0 suffix" })
+                Assert.That(Assert.Throws<ArgumentException>(() => load.AddWindDefinition(7, name)).ParamName,
+                    Is.EqualTo("definitionName"));
+            Assert.That(native.Calls, Is.Empty);
+
+            native.Reply = true;
+            Assert.Throws<InvalidOperationException>(() => load.AddWindDefinition(7, "Wind"));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "AddWindDefinition" }));
+        }
+
+        [Test]
         public void UsesOneExactNativeWritePerAssignmentInBothCaseFamilies() =>
             SingleLoadAssignmentFixture.Verify();
 

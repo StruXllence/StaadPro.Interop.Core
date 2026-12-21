@@ -162,6 +162,8 @@ Use `GetEntitiesInGroupAsync<T>` for one group, with an optional supplied set to
 
 ## Open-state sliding supports
 
+Use `StaadInput.FormatLinearSupport(nodeId, definition)` when you have a fixed-but definition and want its `SUPPORTS` declaration at a given node. It preserves the supplied releases and spring stiffnesses. Use `BuildOpen` when the selected sliding translation still needs to be released.
+
 Use `SlotBaseRestraints.FromVerifiedPlainGlobalObservation(support)` to convert the six degrees in a supplied `SupportInformation` snapshot. Supply an ordinary fixed, pinned or fixed-but support whose axes are global and whose units and absence of directional spring overlays you have verified. A fixed or released state requires zero stiffness. A spring state requires positive finite stiffness. Use `WithReleasedAxis` to free the desired translation for a new sliding-support configuration.
 
 Use `SlotBaseRestraints.ToFixedBut(restraints)` to export read-only `ReleaseFlags` and `SpringStiffnesses` in FX, FY, FZ, MX, MY and MZ order. Pass the exported definition and a target node number directly to `SlotBaseRestraints.FromFixedBut(nodeId, definition)` to restore the six degrees. Use the list overload when the release flags and stiffnesses are already separate.

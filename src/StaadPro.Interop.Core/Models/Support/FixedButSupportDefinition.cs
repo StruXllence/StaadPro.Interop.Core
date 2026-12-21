@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace StaadPro.Interop.Core.Models.Support
 {
     /// <summary>Stores an immutable snapshot of six global release flags and spring stiffnesses.</summary>
-    /// <remarks>The order is FX, FY, FZ, MX, MY and MZ. The definition can be used with <see cref="SlotBaseRestraints.FromFixedBut"/> and retains the original model units.</remarks>
+    /// <remarks>The order is FX, FY, FZ, MX, MY and MZ. The definition can be used with <see cref="SlotBaseRestraints.FromFixedBut(int, FixedButSupportDefinition)"/> and retains the original model units.</remarks>
     public sealed class FixedButSupportDefinition
     {
         internal FixedButSupportDefinition(bool[] releaseFlags, double[] springStiffnesses)

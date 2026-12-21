@@ -17,18 +17,19 @@ namespace StaadPro.Interop.Core.Services.Load
             Write(binding, caseId, family, [nodeId], direction, mmSettlement);
         }
 
-        internal static void Add(object binding, ILoadCase lc, IEnumerable<int> nodeIds, SettlementDirection direction, double mmSettlement)
+        internal static void Add(object binding, ILoadCase lc, IEnumerable<int> nodeIds,
+            SettlementDirection direction, double mmSettlement, string nodeParameter)
         {
             var (caseId, family) = LoadCaseActivation.Capture(lc);
-            ArgumentNullException.ThrowIfNull(nodeIds);
+            ArgumentNullException.ThrowIfNull(nodeIds, nodeParameter);
             ValidateSettlement(direction, mmSettlement);
 
             var selection = new List<int>();
             foreach (int nodeId in nodeIds)
             {
-                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nodeId, nameof(nodeIds));
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nodeId, nodeParameter);
                 if (selection.Count == LoadAssignmentBuffers.MaximumCount)
-                    throw new ArgumentException("Supply at most 100,000 node numbers per settlement assignment.", nameof(nodeIds));
+                    throw new ArgumentException("Supply at most 100,000 nodes per settlement assignment.", nodeParameter);
                 selection.Add(nodeId);
             }
 

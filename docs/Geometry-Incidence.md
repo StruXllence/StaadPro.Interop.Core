@@ -164,7 +164,7 @@ Use `GetEntitiesInGroupAsync<T>` for one group, with an optional supplied set to
 
 Use `SlotBaseRestraints.FromVerifiedPlainGlobalObservation(support)` to convert the six degrees in a supplied `SupportInformation` snapshot. Supply an ordinary fixed, pinned or fixed-but support whose axes are global and whose units and absence of directional spring overlays you have verified. A fixed or released state requires zero stiffness. A spring state requires positive finite stiffness. Use `WithReleasedAxis` to free the desired translation for a new sliding-support configuration.
 
-Use `SlotBaseRestraints.ToFixedBut(restraints)` to export read-only `ReleaseFlags` and `SpringStiffnesses` in FX, FY, FZ, MX, MY and MZ order. To restore the six degrees, pass both lists and a node number to `SlotBaseRestraints.FromFixedBut`.
+Use `SlotBaseRestraints.ToFixedBut(restraints)` to export read-only `ReleaseFlags` and `SpringStiffnesses` in FX, FY, FZ, MX, MY and MZ order. Pass the exported definition and a target node number directly to `SlotBaseRestraints.FromFixedBut(nodeId, definition)` to restore the six degrees. Use the list overload when the release flags and stiffnesses are already separate.
 
 Use `SlotBaseRestraints.FromFixedBut(nodeId, releaseFlags, springStiffnesses)` to convert six global degrees from an existing fixed-but definition. Pass both lists in FX, FY, FZ, MX, MY and MZ order. Zero stiffness leaves a degree fixed or released according to its flag. A positive stiffness is recorded as a spring. The method rejects conflicting releases and springs and preserves the supplied units. Use `WithReleasedAxis` to free the intended translation when preparing the open state.
 

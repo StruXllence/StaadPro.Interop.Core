@@ -32,6 +32,14 @@ namespace StaadPro.Interop.Core.Tests.Adapters
                 load.AddSupportSettlement(primary, nodeIds: null, SettlementDirection.Fx, 0)).ParamName, Is.EqualTo("nodeIds"));
             Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
                 load.AddSupportSettlement(primary, [11, -1], SettlementDirection.Fx, 0)).ParamName, Is.EqualTo("nodeIds"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                load.AddSupportSettlement(primary, nodes: null, direction: SettlementDirection.Fx, mmSettlement: 0)).ParamName, Is.EqualTo("nodes"));
+            Assert.That(Assert.Throws<ArgumentException>(() =>
+                load.AddSupportSettlement(primary, nodes: [new Node { Id = 11 }, null], direction: SettlementDirection.Fx, mmSettlement: 0)).ParamName,
+                Is.EqualTo("nodes"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddSupportSettlement(primary, nodes: [new Node { Id = 11 }, new Node { Id = 0 }], direction: SettlementDirection.Fx, mmSettlement: 0)).ParamName,
+                Is.EqualTo("nodes"));
             Assert.That(native.Calls, Is.Empty);
         }
 
@@ -43,6 +51,8 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             var primary = new LoadCase(7, "Primary", LoadCaseType.PrimaryLoad);
 
             Assert.That(wrapper.Load.AddSupportSettlement(primary, Array.Empty<int>(), SettlementDirection.Fx, 0),
+                Is.SameAs(wrapper.Load));
+            Assert.That(wrapper.Load.AddSupportSettlement(primary, Array.Empty<Node>(), SettlementDirection.Fx, 0),
                 Is.SameAs(wrapper.Load));
             Assert.That(native.Calls, Is.Empty);
         }

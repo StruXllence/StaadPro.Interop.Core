@@ -1235,5 +1235,30 @@ var settlementCase = new StaadPro.Interop.Core.Entities.LoadCase(17, "Settlement
 wrapper.Load.AddSupportSettlement(settlementCase, nodeIds: new[] { 11, 19 }, direction: StaadPro.Interop.Core.Enums.SettlementDirection.Fy, mmSettlement: -2.5);
       </code></example>
     </member>
+    <member name="AddSupportSettlementByNodes">
+      <summary>Applies one support displacement to a sequence of analytical nodes.</summary>
+      <param name="lc">Existing primary or reference case with a positive number. Its matching inventory is checked for a nonempty selection.</param>
+      <param name="nodes">A non-null sequence of up to 100,000 non-null nodes with positive IDs. Only the IDs are captured. Order and repeated IDs are preserved.</param>
+      <param name="direction">A defined <see cref="StaadPro.Interop.Core.Enums.SettlementDirection"/> accepted by OpenSTAAD for the selected supports.</param>
+      <param name="mmSettlement">Finite signed settlement. Supply millimetres for translations in native metre units, or 1,000 times the native angular input for a supported rotation code. The adapter divides the supplied value by 1,000.</param>
+      <returns>The receiving <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad"/> after native confirmation or an empty selection.</returns>
+      <remarks>
+        <para>Use this overload when the selection is already represented by node records. Use the <c>nodeIds</c> overload when you have the numbers. The adapter reads each node ID once and validates the full selection before activation. An empty selection leaves the active case alone.</para>
+        <para>Submits one <c>AddSupportDisplacement</c> call on the owning COM thread and verifies its zero status and the final active case. OpenSTAAD determines support eligibility. Save explicitly. Inspect the model before retrying a dispatched failure because the assignment may already have taken effect.</para>
+      </remarks>
+      <exception cref="ArgumentNullException"><paramref name="lc"/> or <paramref name="nodes"/> is null.</exception>
+      <exception cref="ArgumentException">A node is null or the selection exceeds 100,000 entries.</exception>
+      <exception cref="ArgumentOutOfRangeException">A node or case number is nonpositive, the direction is undefined, or the settlement is nonfinite.</exception>
+      <exception cref="NotSupportedException">The case family is neither primary nor reference.</exception>
+      <exception cref="InvalidOperationException">The binding is unusable, or OpenSTAAD cannot qualify the case or confirm activation, assignment or the final active case.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">A native operation fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load interface lacks a required operation.</exception>
+      <example><code>
+var settlementCase = new StaadPro.Interop.Core.Entities.LoadCase(17, "Settlement reference", StaadPro.Interop.Core.Enums.LoadCaseType.ReferenceLoad);
+var nodes = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 11 }, new StaadPro.Interop.Core.Entities.Node { Id = 19 } };
+wrapper.Load.AddSupportSettlement(settlementCase, nodes: nodes, direction: StaadPro.Interop.Core.Enums.SettlementDirection.Fy, mmSettlement: -2.5);
+      </code></example>
+    </member>
   </members>
 </doc>

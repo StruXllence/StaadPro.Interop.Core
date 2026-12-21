@@ -3,6 +3,7 @@ using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Services.Load;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models.Root;
 using StaadPro.Interop.Core.Services.Output;
@@ -273,7 +274,18 @@ namespace StaadPro.Interop.Core.Adapters.Models
         public IOSLoad AddSupportSettlement(ILoadCase lc, IEnumerable<int> nodeIds, SettlementDirection direction, double mmSettlement) =>
             Wrapper.UseLoadBinding(this, wrapper =>
             {
-                SupportSettlementAssignment.Add((object)wrapper.RawLoad, lc, nodeIds, direction, mmSettlement);
+                SupportSettlementAssignment.Add((object)wrapper.RawLoad, lc, nodeIds, direction, mmSettlement, nameof(nodeIds));
+                return this;
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSupportSettlementByNodes']/*" />
+        public IOSLoad AddSupportSettlement(ILoadCase lc, IEnumerable<Node> nodes, SettlementDirection direction, double mmSettlement) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentNullException.ThrowIfNull(nodes);
+                var nodeIds = nodes.Select(node => node?.Id ??
+                    throw new ArgumentException("The selection contains a null node.", nameof(nodes)));
+                SupportSettlementAssignment.Add((object)wrapper.RawLoad, lc, nodeIds, direction, mmSettlement, nameof(nodes));
                 return this;
             });
 

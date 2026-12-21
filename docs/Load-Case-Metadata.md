@@ -307,6 +307,8 @@ The adapter qualifies and activates the requested case, verifies one native writ
 
 ## Assign support settlement to a node selection
 
+Use the node-record overload when you already have an `IEnumerable<Node>`. It reads each ID once and validates the full selection before activating the case. Pass the IDs directly when node records are unavailable.
+
 Pass a `Node` to apply the displacement at the record's ID. Pass `IEnumerable<int>` to apply the same displacement at each selected node in one native call. Both overloads use the load case's primary or reference family and the same settlement scale as the single-number overload.
 
 ~~~csharp
@@ -314,6 +316,7 @@ var settlementCase = new StaadPro.Interop.Core.Entities.LoadCase(17, "Settlement
 var supportedNode = new StaadPro.Interop.Core.Entities.Node { Id = 11 };
 wrapper.Load.AddSupportSettlement(settlementCase, node: supportedNode, direction: SettlementDirection.Fy, mmSettlement: -2.5);
 wrapper.Load.AddSupportSettlement(settlementCase, nodeIds: new[] { 19, 23 }, direction: SettlementDirection.Fy, mmSettlement: -2.5);
+wrapper.Load.AddSupportSettlement(settlementCase, nodes: new[] { supportedNode, new Node { Id = 23 } }, direction: SettlementDirection.Fy, mmSettlement: -2.5);
 ~~~
 
 The adapter snapshots the ID sequence once and preserves its order and repetitions. Supply positive analytical node numbers with supports eligible for the selected direction. An empty sequence leaves the active case alone. For native metre units, −2.5 mm again sends −0.0025. [Single-node scale and native direction details](#assign-support-settlement-to-one-node).

@@ -137,6 +137,26 @@ internal static class SingleLoadAssignmentFixture
             native.WriteThreadId != Environment.CurrentManagedThreadId)
             throw new InvalidOperationException("The batch settlement changed its case, enumeration, selection, scale or thread.");
 
+        int nodeEnumerations = 0;
+        if (!ReferenceEquals(load.AddSupportSettlement(lc: primary, nodes: NodeSelection(),
+                direction: SettlementDirection.Fx, mmSettlement: -1.5), load) ||
+            native.ActiveCase != 7 || native.ReferenceActive || native.Writes != 3 ||
+            native.Direction != 1 || native.Values.Single() != -0.0015 ||
+            !native.Ids.SequenceEqual(ids) || nodeEnumerations != 1 ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("The node-record settlement did not snapshot the ordered selection and dispatch it once.");
+
+        IEnumerable<Node> NodeSelection()
+        {
+            nodeEnumerations++;
+            var item = new Node();
+            foreach (int id in ids)
+            {
+                item.Id = id;
+                yield return item;
+            }
+        }
+
         IEnumerable<int> Selection()
         {
             enumerations++;

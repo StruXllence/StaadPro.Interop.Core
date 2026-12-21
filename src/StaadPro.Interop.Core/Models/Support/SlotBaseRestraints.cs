@@ -84,10 +84,31 @@ namespace StaadPro.Interop.Core.Models.Support
             return new SlotBaseRestraints(nodeId, degrees);
         }
 
+        /// <summary>Imports a fixed-but definition as detached global restraints for a node.</summary>
+        /// <param name="nodeId">Positive analytical node number for the imported restraints.</param>
+        /// <param name="definition">The six release flags and spring stiffnesses in FX, FY, FZ, MX, MY and MZ order.</param>
+        /// <returns>The node number and converted restraints with the original stiffness values and units.</returns>
+        /// <remarks>Use this overload when a typed definition is available, for example after calling <see cref="ToFixedBut"/>.
+        /// The three-parameter overload accepts the two lists directly. The import makes no STAAD calls and preserves all six
+        /// degrees. Use <see cref="WithReleasedAxis"/> to free a sliding translation when preparing the open state.</remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="definition"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="nodeId"/> is nonpositive.</exception>
+        /// <example><code>
+        /// var original = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(17, StaadPro.Interop.Core.Enums.GlobalAxis.X);
+        /// var definition = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.ToFixedBut(original);
+        /// var restored = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.FromFixedBut(nodeId: 19, definition: definition);
+        /// Console.WriteLine(restored.Degrees[0].Kind);
+        /// </code></example>
+        public static SlotBaseRestraints FromFixedBut(int nodeId, FixedButSupportDefinition definition)
+        {
+            ArgumentNullException.ThrowIfNull(definition);
+            return FromFixedBut(nodeId, definition.ReleaseFlags, definition.SpringStiffnesses);
+        }
+
         /// <summary>Exports a global restraint value as a fixed-but definition.</summary>
         /// <param name="restraints">The six ordinary global restraints to export.</param>
         /// <returns>A detached definition with release flags and stiffnesses in FX, FY, FZ, MX, MY and MZ order.</returns>
-        /// <remarks>Released degrees become true flags with zero stiffness. Fixed degrees have false flags and zero stiffness. Springs retain their supplied stiffnesses and use false release flags. This conversion performs no native access or unit conversion. Supply the node number separately when importing the definition with <see cref="FromFixedBut"/>.</remarks>
+        /// <remarks>Released degrees become true flags with zero stiffness. Fixed degrees have false flags and zero stiffness. Springs retain their supplied stiffnesses and use false release flags. This conversion performs no native access or unit conversion. Supply the node number separately when importing the definition with <see cref="FromFixedBut(int, FixedButSupportDefinition)"/>.</remarks>
         /// <exception cref="ArgumentNullException"><paramref name="restraints"/> is null.</exception>
         /// <example><code>
         /// var restraints = StaadPro.Interop.Core.Models.Support.SlotBaseRestraints.GuidedPin(17, StaadPro.Interop.Core.Enums.GlobalAxis.X);

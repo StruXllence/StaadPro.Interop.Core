@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261221 - 21 December 2026
+
+Added `AddSupportSettlement` for a sequence of `Node` records. The adapter snapshots node IDs before activating the case and submits a single native assignment. Added a typed `SlotBaseRestraints.FromFixedBut` overload that imports a `FixedButSupportDefinition` directly at the supplied node. [Support settlement](Load-Case-Metadata.md#assign-support-settlement-to-a-node-selection) · [Fixed-but restraints](Geometry-Incidence.md#open-state-sliding-supports).
+
 ## 1.0.0-preview.20261218.3 - 18 December 2026
 
 Added `AddSupportSettlement` overloads for a `Node` and a sequence of node numbers. The sequence overload validates and captures the selection before activating the case and applies it in one native call. An empty selection leaves the active case alone. [Support settlement](Load-Case-Metadata.md#assign-support-settlement-to-a-node-selection).

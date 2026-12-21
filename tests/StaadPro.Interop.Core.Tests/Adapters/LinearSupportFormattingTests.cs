@@ -113,6 +113,20 @@ namespace StaadPro.Interop.Core.Tests.Adapters
         }
 
         [Test]
+        public void ImportsATypedDefinitionAtTheRequestedNode()
+        {
+            var original = new SlotBaseRestraints(17, SlotDofRestraint.Released, SlotDofRestraint.Spring(35),
+                SlotDofRestraint.Fixed, SlotDofRestraint.Spring(8), SlotDofRestraint.Released, SlotDofRestraint.Fixed);
+            var definition = SlotBaseRestraints.ToFixedBut(original);
+            var imported = SlotBaseRestraints.FromFixedBut(nodeId: 29, definition: definition);
+
+            Assert.That(imported.Node, Is.EqualTo(29));
+            Assert.That(imported.Degrees, Is.EqualTo(original.Degrees));
+            Assert.That(Assert.Throws<ArgumentNullException>(() => SlotBaseRestraints.FromFixedBut(29, null)).ParamName, Is.EqualTo("definition"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => SlotBaseRestraints.FromFixedBut(0, definition)).ParamName, Is.EqualTo("nodeId"));
+        }
+
+        [Test]
         public void ImportsFixedButWithTheOriginalDegreeOrderAndIndependentStorage()
         {
             bool[] releases = [false, true, false, true, false, false];

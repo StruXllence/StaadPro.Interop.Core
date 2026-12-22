@@ -337,6 +337,11 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return NativeValues.ReadInt32(status, "AddWindIntensity status");
             });
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddWindIntensityAtHeights']/*" />
+        public int AddWindIntensity(int typeNo, IEnumerable<double> intensities, IEnumerable<double> heights) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+                WindIntensityAssignment.Add((object)wrapper.RawLoad, typeNo, intensities, heights));
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         public IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList) =>
             Wrapper.UseLoadBinding(this, wrapper =>

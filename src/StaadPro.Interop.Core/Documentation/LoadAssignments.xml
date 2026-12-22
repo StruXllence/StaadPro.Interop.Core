@@ -1366,5 +1366,27 @@ int windIntensityStatus = wrapper.Load.AddWindIntensity(typeNo: 7, intensity: 1.
 System.Console.WriteLine(windIntensityStatus);
       </code></example>
     </member>
+    <member name="AddWindIntensityAtHeights">
+      <summary>Adds paired wind pressures and heights to an existing wind definition.</summary>
+      <param name="typeNo">Positive wind definition type number.</param>
+      <param name="intensities">Non-null sequence of finite signed pressures in the model's force per length squared units.</param>
+      <param name="heights">Non-null sequence of finite, nonnegative heights in model length units. Supply one height per pressure in the same order.</param>
+      <returns>The native integer status. Bentley documents zero for success and minus one for a general error.</returns>
+      <remarks>
+        <para>Use this overload when you have parallel sequences. Use the scalar overload for one pressure at one height. Both sequences must have the same nonzero count, up to 100,000 pairs. Reads each sequence once and keeps the supplied order and repetitions.</para>
+        <para>Submits the pressure and height arrays in one native call on the owning COM thread after validation. Use <c>AddWindDefinition</c> first to register the type. STAAD determines which elevations it accepts. The wrapper leaves case selection and saving to the caller.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="intensities"/> or <paramref name="heights"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">The type number is nonpositive, a pressure is nonfinite, or a height is negative or nonfinite.</exception>
+      <exception cref="System.ArgumentException">The sequence lengths differ, no pairs were supplied, or the maximum count was exceeded.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is unusable or OpenSTAAD returned an invalid integer status.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native call failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load binding lacks AddWindIntensity.</exception>
+      <example><code>
+int profileStatus = wrapper.Load.AddWindIntensity(typeNo: 7, intensities: new[] { 0.8, 1.24 }, heights: new[] { 0.0, 10.0 });
+System.Console.WriteLine(profileStatus);
+      </code></example>
+    </member>
   </members>
 </doc>

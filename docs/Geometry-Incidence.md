@@ -162,6 +162,8 @@ Use `GetEntitiesInGroupAsync<T>` for one group, with an optional supplied set to
 
 ## Open-state sliding supports
 
+Use `StaadInput.FormatSupportDisplacement(slot, state)` to prepare only the displacement load item for a rigid engaged stop. It takes the node and axis from the slot and signs the clearance using the selected contact direction. Use `BuildContact` when you need the enforced restraint with the load item or when the stop is elastic.
+
 Use `StaadInput.FormatLinearSupport(nodeId, definition)` when you have a fixed-but definition and want its `SUPPORTS` declaration at a given node. It preserves the supplied releases and spring stiffnesses. Use `BuildOpen` when the selected sliding translation still needs to be released.
 
 Use `SlotBaseRestraints.FromVerifiedPlainGlobalObservation(support)` to convert the six degrees in a supplied `SupportInformation` snapshot. Supply an ordinary fixed, pinned or fixed-but support whose axes are global and whose units and absence of directional spring overlays you have verified. A fixed or released state requires zero stiffness. A spring state requires positive finite stiffness. Use `WithReleasedAxis` to free the desired translation for a new sliding-support configuration.

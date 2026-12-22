@@ -69,6 +69,15 @@ int nodeExposureStatus = wrapper.Load.AddWindExposure(typeNo: 7, exposureFactor:
 System.Console.WriteLine(nodeExposureStatus);
 ~~~
 
+## Add wind pressures at multiple heights
+
+Pass matching sequences to `AddWindIntensity(typeNo, intensities, heights)` when you have a pressure profile. All pressures must be finite and all heights finite and nonnegative. The adapter preserves the supplied pressure-height pairs, order and repeated elevations and sends the two arrays in one call. Both arrays use the model's input units. STAAD determines which elevations it accepts.
+
+~~~csharp
+int profileStatus = wrapper.Load.AddWindIntensity(typeNo: 7, intensities: new[] { 0.8, 1.24 }, heights: new[] { 0.0, 10.0 });
+System.Console.WriteLine(profileStatus);
+~~~
+
 ## Create a load envelope
 
 Use `CreateLoadEnvelopExt` with a positive envelope number, a `LoadEnvelopType` classification and either case numbers or editor records for combinations that already exist in the model. The record overload uses `EditorLoadCombination.Id` for membership. It parses the case/factor text with invariant culture, skipping null records, blank definitions and definitions with a zero case number or factor. Malformed text and nonpositive member IDs fail before dispatch. OpenSTAAD decides which cases are eligible for the requested envelope. [Bentley load-envelope documentation](https://prd-aws-docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.0/Help/en/topics/Commands_TechRef/r-stpst_Load_Envelope.html).

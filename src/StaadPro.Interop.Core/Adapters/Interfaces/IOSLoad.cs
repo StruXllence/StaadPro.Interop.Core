@@ -164,6 +164,9 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddWindIntensityAtHeight']/*" />
         int AddWindIntensity(int typeNo, double intensity, double height);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddWindIntensityAtHeights']/*" />
+        int AddWindIntensity(int typeNo, IEnumerable<double> intensities, IEnumerable<double> heights);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList);
 

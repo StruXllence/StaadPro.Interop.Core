@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261222.1 - 22 December 2026
+
+Added `AddWindIntensity` for matching sequences of wind pressures and heights. Added `StaadInput.FormatSupportDisplacement` for the signed clearance of a rigid sliding stop. [Wind intensity profiles](Load-Definitions.md#add-wind-pressures-at-multiple-heights) · [Sliding support input](Geometry-Incidence.md#open-state-sliding-supports).
+
 ## 1.0.0-preview.20261222 - 22 December 2026
 
 Added the single-node `AddWindExposure` overload and scalar `AddWindIntensity`. Both validate inputs before one OpenSTAAD call and return the native integer status. Intensity and height use the current model units. [Wind definition examples](Load-Definitions.md#add-wind-intensity-at-a-height).

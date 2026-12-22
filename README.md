@@ -61,6 +61,10 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
+## Version 1.0.0-preview.20261222.1
+
+Added `AddWindIntensity` for matching sequences of wind pressures and heights. Added `StaadInput.FormatSupportDisplacement` for the signed clearance of a rigid sliding stop. [Wind intensity profiles](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#add-wind-pressures-at-multiple-heights) · [Sliding support input](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Geometry-Incidence.md#open-state-sliding-supports).
+
 ## Version 1.0.0-preview.20261222
 
 Use `AddWindExposure` with a single analytical node number and `AddWindIntensity` with one pressure and height pair in an existing wind definition. Both calls return the OpenSTAAD status. [Wind definition examples](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#add-wind-intensity-at-a-height).

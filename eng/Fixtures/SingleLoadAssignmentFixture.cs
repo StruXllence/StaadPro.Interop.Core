@@ -84,6 +84,15 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
         return Record(nameof(AddWindIntensity), [], null, [intensity, height]);
     }
 
+    public double[] WindIntensityHeights { get; private set; } = [];
+
+    public object AddWindIntensity(int typeNo, double[] intensities, double[] heights)
+    {
+        WindIntensityTypeNumber = typeNo;
+        WindIntensityHeights = heights;
+        return Record(nameof(AddWindIntensity), [], null, intensities);
+    }
+
     public int[]? PrimaryCaseIds { get; set; }
     public new int GetPrimaryLoadCaseCount() =>
         PrimaryCaseIds?.Length ?? base.GetPrimaryLoadCaseCount();
@@ -136,6 +145,29 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
 
 internal static class SingleLoadAssignmentFixture
 {
+    internal static void VerifyWindIntensityProfile()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)-1 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        double[] pressure = [-1.25, 0, 4.5];
+        double[] height = [10.5, 0, 10.5];
+        int enumerations = 0;
+
+        if (wrapper.Load.AddWindIntensity(typeNo: 7, intensities: Enumerate(pressure), heights: Enumerate(height)) != -1 ||
+            native.WindIntensityTypeNumber != 7 || !native.Values.SequenceEqual(pressure) ||
+            !native.WindIntensityHeights.SequenceEqual(height) || enumerations != 2 ||
+            !native.Calls.SequenceEqual(new[] { "AddWindIntensity" }) ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("The wind profile did not preserve pressure-height pairing, status or dispatch.");
+
+        IEnumerable<double> Enumerate(IEnumerable<double> values)
+        {
+            enumerations++;
+            foreach (double value in values)
+                yield return value;
+        }
+    }
+
     internal static void VerifySingleWindInputs()
     {
         var native = new SingleLoadAssignmentNative { Reply = (short)0 };

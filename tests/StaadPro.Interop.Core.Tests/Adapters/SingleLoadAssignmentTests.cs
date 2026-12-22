@@ -14,6 +14,35 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     public sealed class SingleLoadAssignmentTests
     {
         [Test]
+        public void SendsOneWindIntensityArrayPairAndPreservesItsStatus() =>
+            SingleLoadAssignmentFixture.VerifyWindIntensityProfile();
+
+        [Test]
+        public void ValidatesTheCompleteWindIntensityProfileBeforeDispatch()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var load = wrapper.Load;
+
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => load.AddWindIntensity(0, new[] { 1d }, new[] { 0d })).ParamName, Is.EqualTo("typeNo"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() => load.AddWindIntensity(7, null, new[] { 0d })).ParamName, Is.EqualTo("intensities"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() => load.AddWindIntensity(7, new[] { 1d }, null)).ParamName, Is.EqualTo("heights"));
+            Assert.That(Assert.Throws<ArgumentException>(() => load.AddWindIntensity(7, Array.Empty<double>(), Array.Empty<double>())).ParamName, Is.EqualTo("intensities"));
+            Assert.That(Assert.Throws<ArgumentException>(() => load.AddWindIntensity(7, new[] { 1d, 2d }, new[] { 0d })).ParamName, Is.EqualTo("heights"));
+            Assert.That(Assert.Throws<ArgumentException>(() => load.AddWindIntensity(7, new[] { 1d }, new[] { 0d, 1d })).ParamName, Is.EqualTo("heights"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddWindIntensity(7, new[] { 1d, double.NaN }, new[] { 0d, 5d })).ParamName, Is.EqualTo("intensities"));
+            foreach (double invalid in new[] { -1d, double.NaN, double.PositiveInfinity })
+                Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                    load.AddWindIntensity(7, new[] { 1d, 2d }, new[] { 0d, invalid })).ParamName, Is.EqualTo("heights"));
+            Assert.That(native.Calls, Is.Empty);
+
+            native.Reply = true;
+            Assert.Throws<InvalidOperationException>(() => load.AddWindIntensity(7, new[] { 1d }, new[] { 0d }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "AddWindIntensity" }));
+        }
+
+        [Test]
         public void SendsOneNodeAndOneScalarPressureHeightPair() =>
             SingleLoadAssignmentFixture.VerifySingleWindInputs();
 

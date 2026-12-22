@@ -94,6 +94,16 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
         return Record(nameof(AddWindIntensity), [], null, intensities);
     }
 
+    public List<int> DeletedWindTypes { get; } = [];
+
+    public object DeleteWindDefinition(object typeNo)
+    {
+        if (typeNo is not int number)
+            throw new ArgumentException("Wind definition deletion requires a boxed Int32 type number.", nameof(typeNo));
+        DeletedWindTypes.Add(number);
+        return Record(nameof(DeleteWindDefinition), [number], null, []);
+    }
+
     public int[]? PrimaryCaseIds { get; set; }
     public new int GetPrimaryLoadCaseCount() =>
         PrimaryCaseIds?.Length ?? base.GetPrimaryLoadCaseCount();
@@ -146,6 +156,34 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
 
 internal static class SingleLoadAssignmentFixture
 {
+    internal static void VerifyWindDeletion()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)-8039 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        if (load.DeleteWindDefinition(typeNo: 7) != -8039)
+            throw new InvalidOperationException("Wind deletion failed to preserve the native error code.");
+
+        native.Reply = 0;
+        var adapter = (OSLoadAdapter)load;
+        if (adapter.DeleteWindDefinition() != 0)
+            throw new InvalidOperationException("The optional type number did not preserve the native success status.");
+
+        native.Reply = true;
+        if (load.DeleteAllWindDefinitions() != 0 || !native.DeletedWindTypes.SequenceEqual(new[] { 7, 0, 0 }) ||
+            !native.Calls.SequenceEqual(Enumerable.Repeat("DeleteWindDefinition", 3)) ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("Wind deletion dispatched an unexpected scope, operation or caller thread.");
+
+        foreach (var owner in new[] { typeof(IOSLoad), typeof(OSLoadAdapter) })
+        {
+            var parameter = owner.GetMethod("DeleteWindDefinition")!.GetParameters().Single();
+            if (parameter.Name != "typeNo" || parameter.ParameterType != typeof(int) ||
+                !parameter.IsOptional || !Equals(parameter.DefaultValue, 0))
+                throw new InvalidOperationException("Wind deletion must retain an optional Int32 type number defaulted to zero.");
+        }
+    }
+
     internal static void VerifyWindIntensityPairs()
     {
         var native = new SingleLoadAssignmentNative { Reply = (short)0 };

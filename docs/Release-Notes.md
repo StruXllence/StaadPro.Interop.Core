@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261222.3 - 22 December 2026
+
+Added `DeleteWindDefinition` and `DeleteAllWindDefinitions`. A positive type number targets one definition, and zero targets all definitions. The adapter preserves native integer status codes and returns zero when OpenSTAAD supplies a Boolean success acknowledgement. [Wind definition deletion](Load-Definitions.md#delete-wind-definitions).
+
 ## 1.0.0-preview.20261222.2 - 22 December 2026
 
 Added `AddWindIntensity` for ordered `WindIntensityPair` values and `StaadInput.FormatMultilinearSpringPoint` for an elastic sliding stop's breakpoint. [Wind intensity profiles](Load-Definitions.md#add-wind-pressures-at-multiple-heights) · [Multilinear springs](Geometry-Incidence.md#format-a-multilinear-spring-point).

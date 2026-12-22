@@ -348,6 +348,24 @@ namespace StaadPro.Interop.Core.Adapters.Models
             Wrapper.UseLoadBinding(this, wrapper =>
                 WindIntensityAssignment.Add((object)wrapper.RawLoad, typeNo, pairs));
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='DeleteWindDefinition']/*" />
+        public int DeleteWindDefinition(int typeNo = 0) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentOutOfRangeException.ThrowIfNegative(typeNo);
+
+                object status = wrapper.RawLoad.DeleteWindDefinition(typeNo);
+                return status switch
+                {
+                    true => 0,
+                    false => throw new InvalidOperationException("OpenSTAAD reported that wind definition deletion failed."),
+                    _ => NativeValues.ReadInt32(status, "DeleteWindDefinition status")
+                };
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='DeleteAllWindDefinitions']/*" />
+        public int DeleteAllWindDefinitions() => DeleteWindDefinition(0);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         public IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList) =>
             Wrapper.UseLoadBinding(this, wrapper =>

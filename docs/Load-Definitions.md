@@ -90,6 +90,22 @@ int pairedProfileStatus = wrapper.Load.AddWindIntensity(typeNo: 7, pairs: paired
 System.Console.WriteLine(pairedProfileStatus);
 ~~~
 
+## Delete wind definitions
+
+Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).
+
+Review load cases that reference the definitions you intend to delete. An integer response is passed through, including zero for success and `-8039` for an invalid definition. A Boolean success also returns zero. A Boolean failure or malformed response throws `InvalidOperationException`. Inspect the model after a failure and save changes explicitly.
+
+~~~csharp
+bool removeWindTypeSeven = false;
+bool removeAllWindTypes = false;
+
+if (removeAllWindTypes)
+    System.Console.WriteLine(wrapper.Load.DeleteAllWindDefinitions());
+else if (removeWindTypeSeven)
+    System.Console.WriteLine(wrapper.Load.DeleteWindDefinition(typeNo: 7));
+~~~
+
 ## Create a load envelope
 
 Use `CreateLoadEnvelopExt` with a positive envelope number, a `LoadEnvelopType` classification and either case numbers or editor records for combinations that already exist in the model. The record overload uses `EditorLoadCombination.Id` for membership. It parses the case/factor text with invariant culture, skipping null records, blank definitions and definitions with a zero case number or factor. Malformed text and nonpositive member IDs fail before dispatch. OpenSTAAD decides which cases are eligible for the requested envelope. [Bentley load-envelope documentation](https://prd-aws-docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.0/Help/en/topics/Commands_TechRef/r-stpst_Load_Envelope.html).

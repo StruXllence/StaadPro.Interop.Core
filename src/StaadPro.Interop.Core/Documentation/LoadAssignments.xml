@@ -1414,5 +1414,40 @@ int pairedStatus = wrapper.Load.AddWindIntensity(typeNo: 7, pairs: pairs);
 System.Console.WriteLine(pairedStatus);
       </code></example>
     </member>
+    <member name="DeleteWindDefinition">
+      <summary>Deletes a wind definition by type number in the acquired model.</summary>
+      <param name="typeNo">Positive wind definition type number for a single deletion. Zero, including the default value, deletes all wind definitions.</param>
+      <returns>Zero for success. Native integer error codes are preserved, including -8039 for an invalid definition. A Boolean success acknowledgement is returned as zero.</returns>
+      <remarks>
+        <para>Check the model's wind load references before deleting a definition. The adapter sends one <c>DeleteWindDefinition</c> request on the owning COM thread and lets OpenSTAAD resolve the definition.</para>
+        <para>Use a positive number to limit the deletion to one type. Use <c>DeleteAllWindDefinitions</c> to make the all-definitions scope explicit. Inspect the model after an error and save changes separately.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="typeNo"/> is negative.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is unusable, OpenSTAAD returns Boolean false, or the status has an unsupported type or range.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load interface lacks <c>DeleteWindDefinition</c>.</exception>
+      <example><code>
+int deletionStatus = wrapper.Load.DeleteWindDefinition(typeNo: 7);
+System.Console.WriteLine(deletionStatus);
+      </code></example>
+    </member>
+    <member name="DeleteAllWindDefinitions">
+      <summary>Deletes every wind definition in the acquired model.</summary>
+      <returns>Zero for success. Native integer error codes are preserved. A Boolean success acknowledgement is returned as zero.</returns>
+      <remarks>
+        <para>Calls <c>DeleteWindDefinition</c> once with type number zero on the owning COM thread. Review all wind load references and confirm the scope in your application before calling.</para>
+        <para>Inspect the model after an error and save changes separately.</para>
+      </remarks>
+      <exception cref="System.InvalidOperationException">The Load binding is unusable, OpenSTAAD returns Boolean false, or the status has an unsupported type or range.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load interface lacks <c>DeleteWindDefinition</c>.</exception>
+      <example><code>
+bool removeEveryDefinition = false;
+if (removeEveryDefinition)
+    System.Console.WriteLine(wrapper.Load.DeleteAllWindDefinitions());
+      </code></example>
+    </member>
   </members>
 </doc>

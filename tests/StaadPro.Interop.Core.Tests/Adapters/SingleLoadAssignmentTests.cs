@@ -15,6 +15,33 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     public sealed class SingleLoadAssignmentTests
     {
         [Test]
+        public void DeletesTheRequestedWindDefinitionScope() => SingleLoadAssignmentFixture.VerifyWindDeletion();
+
+        [Test]
+        public void RejectsNegativeWindDefinitionNumbersBeforeDispatch()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                wrapper.Load.DeleteWindDefinition(typeNo: -1)).ParamName, Is.EqualTo("typeNo"));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [TestCase(false)]
+        [TestCase("0")]
+        [TestCase(long.MaxValue)]
+        public void RejectsFailedOrMalformedWindDeletionWithoutRetry(object status)
+        {
+            var native = new SingleLoadAssignmentNative { Reply = status };
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.DeleteAllWindDefinitions());
+            Assert.That(native.DeletedWindTypes, Is.EqualTo(new[] { 0 }));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "DeleteWindDefinition" }));
+        }
+
+        [Test]
         public void SendsWindIntensityRecordsAsOneOrderedArrayPair() =>
             SingleLoadAssignmentFixture.VerifyWindIntensityPairs();
 

@@ -7,12 +7,34 @@ using StaadPro.Interop.Core.Base;
 using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models;
+using StaadPro.Interop.Core.Models.Loads.Wind;
 
 namespace StaadPro.Interop.Core.Tests.Adapters
 {
     [TestFixture, Apartment(ApartmentState.STA)]
     public sealed class SingleLoadAssignmentTests
     {
+        [Test]
+        public void SendsWindIntensityRecordsAsOneOrderedArrayPair() =>
+            SingleLoadAssignmentFixture.VerifyWindIntensityPairs();
+
+        [Test]
+        public void RejectsAnInvalidWindPairOrProfileBeforeDispatch()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var load = wrapper.Load;
+
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => new WindIntensityPair(double.NaN, 0)).ParamName, Is.EqualTo("intensity"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => new WindIntensityPair(1, -1)).ParamName, Is.EqualTo("height"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => load.AddWindIntensity(typeNo: 0, pairs: new WindIntensityPair[1])).ParamName, Is.EqualTo("typeNo"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() => load.AddWindIntensity(typeNo: 7, pairs: null)).ParamName, Is.EqualTo("pairs"));
+            Assert.That(Assert.Throws<ArgumentException>(() => load.AddWindIntensity(7, Array.Empty<WindIntensityPair>())).ParamName, Is.EqualTo("pairs"));
+            var tooMany = System.Linq.Enumerable.Repeat(new WindIntensityPair(1, 2), 100_001);
+            Assert.That(Assert.Throws<ArgumentException>(() => load.AddWindIntensity(7, tooMany)).ParamName, Is.EqualTo("pairs"));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
         [Test]
         public void SendsOneWindIntensityArrayPairAndPreservesItsStatus() =>
             SingleLoadAssignmentFixture.VerifyWindIntensityProfile();

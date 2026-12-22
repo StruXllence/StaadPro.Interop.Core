@@ -259,6 +259,8 @@ Use `await wrapper.Geometry.DistributeTorqueAsync("_TORSION", 100.0, nThreads: 1
 
 `StaadInput.FormatMultilinearSpringPoint(-0.125, 2500)` returns `-0.125 2500`. Include the pair in the `SPRINGS` entry of a `MULTILINEAR SPRINGS` block. Use the active model units and supply at least two pairs ordered from smallest to largest displacement. Import `StaadPro.Interop.Core.Models.Support`. [Bentley multilinear spring syntax](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/STD_MULTILINEAR_SPRINGS.html).
 
+Use `StaadInput.FormatMultilinearSpringPoint(slot, state)` to format an individual breakpoint from an elastic sliding support. A negative breakpoint sets the following open interval to zero stiffness. The positive breakpoint sets the positive stop's stiffness. When both stops have zero clearance, either direction gives the shared zero-displacement breakpoint with the positive stiffness. Use `BuildMultilinear` for the leading breakpoint and complete spring command.
+
 ## Format a support displacement entry
 
 `StaadInput.FormatSupportDisplacement(17, GlobalAxis.Y, -0.125)` returns `17 FY -0.125`. Place the fragment under the `SUPPORT DISPL` header in the intended primary load case. Use the active input length unit and a supported direction. Import `StaadPro.Interop.Core.Enums` and `StaadPro.Interop.Core.Models.Support`. [STAAD support joint displacement syntax](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2025.0.0/Help/en/topics/Commands_TechRef/r-stpst_Support_Joint_Displacement_Specification.html).

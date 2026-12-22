@@ -9,6 +9,7 @@ using StaadPro.Interop.Core.Base;
 using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models;
+using StaadPro.Interop.Core.Models.Loads.Wind;
 
 public sealed class SingleLoadAssignmentNative : NodalLoadNative
 {
@@ -145,6 +146,30 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
 
 internal static class SingleLoadAssignmentFixture
 {
+    internal static void VerifyWindIntensityPairs()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)0 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        int enumerations = 0;
+        var adapter = (OSLoadAdapter)wrapper.Load;
+
+        if (adapter.AddWindIntensity(typeNo: 8, pairs: Profile()) != 0 ||
+            native.WindIntensityTypeNumber != 8 ||
+            !native.Values.SequenceEqual(new[] { -1.25, 0d, 4.5 }) ||
+            !native.WindIntensityHeights.SequenceEqual(new[] { 10.5, 0d, 10.5 }) ||
+            enumerations != 1 || !native.Calls.SequenceEqual(new[] { "AddWindIntensity" }) ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("The wind pairs did not preserve the profile and native status.");
+
+        IEnumerable<WindIntensityPair> Profile()
+        {
+            enumerations++;
+            yield return new WindIntensityPair(-1.25, 10.5);
+            yield return default;
+            yield return new WindIntensityPair(4.5, 10.5);
+        }
+    }
+
     internal static void VerifyWindIntensityProfile()
     {
         var native = new SingleLoadAssignmentNative { Reply = (short)-1 };

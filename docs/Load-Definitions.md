@@ -78,6 +78,18 @@ int profileStatus = wrapper.Load.AddWindIntensity(typeNo: 7, intensities: new[] 
 System.Console.WriteLine(profileStatus);
 ~~~
 
+Use `AddWindIntensity(typeNo, pairs)` with `WindIntensityPair` values when your application stores each pressure together with its height. The adapter enumerates once, preserves the order, and sends one pressure array and one height array. Use the parallel-sequence overload when the values are already in separate collections.
+
+~~~csharp
+var pairedWindProfile = new[]
+{
+    new StaadPro.Interop.Core.Models.Loads.Wind.WindIntensityPair(0.8, 0),
+    new StaadPro.Interop.Core.Models.Loads.Wind.WindIntensityPair(1.24, 10)
+};
+int pairedProfileStatus = wrapper.Load.AddWindIntensity(typeNo: 7, pairs: pairedWindProfile);
+System.Console.WriteLine(pairedProfileStatus);
+~~~
+
 ## Create a load envelope
 
 Use `CreateLoadEnvelopExt` with a positive envelope number, a `LoadEnvelopType` classification and either case numbers or editor records for combinations that already exist in the model. The record overload uses `EditorLoadCombination.Id` for membership. It parses the case/factor text with invariant culture, skipping null records, blank definitions and definitions with a zero case number or factor. Malformed text and nonpositive member IDs fail before dispatch. OpenSTAAD decides which cases are eligible for the requested envelope. [Bentley load-envelope documentation](https://prd-aws-docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.0/Help/en/topics/Commands_TechRef/r-stpst_Load_Envelope.html).

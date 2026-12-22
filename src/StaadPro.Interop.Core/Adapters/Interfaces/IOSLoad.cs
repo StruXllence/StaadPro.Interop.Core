@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models.Root;
+using StaadPro.Interop.Core.Models.Loads.Wind;
 namespace StaadPro.Interop.Core.Adapters.Interfaces
 {
     /// <summary>Provides guarded load-case metadata and activation, load queries and assignments, and prescribed support displacement.</summary>
@@ -166,6 +167,9 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddWindIntensityAtHeights']/*" />
         int AddWindIntensity(int typeNo, IEnumerable<double> intensities, IEnumerable<double> heights);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddWindIntensityPairs']/*" />
+        int AddWindIntensity(int typeNo, IEnumerable<WindIntensityPair> pairs);
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList);

@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261222.2 - 22 December 2026
+
+Added `AddWindIntensity` for ordered `WindIntensityPair` values and `StaadInput.FormatMultilinearSpringPoint` for an elastic sliding stop's breakpoint. [Wind intensity profiles](Load-Definitions.md#add-wind-pressures-at-multiple-heights) · [Multilinear springs](Geometry-Incidence.md#format-a-multilinear-spring-point).
+
 ## 1.0.0-preview.20261222.1 - 22 December 2026
 
 Added `AddWindIntensity` for matching sequences of wind pressures and heights. Added `StaadInput.FormatSupportDisplacement` for the signed clearance of a rigid sliding stop. [Wind intensity profiles](Load-Definitions.md#add-wind-pressures-at-multiple-heights) · [Sliding support input](Geometry-Incidence.md#open-state-sliding-supports).

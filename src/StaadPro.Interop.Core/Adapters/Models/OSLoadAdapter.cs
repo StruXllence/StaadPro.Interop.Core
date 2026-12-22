@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models.Root;
+using StaadPro.Interop.Core.Models.Loads.Wind;
 using StaadPro.Interop.Core.Services.Output;
 using StaadPro.Interop.Core.Adapters.Interfaces;
 using StaadPro.Interop.Core.Models;
@@ -341,6 +342,11 @@ namespace StaadPro.Interop.Core.Adapters.Models
         public int AddWindIntensity(int typeNo, IEnumerable<double> intensities, IEnumerable<double> heights) =>
             Wrapper.UseLoadBinding(this, wrapper =>
                 WindIntensityAssignment.Add((object)wrapper.RawLoad, typeNo, intensities, heights));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddWindIntensityPairs']/*" />
+        public int AddWindIntensity(int typeNo, IEnumerable<WindIntensityPair> pairs) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+                WindIntensityAssignment.Add((object)wrapper.RawLoad, typeNo, pairs));
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         public IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList) =>

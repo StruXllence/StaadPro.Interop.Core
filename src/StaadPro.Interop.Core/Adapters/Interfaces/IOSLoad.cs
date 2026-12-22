@@ -177,6 +177,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='DeleteAllWindDefinitions']/*" />
         int DeleteAllWindDefinitions();
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddWindDefinitionASCE7Parameters']/*" />
+        int AddWindDefinitionASCE7Parameters(ASCE7WindDefinitionParameters parameters);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ComputeWallWindPressureProfile']/*" />
+        int ComputeWallWindPressureProfile(WallWindPressureProfileParameters parameters);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList);
 

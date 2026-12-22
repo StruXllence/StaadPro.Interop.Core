@@ -1449,5 +1449,69 @@ if (removeEveryDefinition)
     System.Console.WriteLine(wrapper.Load.DeleteAllWindDefinitions());
       </code></example>
     </member>
+    <member name="AddWindDefinitionASCE7Parameters">
+      <summary>Generates wind parameters for a numbered ASCE 7 wind definition in the current model.</summary>
+      <param name="parameters">A positive type number, publication, positive wind speed, structure, wall, exposure, topography, units and factor overrides. Supply dimensions for the structure. The default building has zero dimensions.</param>
+      <returns>Zero on success or the native integer status, including -1 for a general error. A Boolean success acknowledgement maps to zero.</returns>
+      <remarks>
+        <para>Choose ASCE 7-1995, 2002, 2005/2010 or 2016. Use zero elevation before 2016. Only 2016 has a separate partially open enclosure code. Set each factor's user-input flag to apply its value.</para>
+        <para>The default units are mph and feet. Changing unit codes does not rescale values. Supply finite dimensions, frequency in Hz and damping as a fraction. Keep the request unchanged during the call.</para>
+        <para>Call on the owning COM thread. This issues one request. Inspect the definition after a failure before retrying. Load case assignment, analysis and saving are separate operations.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException">The request or a required nested configuration is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A number is nonfinite or outside its range, or an enumeration value is undefined.</exception>
+      <exception cref="System.ArgumentException">Custom structure data does not provide seven values in definition order.</exception>
+      <exception cref="System.NotSupportedException">The requested edition has no distinct partially open enclosure classification.</exception>
+      <exception cref="System.InvalidOperationException">The binding is stale, the native acknowledgement is false or the status is not a supported integer.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks this native method.</exception>
+      <example><code>
+var request = new StaadPro.Interop.Core.Models.Loads.Wind.ASCE7WindDefinitionParameters
+{
+    TypeNumber = 7,
+    Publication = StaadPro.Interop.Core.Enums.ASCE7Publication.ASCE7_16,
+    WindSpeed = 42,
+    Units = StaadPro.Interop.Core.Models.Loads.Wind.WindUnitsConfiguration.CreateMetric(),
+    StructureData = new StaadPro.Interop.Core.Models.Loads.Wind.ASCE7BuildingData
+    {
+        Height = 12, LengthAlongWindDirection = 30, WidthNormalToWindDirection = 18
+    }
+};
+int status = wrapper.Load.AddWindDefinitionASCE7Parameters(parameters: request);
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
+    <member name="ComputeWallWindPressureProfile">
+      <summary>Asks OpenSTAAD to compute a wall pressure profile for a pre-2016 ASCE 7 loading code and returns its point count.</summary>
+      <param name="parameters">The 1995, 2002 or 2005/2010 loading code, positive wind speed, units, classification, structure dimensions, topography, exposure and target wall. The defaults use mph, feet and the windward wall.</param>
+      <returns>The native count of generated height and intensity points, or a native error code such as -1. Zero indicates an empty profile.</returns>
+      <remarks>
+        <para>The result contains only a count. This operation does not return pressure values or assign them to a load case. Use <c>AddWindIntensity</c> to supply known pressure and height pairs.</para>
+        <para>Supply structure data in definition order. The adapter places frequency and damping before solidity for open signs, lattice frameworks and towers. Use a fraction for sign solidity and a percentage for tower solidity.</para>
+        <para>Call once on the owning COM thread with a stable request. Unit codes describe the input values. No unit conversion, analysis or automatic save occurs.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException">The request or a required nested configuration is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A number is nonfinite or outside its range, or an enumeration value is undefined.</exception>
+      <exception cref="System.ArgumentException">Custom structure data does not provide seven values in definition order.</exception>
+      <exception cref="System.NotSupportedException">Partially open buildings have no separate classification in these loading codes.</exception>
+      <exception cref="System.InvalidOperationException">The binding is stale or the response is not a supported integer count.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks this native method.</exception>
+      <example><code>
+var request = new StaadPro.Interop.Core.Models.Loads.Wind.WallWindPressureProfileParameters
+{
+    LoadingCode = StaadPro.Interop.Core.Enums.ASCE7LoadingCode.ASCE7_2005_2010,
+    WindSpeed = 95,
+    StructureData = new StaadPro.Interop.Core.Models.Loads.Wind.ASCE7BuildingData
+    {
+        Height = 40, LengthAlongWindDirection = 100, WidthNormalToWindDirection = 60
+    }
+};
+int points = wrapper.Load.ComputeWallWindPressureProfile(parameters: request);
+System.Console.WriteLine(points);
+      </code></example>
+    </member>
   </members>
 </doc>

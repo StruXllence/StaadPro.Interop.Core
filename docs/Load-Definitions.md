@@ -90,6 +90,42 @@ int pairedProfileStatus = wrapper.Load.AddWindIntensity(typeNo: 7, pairs: paired
 System.Console.WriteLine(pairedProfileStatus);
 ~~~
 
+## ASCE 7 wind inputs
+
+Use `AddWindDefinitionASCE7Parameters` to generate the parameters of a numbered wind definition. Supply the wind speed and dimensions in the units specified on the request. `CreateMetric()` selects m/s and metres. The default `CreateImperial()` selects mph and feet. Changing the unit codes leaves the numbers unchanged. Use zero ground elevation for publications before 2016.
+
+The following example uses the same geometry for a 2016 definition and a separate 2005/2010 profile calculation. Replace the example inputs with the values for your model. Only the first call targets definition 7.
+
+~~~csharp
+var windBuilding = new StaadPro.Interop.Core.Models.Loads.Wind.ASCE7BuildingData
+{
+    Height = 12, LengthAlongWindDirection = 30, WidthNormalToWindDirection = 18
+};
+var windUnits = StaadPro.Interop.Core.Models.Loads.Wind.WindUnitsConfiguration.CreateMetric();
+var windParameters = new StaadPro.Interop.Core.Models.Loads.Wind.ASCE7WindDefinitionParameters
+{
+    TypeNumber = 7, Publication = ASCE7Publication.ASCE7_16, WindSpeed = 42,
+    StructureData = windBuilding, Units = windUnits
+};
+int windParameterStatus = wrapper.Load.AddWindDefinitionASCE7Parameters(windParameters);
+if (windParameterStatus != 0)
+    throw new InvalidOperationException($"Wind definition status {windParameterStatus}");
+
+int wallPointCount = wrapper.Load.ComputeWallWindPressureProfile(
+    new StaadPro.Interop.Core.Models.Loads.Wind.WallWindPressureProfileParameters
+    {
+        LoadingCode = ASCE7LoadingCode.ASCE7_2005_2010, WindSpeed = 35,
+        StructureData = windBuilding, Units = windUnits, WallType = ASCE7WallType.Windward
+    });
+if (wallPointCount < 0)
+    throw new InvalidOperationException($"Wind profile status {wallPointCount}");
+Console.WriteLine($"Generated {wallPointCount} points.");
+~~~
+
+Set the corresponding user-input flag for each manual factor. For example, set `Factors.IsKdUserInput` together with `Factors.Kd`. For signs and lattice frameworks supply solidity as a fraction. For trussed towers use a percentage. A partially open enclosure needs the 2016 definition. Earlier editions distinguish open, partially enclosed and enclosed buildings.
+
+`ComputeWallWindPressureProfile` returns the count of height and intensity pairs. Pressure values are separate from this result. A general error returns `-1`. The definition call returns zero on success and preserves integer error codes. A Boolean success also returns zero and a Boolean failure throws. Check the model after an error and save edits separately. Verify the selected inputs and results in your STAAD.Pro version. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

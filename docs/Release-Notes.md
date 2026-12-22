@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261222.4 - 22 December 2026
+
+Added `AddWindDefinitionASCE7Parameters` for ASCE 7 definitions through 2016 and `ComputeWallWindPressureProfile` for pre-2016 profile counts. Both accept typed building, tank, sign, lattice and tower inputs with explicit units. [ASCE 7 wind examples](Load-Definitions.md#asce-7-wind-inputs).
+
 ## 1.0.0-preview.20261222.3 - 22 December 2026
 
 Added `DeleteWindDefinition` and `DeleteAllWindDefinitions`. A positive type number targets one definition, and zero targets all definitions. The adapter preserves native integer status codes and returns zero when OpenSTAAD supplies a Boolean success acknowledgement. [Wind definition deletion](Load-Definitions.md#delete-wind-definitions).

@@ -61,6 +61,10 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
+## Version 1.0.0-preview.20261222.4
+
+Use `AddWindDefinitionASCE7Parameters` to define ASCE 7 wind inputs with explicit units and optional factor overrides. Use `ComputeWallWindPressureProfile` to get the number of pressure points for a pre-2016 loading code. [ASCE 7 wind examples](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#asce-7-wind-inputs).
+
 ## Version 1.0.0-preview.20261222.3
 
 Use `DeleteWindDefinition` with a positive type number to remove one wind definition. Use `DeleteAllWindDefinitions` for all definitions. Check the returned status before saving the model. [Wind definition deletion](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#delete-wind-definitions).

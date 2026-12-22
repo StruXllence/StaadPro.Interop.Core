@@ -366,6 +366,42 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='DeleteAllWindDefinitions']/*" />
         public int DeleteAllWindDefinitions() => DeleteWindDefinition(0);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddWindDefinitionASCE7Parameters']/*" />
+        public int AddWindDefinitionASCE7Parameters(ASCE7WindDefinitionParameters parameters) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentNullException.ThrowIfNull(parameters);
+                parameters.Validate();
+                var structure = WindStructure.ForDefinition(parameters);
+                object status = wrapper.RawLoad.AddWindDefinitionASCE7Parameters(
+                    parameters.TypeNumber, (int)parameters.Publication, parameters.WindSpeed, parameters.HeightAboveSeaLevel,
+                    (int)parameters.BuildingClassification, structure.TypeCode, (int)parameters.ExposureCategory,
+                    parameters.ConsiderEscarpment ? 1 : 0, (int)parameters.WallType, parameters.IsFlexible ? 1 : 0,
+                    parameters.EscarpmentData.ToDoubleArray(), structure.Values, parameters.Units.ToIntArray(),
+                    parameters.Factors.ToUserInputFlagsArray(), parameters.Factors.ToFactorValuesArray());
+                return status switch
+                {
+                    true => 0,
+                    false => throw new InvalidOperationException("OpenSTAAD rejected the ASCE 7 wind definition."),
+                    _ => NativeValues.ReadInt32(status, "AddWindDefinitionASCE7Parameters status")
+                };
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ComputeWallWindPressureProfile']/*" />
+        public int ComputeWallWindPressureProfile(WallWindPressureProfileParameters parameters) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentNullException.ThrowIfNull(parameters);
+                parameters.Validate();
+                var structure = WindStructure.ForProfile(parameters);
+                object count = wrapper.RawLoad.ComputeWallWindPressureProfile(
+                    (int)parameters.LoadingCode, parameters.WindSpeed, (int)parameters.BuildingClassification,
+                    structure.TypeCode, (int)parameters.ExposureCategory, parameters.ConsiderEscarpment ? 1 : 0,
+                    parameters.Units.ToIntArray(), parameters.EscarpmentData.ToDoubleArray(), structure.Values,
+                    (int)parameters.WallType);
+                return NativeValues.ReadInt32(count, "ComputeWallWindPressureProfile point count");
+            });
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         public IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList) =>
             Wrapper.UseLoadBinding(this, wrapper =>

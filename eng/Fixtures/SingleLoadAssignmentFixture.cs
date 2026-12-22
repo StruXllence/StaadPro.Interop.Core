@@ -94,6 +94,35 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
         return Record(nameof(AddWindIntensity), [], null, intensities);
     }
 
+    public int[] WindUnits { get; private set; } = [];
+    public int[] FactorFlags { get; private set; } = [];
+    public double[] WindFactors { get; private set; } = [];
+    public double[] Terrain { get; private set; } = [];
+    public double[] Structure { get; private set; } = [];
+
+    public object AddWindDefinitionASCE7Parameters(int typeNo, int edition, double speed, double elevation,
+        int category, int structureType, int exposure, int escarpment, int wall, int flexible,
+        double[] terrain, double[] structure, int[] units, int[] flags, double[] factors)
+    {
+        Terrain = terrain;
+        Structure = structure;
+        WindUnits = units;
+        FactorFlags = flags;
+        WindFactors = factors;
+        return Record(nameof(AddWindDefinitionASCE7Parameters),
+            [typeNo, edition, category, structureType, exposure, escarpment, wall, flexible], null, [speed, elevation]);
+    }
+
+    public object ComputeWallWindPressureProfile(int code, double speed, int category, int structureType,
+        int exposure, int escarpment, int[] units, double[] terrain, double[] structure, int wall)
+    {
+        WindUnits = units;
+        Terrain = terrain;
+        Structure = structure;
+        return Record(nameof(ComputeWallWindPressureProfile),
+            [code, category, structureType, exposure, escarpment, wall], null, [speed]);
+    }
+
     public List<int> DeletedWindTypes { get; } = [];
 
     public object DeleteWindDefinition(object typeNo)
@@ -156,6 +185,58 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
 
 internal static class SingleLoadAssignmentFixture
 {
+    internal static void VerifyAsceWind()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = true };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        var sign = new ASCE7OpenSignData
+        {
+            StructureType = ASCE7StructureType.LatticeFramework, Height = 12, Width = 7,
+            OrientationType = OpenSignOrientationType.Rounded, MemberDiameter = 0.2,
+            SolidAreaToGrossAreaRatio = 0.4, NaturalFrequency = 1.5, DampingRatio = 0.03
+        };
+        var definition = new ASCE7WindDefinitionParameters
+        {
+            TypeNumber = 9, Publication = ASCE7Publication.ASCE7_16, WindSpeed = 43.5, HeightAboveSeaLevel = 58,
+            StructureData = sign, BuildingClassification = ASCE7BuildingClassification.CategoryIV,
+            ExposureCategory = ASCE7ExposureCategory.ExposureC, ConsiderEscarpment = true,
+            WallType = ASCE7WallType.Leeward, IsFlexible = true,
+            EscarpmentData = new WindEscarpmentData(EscarpmentTopographyType.ThreeDimensionalEscarpment, 5, 15, -1),
+            Units = WindUnitsConfiguration.CreateMetric(),
+            Factors = new WindFactorsConfiguration
+            {
+                IsKztUserInput = true, IsKdUserInput = true, IsGcpiUserInput = true,
+                Kz = 1.1, Kzt = 1.2, I = 1.3, Kd = 0.9, Ke = 0.96, G = 0.85, Cp = -0.7, Gcpi = -0.18
+            }
+        };
+        if (load.AddWindDefinitionASCE7Parameters(parameters: definition) != 0 ||
+            !native.Ids.SequenceEqual(new[] { 9, 3, 3, 4, 2, 1, 1, 1 }) ||
+            !native.Values.SequenceEqual(new[] { 43.5, 58 }) ||
+            !native.Terrain.SequenceEqual(new[] { 2d, 5, 15, -1 }) ||
+            !native.Structure.SequenceEqual(new[] { 1d, 12, 7, 0.2, 0.4, 1.5, 0.03 }) ||
+            !native.WindUnits.SequenceEqual(new[] { 1, 4, 4, 4, 4, 4, 4, 4 }) ||
+            !native.FactorFlags.SequenceEqual(new[] { 0, 1, 0, 1, 0, 0, 0, 1 }) ||
+            !native.WindFactors.SequenceEqual(new[] { 1.1, 1.2, 1.3, 0.9, 0.96, 0.85, -0.7, -0.18 }))
+            throw new InvalidOperationException("Incorrect ASCE 7 definition arguments or status.");
+
+        native.Reply = 14;
+        var profile = new WallWindPressureProfileParameters
+        {
+            LoadingCode = ASCE7LoadingCode.ASCE7_2002, WindSpeed = 95, StructureData = sign,
+            ExposureCategory = ASCE7ExposureCategory.ExposureD, WallType = ASCE7WallType.SideWall
+        };
+        if (((OSLoadAdapter)load).ComputeWallWindPressureProfile(parameters: profile) != 14 ||
+            !native.Ids.SequenceEqual(new[] { 1, 1, 4, 3, 0, 2 }) ||
+            !native.Values.SequenceEqual(new[] { 95d }) ||
+            !native.WindUnits.SequenceEqual(new[] { 0, 1, 1, 1, 1, 1, 1, 1 }) ||
+            !native.Terrain.SequenceEqual(new[] { 1d, 0, 0, 0 }) ||
+            !native.Structure.SequenceEqual(new[] { 1d, 12, 7, 0.2, 1.5, 0.03, 0.4 }) ||
+            !native.Calls.SequenceEqual(new[] { "AddWindDefinitionASCE7Parameters", "ComputeWallWindPressureProfile" }) ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("Incorrect ASCE 7 profile arguments, dispatch or point count.");
+    }
+
     internal static void VerifyWindDeletion()
     {
         var native = new SingleLoadAssignmentNative { Reply = (short)-8039 };

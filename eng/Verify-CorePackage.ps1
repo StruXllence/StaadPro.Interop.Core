@@ -144,7 +144,7 @@ try {
     )
     $voidDomainContracts = @($displacementId, $springId, $typedSpringId) +
         @($populationSignatures | ForEach-Object { $loadPrefix + $_ })
-    $domainCounts = @{ Geometry = 144; Load = 87; Output = 90; Support = 4 }
+    $domainCounts = @{ Geometry = 144; Load = 89; Output = 90; Support = 4 }
     foreach($domain in @('Geometry','Load','Output','Support')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -337,6 +337,8 @@ try {
         'AddWindIntensity(System.Int32,System.Collections.Generic.IEnumerable{StaadPro.Interop.Core.Models.Loads.Wind.WindIntensityPair})' = 'typeNo,pairs'
         'DeleteWindDefinition(System.Int32)' = 'typeNo'
         'DeleteAllWindDefinitions' = ''
+        'AddWindDefinitionASCE7Parameters(StaadPro.Interop.Core.Models.Loads.Wind.ASCE7WindDefinitionParameters)' = 'parameters'
+        'ComputeWallWindPressureProfile(StaadPro.Interop.Core.Models.Loads.Wind.WallWindPressureProfileParameters)' = 'parameters'
         'SetLoadCaseActive(StaadPro.Interop.Core.Entities.ILoadCase)' = 'lc'
         'CreateNewLoadCase(StaadPro.Interop.Core.Entities.ILoadCase)' = 'lc'
         'CreateNewPrimaryLoad(System.Int32,System.String,StaadPro.Interop.Core.Enums.LoadType)' = 'lcId,lcTitle,loadType'
@@ -397,6 +399,17 @@ try {
         if ($null -eq $member -or
             (@($member.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne $assignmentParameters[$signature]) {
             throw "Incomplete load activation or assignment parameters for $signature."
+        }
+    }
+
+    foreach ($windInput in @('ASCE7WindDefinitionParameters', 'WallWindPressureProfileParameters',
+        'IASCE7StructureData', 'ASCE7BuildingData', 'ASCE7TankData', 'ASCE7OpenSignData',
+        'ASCE7SolidSignData', 'ASCE7TrussedTowerData', 'WindUnitsConfiguration',
+        'WindEscarpmentData', 'WindFactorsConfiguration')) {
+        $typeName = "StaadPro.Interop.Core.Models.Loads.Wind.$windInput"
+        if (!$documentation.SelectSingleNode("//member[@name='T:$typeName']/summary") -or
+            !$documentation.SelectSingleNode("//member[starts-with(@name,'P:$typeName.')]/summary")) {
+            throw "Missing ASCE wind input IntelliSense for $windInput."
         }
     }
 
@@ -1116,6 +1129,7 @@ internal static class PackageSmoke
         SingleLoadAssignmentFixture.VerifyWindIntensityProfile();
         SingleLoadAssignmentFixture.VerifyWindIntensityPairs();
         SingleLoadAssignmentFixture.VerifyWindDeletion();
+        SingleLoadAssignmentFixture.VerifyAsceWind();
         var springAxis = GlobalAxis.X;
         var springSlot = new SlotSupport(SlotBaseRestraints.GuidedPin(17, springAxis), springAxis, new SlotEnd(0.125, 2500), new SlotEnd(0.2, 1800));
         if (StaadInput.FormatMultilinearSpringPoint(springSlot, SlotContactState.Negative) != "-0.125 0" ||
@@ -1241,7 +1255,7 @@ internal static class PackageSmoke
                     if ((method.Name == "CloseSTAADFile" || method.Name == "ShowApplication") && method.ReturnType != typeof(IOSRoot)) throw new Exception("Fluent return changed.");
                 }
             }
-            else if(contract==typeof(IOSLoad)) {if(!methods.Select(m=>m.Name).OrderBy(n=>n).SequenceEqual(new[]{"AddDisplacementToEnforcedSupport","SetLoadCaseActive","CreateNewLoadCase","CreateNewPrimaryLoad","CreateNewPrimaryLoad","CreateNewPrimaryLoadEx","CreateNewPrimaryLoadEx2","CreateNewReferenceLoad","CreateNewReferenceLoad","ClearPrimaryLoadCase","ClearPrimaryLoadCase","ClearPrimaryLoadCases","ClearPrimaryLoadCases","ClearPrimaryLoadCases","ClearPrimaryLoadCases","ClearReferenceLoadCase","ClearReferenceLoadCases","ClearReferenceLoadCases","CreateLoadList","CreateLoadEnvelopExt","CreateLoadEnvelopExt","CreateLoadCombinations","CreatePrimaryLoadCases","CreateReferenceLoadCases","AddWindDefinition","AddWindExposure","AddWindExposure","AddWindExposure","AddWindIntensity","AddWindIntensity","AddWindIntensity","DeleteWindDefinition","DeleteAllWindDefinitions","AddSelfweightInXYZTo","AddSelfweightInXYZTo","AddAxialThermalGradientTo","AddAxialThermalGradientTo","AddAxialThermalGradientTo","AddSupportSettlement","AddSupportSettlement","AddSupportSettlement","AddSupportSettlement","AddNodalLoad","AddNodalLoad","AddNodalLoadsFromGroupsByLoadCase","AddReferenceLoadsTo","AddRepeatLoadsTo","AddMemberLoad","AddMemberLoad","AddMemberLoadsFromGroupsByLoadCase","GetNodalLoads","GetMemberConcentratedLoads","GetMemberConcentratedMoments","GetMemberLinearVaryingLoads","GetMemberTrapezoidalLoads","GetMemberUniformlyDistributedLoads","GetMemberUniformMoments","PopulateMemberConcentratedLoads","PopulateMemberConcentratedMoments","PopulateMemberLinearVaryingLoads","PopulateMemberTrapezoidalLoads","PopulateMemberUniformlyDistributedLoads","PopulateMemberUniformMoments","PopulateMemberLoads","PopulateNodalLoads","GetMemberLoadsGroupedByLoadCase","GetNodalLoadsGroupedByLoadCase","GetRepeatLoadCases","GetLoadCaseTitle","GetAllPrimaryLoadCases","GetAllReferenceLoadCases","GetPrimaryLoadCaseFromId","GetReferenceLoadCaseFromId","GetPrimaryLoadCasesFromIds","GetReferenceLoadCasesFromIds","GetLoadCombinationCaseFromId","GetLoadCombinationCasesFromIds","GetAllLoadCombinationCases","GetAllLoadCasesOfType","GetLoadCase","GetLoadCases","GetLoadCasesFromIds","GetLoadCasesOfType","GetEnvelopeIds","GetLoadEnvelopeDetail","GetAllLoadEnvelopeDetails","GetLoadCombination"}.OrderBy(n=>n)))throw new Exception("Unexpected Load operations.");}
+            else if(contract==typeof(IOSLoad)) {if(!methods.Select(m=>m.Name).OrderBy(n=>n).SequenceEqual(new[]{"AddDisplacementToEnforcedSupport","SetLoadCaseActive","CreateNewLoadCase","CreateNewPrimaryLoad","CreateNewPrimaryLoad","CreateNewPrimaryLoadEx","CreateNewPrimaryLoadEx2","CreateNewReferenceLoad","CreateNewReferenceLoad","ClearPrimaryLoadCase","ClearPrimaryLoadCase","ClearPrimaryLoadCases","ClearPrimaryLoadCases","ClearPrimaryLoadCases","ClearPrimaryLoadCases","ClearReferenceLoadCase","ClearReferenceLoadCases","ClearReferenceLoadCases","CreateLoadList","CreateLoadEnvelopExt","CreateLoadEnvelopExt","CreateLoadCombinations","CreatePrimaryLoadCases","CreateReferenceLoadCases","AddWindDefinition","AddWindExposure","AddWindExposure","AddWindExposure","AddWindIntensity","AddWindIntensity","AddWindIntensity","DeleteWindDefinition","DeleteAllWindDefinitions","AddWindDefinitionASCE7Parameters","ComputeWallWindPressureProfile","AddSelfweightInXYZTo","AddSelfweightInXYZTo","AddAxialThermalGradientTo","AddAxialThermalGradientTo","AddAxialThermalGradientTo","AddSupportSettlement","AddSupportSettlement","AddSupportSettlement","AddSupportSettlement","AddNodalLoad","AddNodalLoad","AddNodalLoadsFromGroupsByLoadCase","AddReferenceLoadsTo","AddRepeatLoadsTo","AddMemberLoad","AddMemberLoad","AddMemberLoadsFromGroupsByLoadCase","GetNodalLoads","GetMemberConcentratedLoads","GetMemberConcentratedMoments","GetMemberLinearVaryingLoads","GetMemberTrapezoidalLoads","GetMemberUniformlyDistributedLoads","GetMemberUniformMoments","PopulateMemberConcentratedLoads","PopulateMemberConcentratedMoments","PopulateMemberLinearVaryingLoads","PopulateMemberTrapezoidalLoads","PopulateMemberUniformlyDistributedLoads","PopulateMemberUniformMoments","PopulateMemberLoads","PopulateNodalLoads","GetMemberLoadsGroupedByLoadCase","GetNodalLoadsGroupedByLoadCase","GetRepeatLoadCases","GetLoadCaseTitle","GetAllPrimaryLoadCases","GetAllReferenceLoadCases","GetPrimaryLoadCaseFromId","GetReferenceLoadCaseFromId","GetPrimaryLoadCasesFromIds","GetReferenceLoadCasesFromIds","GetLoadCombinationCaseFromId","GetLoadCombinationCasesFromIds","GetAllLoadCombinationCases","GetAllLoadCasesOfType","GetLoadCase","GetLoadCases","GetLoadCasesFromIds","GetLoadCasesOfType","GetEnvelopeIds","GetLoadEnvelopeDetail","GetAllLoadEnvelopeDetails","GetLoadCombination"}.OrderBy(n=>n)))throw new Exception("Unexpected Load operations.");}
             else if(contract==typeof(IOSOutput)) {if(!methods.Select(m=>m.Name).OrderBy(n=>n).SequenceEqual(new[]{"AreResultsAvailable","GetMemberEndForces","GetMemberEndForces","AreBucklingAnalysisResultsAvailable","GetNumberOfBucklingFactorsComputed","GetBucklingFactor","GetBucklingModeDisplacement","GetBucklingModeDisplacementAtNode","GetMemberSteelUtilizationRatio","GetMemberSteelUtilizationRatioAsync","GetMemberEndForcesAsync","GetMemberSteelUtilizationRatioAsync","GetMemberSteelUtilizationRatios","PopulateMemberSteelUtilizationRatios","GetMemberSteelUtilizationRatiosAsync","GetSteelDesignResultsForBeam","GetSteelDesignResultsForBeam","GetSteelDesignResultsForBeams","GetSteelDesignResultsForBeams","GetGoverningMember","GetSupportReactions","ReadDisplacements","ReadSlidingDisplacement","ReadSlidingReaction","CheckSlidingState","ReadReactions","GetSupportForces","GetSupportReactionsAsync","GetSupportForcesAsync","GetStaticCheckResultAsync","GetStaticCheckResults","GetStaticCheckResults","GetStaticCheckResultsAsync","GetPlateCenterForces","GetPlateCenterForcesAsync","GetPlateCenterMoments","GetPlateCenterMomentsAsync","GetPlateCenterVonMises","GetPlateCenterVonMisesAsync","GetPlatePrincipalStresses","GetPlatePrincipalStressesAsync","GetPlateCenterResults","GetPlateCenterResultsAsync","GetPlateCenterResults","GetPlateCenterResultsAsync","GetPlateCenterResults","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForcesInGlobalCoordinates","GetPlateCornerForcesInGlobalCoordinatesAsync","TransformPlateCornerForcesToMemberLocal","TransformPlateCornerForcesToMemberLocal","TransformPlateCornerForcesToMemberLocalAsync","TransformPlateCornerForcesToMemberLocalAsync","GetMemberLocalCoordinateSystem","GetPlateCornerForcesGlobal","GetPlateCornerForces","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForcesAsync","GetPlateCornerForcesInMemberLocalCoordinates","GetPlateCornerForcesInMemberLocalCoordinatesAsync","QueryPlateCutLineResultant","GetPlateCutLineResultant","GetPlateCutLineResultantAsync","GetPlateStressAtPoint","GetMemberEndForcesConsideringOffsets","GetMemberEndForcesConsideringOffsets","GetMemberEndForcesAtPhysicalJoint","GetMemberEndForcesAtPhysicalJoint"}.OrderBy(n=>n)))throw new Exception("Unexpected Output operations.");}
             else if (contract == typeof(IOSGeometry))
             {
@@ -1558,8 +1572,8 @@ if([string]::IsNullOrWhiteSpace($loadCode)){throw 'Missing load metadata guide e
 [IO.File]::WriteAllText((Join-Path $consumer 'LoadMetadataExample.cs'),'using System; using StaadPro.Interop.Core.Models; internal static class LoadMetadataExample{static void Example(){using var wrapper=new OpenStaadWrapper(new MetadataRoot());'+$loadCode+'}}')
 $definitionExamples = @([regex]::Matches($definitionGuide, '(?s)~~~csharp\s*\r?\n(.*?)~~~') | ForEach-Object { $_.Groups[1].Value })
 $bucklingCode=[regex]::Match($bucklingGuide,'(?s)~~~csharp\s*\r?\n(.*?)~~~').Groups[1].Value
-if ($definitionExamples.Count -ne 8 -or @($definitionExamples | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -ne 0 -or
-    [string]::IsNullOrWhiteSpace($bucklingCode)) { throw 'Expected eight Load Definitions examples and a Buckling Results example.' }
+if ($definitionExamples.Count -ne 9 -or @($definitionExamples | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -ne 0 -or
+    [string]::IsNullOrWhiteSpace($bucklingCode)) { throw 'Expected nine Load Definitions examples and a Buckling Results example.' }
 [IO.File]::WriteAllText((Join-Path $consumer 'LoadDefinitionExample.cs'),
     'using System; using StaadPro.Interop.Core.Models; using StaadPro.Interop.Core.Enums; using StaadPro.Interop.Core.Entities; internal static class LoadDefinitionExample{static void Example(){using var wrapper=new OpenStaadWrapper(new DefinitionRoot());' +
     ($definitionExamples -join [Environment]::NewLine) + '}}')

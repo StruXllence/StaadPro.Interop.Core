@@ -76,6 +76,14 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
         return Record(nameof(AddWindExposure), ids, null, [exposureFactor]);
     }
 
+    public int WindIntensityTypeNumber { get; private set; }
+
+    public object AddWindIntensity(int typeNo, double intensity, double height)
+    {
+        WindIntensityTypeNumber = typeNo;
+        return Record(nameof(AddWindIntensity), [], null, [intensity, height]);
+    }
+
     public int[]? PrimaryCaseIds { get; set; }
     public new int GetPrimaryLoadCaseCount() =>
         PrimaryCaseIds?.Length ?? base.GetPrimaryLoadCaseCount();
@@ -128,6 +136,25 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
 
 internal static class SingleLoadAssignmentFixture
 {
+    internal static void VerifySingleWindInputs()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)0 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        if (wrapper.Load.AddWindExposure(typeNo: 7, exposureFactor: 0.75, nodeId: 11) != 0 ||
+            native.WindExposureTypeNumber != 7 || !native.Ids.SequenceEqual(new[] { 11 }) ||
+            native.Values.Single() != 0.75 || !native.Calls.SequenceEqual(new[] { "AddWindExposure" }) ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("Single-node exposure did not send the exact native selection and factor.");
+
+        native.Reply = -1;
+        var adapter = (OSLoadAdapter)wrapper.Load;
+        if (adapter.AddWindIntensity(typeNo: 8, intensity: -1.25, height: 10.5) != -1 ||
+            native.WindIntensityTypeNumber != 8 || !native.Values.SequenceEqual(new[] { -1.25, 10.5 }) ||
+            !native.Calls.SequenceEqual(new[] { "AddWindExposure", "AddWindIntensity" }) ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("Wind intensity did not preserve the scalar values, status or owning thread.");
+    }
+
     internal static void VerifyWindExposureSelections()
     {
         var native = new SingleLoadAssignmentNative { Reply = (short)0 };

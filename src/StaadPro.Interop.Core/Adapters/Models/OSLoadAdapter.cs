@@ -318,6 +318,25 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return WindExposureAssignment.Add((object)wrapper.RawLoad, typeNo, exposureFactor, nodeIds, nameof(nodes));
             });
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddWindExposureByNodeId']/*" />
+        public int AddWindExposure(int typeNo, double exposureFactor, int nodeId) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+                WindExposureAssignment.Add((object)wrapper.RawLoad, typeNo, exposureFactor, [nodeId], nameof(nodeId)));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddWindIntensityAtHeight']/*" />
+        public int AddWindIntensity(int typeNo, double intensity, double height) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(typeNo);
+                if (!double.IsFinite(intensity))
+                    throw new ArgumentOutOfRangeException(nameof(intensity), "The wind pressure intensity must be finite.");
+                if (!double.IsFinite(height) || height < 0)
+                    throw new ArgumentOutOfRangeException(nameof(height), "The height must be finite and nonnegative.");
+
+                object status = wrapper.RawLoad.AddWindIntensity(typeNo, intensity, height);
+                return NativeValues.ReadInt32(status, "AddWindIntensity status");
+            });
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         public IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList) =>
             Wrapper.UseLoadBinding(this, wrapper =>

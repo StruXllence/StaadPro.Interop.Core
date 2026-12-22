@@ -14,6 +14,52 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     public sealed class SingleLoadAssignmentTests
     {
         [Test]
+        public void SendsOneNodeAndOneScalarPressureHeightPair() =>
+            SingleLoadAssignmentFixture.VerifySingleWindInputs();
+
+        [Test]
+        public void RejectsInvalidSingleNodeExposureBeforeDispatch()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var load = wrapper.Load;
+
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddWindExposure(0, 1, nodeId: 11)).ParamName, Is.EqualTo("typeNo"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddWindExposure(7, double.NaN, nodeId: 11)).ParamName, Is.EqualTo("exposureFactor"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddWindExposure(7, 1, nodeId: 0)).ParamName, Is.EqualTo("nodeId"));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [TestCase(0, 1d, 0d, "typeNo")]
+        [TestCase(7, double.NaN, 0d, "intensity")]
+        [TestCase(7, double.NegativeInfinity, 0d, "intensity")]
+        [TestCase(7, 1d, -1d, "height")]
+        [TestCase(7, 1d, double.NaN, "height")]
+        [TestCase(7, 1d, double.PositiveInfinity, "height")]
+        public void RejectsInvalidWindIntensityBeforeDispatch(int typeNo, double intensity, double height, string parameter)
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                wrapper.Load.AddWindIntensity(typeNo, intensity, height)).ParamName, Is.EqualTo(parameter));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void WindIntensityRejectsAMalformedNativeStatusWithoutRetry()
+        {
+            var native = new SingleLoadAssignmentNative { Reply = true };
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.AddWindIntensity(7, 1, 0));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "AddWindIntensity" }));
+        }
+
+        [Test]
         public void AssignsWindExposureThroughBothSelections() =>
             SingleLoadAssignmentFixture.VerifyWindExposureSelections();
 

@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261222 - 22 December 2026
+
+Added the single-node `AddWindExposure` overload and scalar `AddWindIntensity`. Both validate inputs before one OpenSTAAD call and return the native integer status. Intensity and height use the current model units. [Wind definition examples](Load-Definitions.md#add-wind-intensity-at-a-height).
+
 ## 1.0.0-preview.20261221.2 - 21 December 2026
 
 Added both sequence overloads of `AddWindExposure`. They validate all selected nodes before one native call, preserve the supplied order, and return the native status. [Assign wind exposure](Load-Definitions.md#assign-wind-exposure).

@@ -51,11 +51,22 @@ System.Console.WriteLine(status);
 
 ## Assign wind exposure
 
-Call `AddWindExposure` with an existing wind definition number, a finite nonnegative factor, and the selected analytical node numbers or `Node` records. STAAD.Pro uses the factor in the influence-area calculation for exposed joints. The adapter validates the entire selection, submits it in one call and returns the native integer status. Check for `0` before using the updated definition. [Bentley wind load specification](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.0/Help/en/topics/Commands_TechRef/r-stpst_Definition_of_Wind_Load.html).
+Call `AddWindExposure` with an existing wind definition number, a finite nonnegative factor, and an analytical node number, a sequence of node numbers or a sequence of `Node` records. STAAD.Pro uses the factor in the influence-area calculation for exposed joints. The adapter validates the entire selection, submits it in one call and returns the native integer status. Check for `0` before using the updated definition. [Bentley wind load specification](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.0/Help/en/topics/Commands_TechRef/r-stpst_Definition_of_Wind_Load.html).
 
 ~~~csharp
 int exposureStatus = wrapper.Load.AddWindExposure(typeNo: 7, exposureFactor: 0.75, nodeIds: new[] { 11, 19 });
 System.Console.WriteLine(exposureStatus);
+~~~
+
+## Add wind intensity at a height
+
+Call `AddWindIntensity` with an existing wind definition number, a finite pressure in the current force-per-area units and a finite, nonnegative height in the current length units. OpenSTAAD receives one scalar pair and returns its integer status. Check each result, inspect the definition before retrying a failure and save the model explicitly.
+
+~~~csharp
+int windIntensityStatus = wrapper.Load.AddWindIntensity(typeNo: 7, intensity: 1.24, height: 10.0);
+System.Console.WriteLine(windIntensityStatus);
+int nodeExposureStatus = wrapper.Load.AddWindExposure(typeNo: 7, exposureFactor: 0.75, nodeId: 11);
+System.Console.WriteLine(nodeExposureStatus);
 ~~~
 
 ## Create a load envelope

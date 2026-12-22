@@ -1326,5 +1326,45 @@ int exposureStatus = wrapper.Load.AddWindExposure(typeNo: 7, exposureFactor: 1, 
 System.Console.WriteLine(exposureStatus);
       </code></example>
     </member>
+    <member name="AddWindExposureByNodeId">
+      <summary>Assigns an exposure factor to one analytical node in an existing wind definition.</summary>
+      <param name="typeNo">Positive number of the existing wind definition.</param>
+      <param name="exposureFactor">Finite, nonnegative factor applied to the exposed joint's influence area.</param>
+      <param name="nodeId">Positive analytical node number in the acquired model.</param>
+      <returns>The native integer status. Zero indicates success and minus one indicates a general error.</returns>
+      <remarks>
+        <para>Validates the definition number, factor and node ID before a single <c>AddWindExposure</c> call with a one-element Int32 array. OpenSTAAD resolves the definition and node. Call on the owning COM thread.</para>
+        <para>Check the result before using the definition and save the model explicitly. Inspect the definition before retrying a dispatched failure because the call may already have changed it.</para>
+      </remarks>
+      <exception cref="ArgumentOutOfRangeException">The definition or node number is nonpositive, or the factor is negative or nonfinite.</exception>
+      <exception cref="InvalidOperationException">The Load binding is unusable or the status cannot be read as an Int32.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load interface lacks AddWindExposure.</exception>
+      <example><code>
+int nodeExposureStatus = wrapper.Load.AddWindExposure(typeNo: 7, exposureFactor: 0.75, nodeId: 11);
+System.Console.WriteLine(nodeExposureStatus);
+      </code></example>
+    </member>
+    <member name="AddWindIntensityAtHeight">
+      <summary>Adds one wind pressure and height pair to an existing wind definition.</summary>
+      <param name="typeNo">Positive number of the existing wind definition.</param>
+      <param name="intensity">Finite wind pressure in the current model's force-per-area units.</param>
+      <param name="height">Finite, nonnegative height in the current model's length units.</param>
+      <returns>The native integer status. Zero indicates success and minus one indicates a general error.</returns>
+      <remarks>
+        <para>Submits the supplied pressure and height as scalar Double values in one <c>AddWindIntensity</c> call on the owning COM thread. OpenSTAAD decides whether the pair is valid for the definition.</para>
+        <para>Use the current model units, check the native result and save explicitly. Inspect the wind definition before retrying a dispatched failure.</para>
+      </remarks>
+      <exception cref="ArgumentOutOfRangeException">The definition number is nonpositive, the pressure is nonfinite, or the height is negative or nonfinite.</exception>
+      <exception cref="InvalidOperationException">The Load binding is unusable or the status cannot be read as an Int32.</exception>
+      <exception cref="ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load interface lacks AddWindIntensity.</exception>
+      <example><code>
+int windIntensityStatus = wrapper.Load.AddWindIntensity(typeNo: 7, intensity: 1.24, height: 10.0);
+System.Console.WriteLine(windIntensityStatus);
+      </code></example>
+    </member>
   </members>
 </doc>

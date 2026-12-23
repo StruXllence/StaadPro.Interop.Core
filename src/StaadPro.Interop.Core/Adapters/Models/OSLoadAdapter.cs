@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models.Root;
+using StaadPro.Interop.Core.Models.Loads.Seismic;
 using StaadPro.Interop.Core.Models.Loads.Wind;
 using StaadPro.Interop.Core.Services.Output;
 using StaadPro.Interop.Core.Adapters.Interfaces;
@@ -393,13 +394,52 @@ namespace StaadPro.Interop.Core.Adapters.Models
             {
                 ArgumentNullException.ThrowIfNull(parameters);
                 parameters.Validate();
-                var structure = WindStructure.ForProfile(parameters);
+                var structure = WindStructure.ForProfile(parameters.StructureData);
                 object count = wrapper.RawLoad.ComputeWallWindPressureProfile(
                     (int)parameters.LoadingCode, parameters.WindSpeed, (int)parameters.BuildingClassification,
                     structure.TypeCode, (int)parameters.ExposureCategory, parameters.ConsiderEscarpment ? 1 : 0,
                     parameters.Units.ToIntArray(), parameters.EscarpmentData.ToDoubleArray(), structure.Values,
                     (int)parameters.WallType);
                 return NativeValues.ReadInt32(count, "ComputeWallWindPressureProfile point count");
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ComputeWallWindPressureProfileASCE72016']/*" />
+        public int ComputeWallWindPressureProfileASCE72016(ASCE72016WallWindPressureProfileParameters parameters) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentNullException.ThrowIfNull(parameters);
+                parameters.Validate();
+                var structure = WindStructure.ForProfile(parameters.StructureData);
+                object count = wrapper.RawLoad.ComputeWallWindPressureProfileASCE72016(
+                    parameters.WindSpeed, parameters.HeightAboveSeaLevel, (int)parameters.BuildingClassification,
+                    structure.TypeCode, (int)parameters.ExposureCategory, parameters.ConsiderEscarpment ? 1 : 0,
+                    parameters.Units.ToIntArray(), parameters.EscarpmentData.ToDoubleArray(), structure.Values,
+                    (int)parameters.WallType);
+                return NativeValues.ReadInt32(count, "ComputeWallWindPressureProfileASCE72016 point count");
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefinition']/*" />
+        public bool AddSeismicDefinition(SeismicCode code, bool considerAccidentalTorsion = false) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                if (!Enum.IsDefined(code))
+                    throw new ArgumentOutOfRangeException(nameof(code));
+
+                if (code == SeismicCode.NRC2020 &&
+                    wrapper.StaadVersion is not ({ Major: 25, Update: 0, Revision: 1, Build: 424 } or
+                                                { Major: 26, Update: 0, Revision: 0, Build: 340 }))
+                    throw new NotSupportedException("NRC 2020 requires the reviewed STAAD.Pro 25.00.01.424 or 26.00.00.340 definition contract.");
+
+                object status = wrapper.RawLoad.AddSeismicDefinition((int)code, considerAccidentalTorsion ? 1 : 0);
+                if (status is bool success)
+                    return success;
+
+                return NativeValues.ReadInt32(status, "AddSeismicDefinition status") switch
+                {
+                    0 => false,
+                    1 or -1 => true,
+                    _ => throw new InvalidOperationException("OpenSTAAD returned an invalid seismic definition acknowledgement.")
+                };
             });
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />

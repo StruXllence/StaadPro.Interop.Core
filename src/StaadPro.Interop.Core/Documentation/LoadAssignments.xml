@@ -1513,5 +1513,59 @@ int points = wrapper.Load.ComputeWallWindPressureProfile(parameters: request);
 System.Console.WriteLine(points);
       </code></example>
     </member>
+    <member name="ComputeWallWindPressureProfileASCE72016">
+      <summary>Computes a wall pressure profile using ASCE 7-2016 and returns the number of generated points.</summary>
+      <param name="parameters">Wind speed, ground elevation, classification, exposure, topography, structure dimensions and target wall in the configured units. The default units are mph and feet.</param>
+      <returns>The native profile point count, or a native error code such as -1. Zero reports no points.</returns>
+      <remarks>
+        <para>Ground elevation is used in the calculation of Ke. Use this method for ASCE 7-2016 or <c>ComputeWallWindPressureProfile</c> for an earlier edition. The result contains the count. Pressure and height values are outside this return contract.</para>
+        <para>The profile call uses the three enclosure classifications and the four tank cross-section categories shared with the older profile call. A partially open building needs the definition API's separate classification. For sign and tower profiles the adapter sends frequency and damping before solidity.</para>
+        <para>Call on the session's owning COM thread and keep the inputs stable throughout the call. OpenSTAAD receives the selected units with the supplied values. Saving, assigning loads and running analysis are separate operations.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException">The request or a required nested configuration is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A code is undefined, a number is nonfinite, or an input is out of range.</exception>
+      <exception cref="System.ArgumentException">Custom structure data fails to supply seven values in definition order.</exception>
+      <exception cref="System.NotSupportedException">The requested building uses the partially open classification, which has no separate code in the profile call.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale or the native reply has an unsupported type or range.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the calculation request.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Load interface lacks this native method.</exception>
+      <example><code>
+var profile2016 = new StaadPro.Interop.Core.Models.Loads.Wind.ASCE72016WallWindPressureProfileParameters
+{
+    WindSpeed = 40,
+    HeightAboveSeaLevel = 120,
+    Units = StaadPro.Interop.Core.Models.Loads.Wind.WindUnitsConfiguration.CreateMetric(),
+    StructureData = new StaadPro.Interop.Core.Models.Loads.Wind.ASCE7BuildingData
+    {
+        Height = 12, LengthAlongWindDirection = 30, WidthNormalToWindDirection = 18
+    }
+};
+int points = wrapper.Load.ComputeWallWindPressureProfileASCE72016(parameters: profile2016);
+System.Console.WriteLine(points);
+      </code></example>
+    </member>
+    <member name="AddSeismicDefinition">
+      <summary>Adds a seismic definition with default parameters for the selected design standard.</summary>
+      <param name="code">The definition's design standard. Use a defined <see cref="StaadPro.Interop.Core.Models.Loads.Seismic.SeismicCode"/> value.</param>
+      <param name="considerAccidentalTorsion">Set true to include accidental torsion. The default false omits it.</param>
+      <returns>True when OpenSTAAD acknowledges creation. False when it reports failure.</returns>
+      <remarks>
+        <para>Choose the definition code for your model. Member-weight commands use a separate code table. The NRC 2020 definition code is accepted on native builds 25.00.01.424 and 26.00.00.340. This check uses the version of the acquired STAAD session.</para>
+        <para>Use on the session's owning COM thread. The adapter issues one request and interprets Boolean or integral 0, 1 and -1 acknowledgements. Configure code-specific parameters, weights and load cases separately. Inspect the model after a native failure before retrying.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="code"/> is undefined.</exception>
+      <exception cref="System.NotSupportedException">NRC 2020 was requested and the native version is missing or has no reviewed mapping for that definition code.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale or the native acknowledgement is invalid.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the definition request.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Load interface lacks this native method.</exception>
+      <example><code>
+bool added = wrapper.Load.AddSeismicDefinition(
+    code: StaadPro.Interop.Core.Models.Loads.Seismic.SeismicCode.IS1893_2016,
+    considerAccidentalTorsion: true);
+System.Console.WriteLine(added);
+      </code></example>
+    </member>
   </members>
 </doc>

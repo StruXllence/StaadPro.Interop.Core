@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models.Root;
+using StaadPro.Interop.Core.Models.Loads.Seismic;
 using StaadPro.Interop.Core.Models.Loads.Wind;
 namespace StaadPro.Interop.Core.Adapters.Interfaces
 {
@@ -182,6 +183,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ComputeWallWindPressureProfile']/*" />
         int ComputeWallWindPressureProfile(WallWindPressureProfileParameters parameters);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ComputeWallWindPressureProfileASCE72016']/*" />
+        int ComputeWallWindPressureProfileASCE72016(ASCE72016WallWindPressureProfileParameters parameters);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefinition']/*" />
+        bool AddSeismicDefinition(SeismicCode code, bool considerAccidentalTorsion = false);
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList);

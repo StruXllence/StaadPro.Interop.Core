@@ -37,8 +37,8 @@ namespace StaadPro.Interop.Core.Services.Load
         internal static WindStructure ForDefinition(ASCE7WindDefinitionParameters parameters) =>
             new(parameters.StructureData, parameters.Publication, profile: false);
 
-        // All three pre-2016 codes share the legacy structure encoding.
-        internal static WindStructure ForProfile(WallWindPressureProfileParameters parameters) =>
-            new(parameters.StructureData, ASCE7Publication.ASCE7_05_10, profile: true);
+        // Both profile calls use the legacy enclosure and tank codes, including ASCE 7-2016.
+        internal static WindStructure ForProfile(IASCE7StructureData structure) =>
+            new(structure, ASCE7Publication.ASCE7_05_10, profile: true);
     }
 }

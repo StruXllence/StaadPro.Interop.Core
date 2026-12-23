@@ -126,6 +126,40 @@ Set the corresponding user-input flag for each manual factor. For example, set `
 
 `ComputeWallWindPressureProfile` returns the count of height and intensity pairs. Pressure values are separate from this result. A general error returns `-1`. The definition call returns zero on success and preserves integer error codes. A Boolean success also returns zero and a Boolean failure throws. Check the model after an error and save edits separately. Verify the selected inputs and results in your STAAD.Pro version. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).
 
+## ASCE 7-2016 wall pressure profiles
+
+Call `ComputeWallWindPressureProfileASCE72016` with the structure data, wind speed and ground elevation in the selected units. Ground elevation contributes to the Ke calculation. The profile call uses the same building enclosure and tank cross-section codes as the earlier profile call. For a partially open building, use the separate `AddWindDefinitionASCE7Parameters` method with the 2016 publication.
+
+~~~csharp
+var profile2016 = new StaadPro.Interop.Core.Models.Loads.Wind.ASCE72016WallWindPressureProfileParameters
+{
+    WindSpeed = 40,
+    HeightAboveSeaLevel = 120,
+    Units = windUnits,
+    StructureData = windBuilding
+};
+int points2016 = wrapper.Load.ComputeWallWindPressureProfileASCE72016(parameters: profile2016);
+if (points2016 < 0)
+    throw new InvalidOperationException($"Wind profile status {points2016}");
+Console.WriteLine($"Generated {points2016} points.");
+~~~
+
+This example reuses the metric structure inputs above. The result is a point count. To add known pressure and height pairs to a wind definition, use `AddWindIntensity`. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).
+
+## Add a seismic definition
+
+Use `AddSeismicDefinition(code, considerAccidentalTorsion)` to create the default definition for a `SeismicCode`. Omitting the second argument leaves accidental torsion off. Configure code-specific parameters and seismic weights separately after creation. The NRC 2020 code is available through the reviewed 25.00.01.424 and 26.00.00.340 native builds.
+
+~~~csharp
+bool seismicDefinitionAdded = wrapper.Load.AddSeismicDefinition(
+    code: StaadPro.Interop.Core.Models.Loads.Seismic.SeismicCode.IS1893_2016,
+    considerAccidentalTorsion: true);
+if (!seismicDefinitionAdded)
+    throw new InvalidOperationException("OpenSTAAD declined the seismic definition.");
+~~~
+
+Check the result before making other model changes. A false acknowledgement is returned as false. A malformed acknowledgement throws. Save the model explicitly after reviewing the definition and its parameters. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

@@ -61,6 +61,10 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
+## Version 1.0.0-preview.20261223
+
+Use `ComputeWallWindPressureProfileASCE72016` to calculate the point count for an ASCE 7-2016 wall profile with explicit wind speed and ground elevation. Use `AddSeismicDefinition` with a typed definition code and an optional accidental torsion flag. [Load definition examples](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#asce-7-2016-wall-pressure-profiles).
+
 ## Version 1.0.0-preview.20261222.4
 
 Use `AddWindDefinitionASCE7Parameters` to define ASCE 7 wind inputs with explicit units and optional factor overrides. Use `ComputeWallWindPressureProfile` to get the number of pressure points for a pre-2016 loading code. [ASCE 7 wind examples](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#asce-7-wind-inputs).

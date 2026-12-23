@@ -9,6 +9,7 @@ using StaadPro.Interop.Core.Base;
 using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Enums;
 using StaadPro.Interop.Core.Models;
+using StaadPro.Interop.Core.Models.Loads.Seismic;
 using StaadPro.Interop.Core.Models.Loads.Wind;
 
 public sealed class SingleLoadAssignmentNative : NodalLoadNative
@@ -123,6 +124,23 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
             [code, category, structureType, exposure, escarpment, wall], null, [speed]);
     }
 
+    public object ComputeWallWindPressureProfileASCE72016(double speed, double elevation, int category,
+        int structureType, int exposure, int escarpment, int[] units, double[] terrain, double[] structure, int wall)
+    {
+        WindUnits = units;
+        Terrain = terrain;
+        Structure = structure;
+        return Record(nameof(ComputeWallWindPressureProfileASCE72016),
+            [category, structureType, exposure, escarpment, wall], null, [speed, elevation]);
+    }
+
+    public object AddSeismicDefinition(object type, object accidental)
+    {
+        if (type is not int code || accidental is not int torsion || torsion is not (0 or 1))
+            throw new ArgumentException("Seismic definition requires an Int32 code and torsion flag.");
+        return Record(nameof(AddSeismicDefinition), [code, torsion], null, []);
+    }
+
     public List<int> DeletedWindTypes { get; } = [];
 
     public object DeleteWindDefinition(object typeNo)
@@ -185,6 +203,48 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
 
 internal static class SingleLoadAssignmentFixture
 {
+    internal static void VerifyAsce2016ProfileAndSeismicDefinition()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = 8 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        var adapter = (OSLoadAdapter)load;
+        var profile = new ASCE72016WallWindPressureProfileParameters
+        {
+            WindSpeed = 42.5, HeightAboveSeaLevel = 140, BuildingClassification = ASCE7BuildingClassification.CategoryIII,
+            ExposureCategory = ASCE7ExposureCategory.ExposureD, ConsiderEscarpment = true,
+            EscarpmentData = new WindEscarpmentData(EscarpmentTopographyType.TwoDimensionalRidge, 10, 50, -9),
+            Units = WindUnitsConfiguration.CreateMetric(), WallType = ASCE7WallType.SideWall,
+            StructureData = new ASCE7TrussedTowerData { Height = 60, Width = 6, SolidAreaPercentage = 35, NaturalFrequency = 2, DampingRatio = 0.04 }
+        };
+        if (adapter.ComputeWallWindPressureProfileASCE72016(parameters: profile) != 8 ||
+            !native.Ids.SequenceEqual(new[] { 2, 5, 3, 1, 2 }) ||
+            !native.Values.SequenceEqual(new[] { 42.5, 140 }) ||
+            !native.WindUnits.SequenceEqual(new[] { 1, 4, 4, 4, 4, 4, 4, 4 }) ||
+            !native.Terrain.SequenceEqual(new[] { 0d, 10, 50, -9 }) ||
+            !native.Structure.SequenceEqual(new[] { 1d, 60, 6, 2, 0.04, 35, 0 }))
+            throw new InvalidOperationException("Unexpected ASCE 7-2016 profile inputs or point count.");
+
+        native.Reply = true;
+        if (!load.AddSeismicDefinition(code: SeismicCode.IS1893_2016, considerAccidentalTorsion: true) ||
+            !native.Ids.SequenceEqual(new[] { 12, 1 }))
+            throw new InvalidOperationException("The seismic code or enabled torsion flag was not passed through.");
+
+        native.Reply = false;
+        if (adapter.AddSeismicDefinition(code: SeismicCode.IBC2018) || !native.Ids.SequenceEqual(new[] { 17, 0 }) ||
+            !native.Calls.SequenceEqual(new[] { "ComputeWallWindPressureProfileASCE72016", "AddSeismicDefinition", "AddSeismicDefinition" }) ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("Unexpected seismic default torsion, acknowledgement or native dispatch.");
+
+        foreach (Type owner in new[] { typeof(IOSLoad), typeof(OSLoadAdapter) })
+        {
+            var optional = owner.GetMethod("AddSeismicDefinition")!.GetParameters()[1];
+            if (optional.ParameterType != typeof(bool) || optional.Name != "considerAccidentalTorsion" ||
+                !optional.IsOptional || !Equals(optional.DefaultValue, false))
+                throw new InvalidOperationException("Expected an optional Boolean accidental torsion flag defaulted to false.");
+        }
+    }
+
     internal static void VerifyAsceWind()
     {
         var native = new SingleLoadAssignmentNative { Reply = true };

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using NUnit.Framework;
 using StaadPro.Interop.Core.Models;
@@ -43,6 +45,49 @@ namespace StaadPro.Interop.Core.Tests.Adapters
                 Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
                     load.ModifySeismicDefinitionParam("ZONE", badValue)).ParamName, Is.EqualTo("value"));
 
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void AppliesTheCapturedSeismicParametersInOrder() =>
+            SingleLoadAssignmentFixture.VerifySeismicParameterBatch();
+
+        [Test]
+        public void StopsASeismicBatchAtTheFirstFailedStatus()
+        {
+            var native = new SingleLoadAssignmentNative { FailOnWrite = 2 };
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var parameters = new Dictionary<string, double> { ["ZONE"] = 0.16, ["RF"] = 5, ["I"] = 1.5 };
+
+            Assert.That(wrapper.Load.ModifySeismicDefinitionParams(parameters), Is.EqualTo(-1));
+            Assert.That(native.SeismicUpdates, Is.EqualTo(parameters.Take(2)));
+            Assert.That(native.Calls, Is.EqualTo(new[] { "ModifySeismicDefinitionParams", "ModifySeismicDefinitionParams" }));
+        }
+
+        [Test]
+        public void ValidatesTheCompleteSeismicBatchBeforeAnyWrite()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var invalidKey = new Dictionary<string, double> { ["ZONE"] = 0.16, ["rf"] = 5 };
+            var invalidValue = new Dictionary<string, double> { ["ZONE"] = 0.16, ["RF"] = double.NaN };
+
+            Assert.That(Assert.Throws<ArgumentException>(() =>
+                wrapper.Load.ModifySeismicDefinitionParams(invalidKey)).ParamName, Is.EqualTo("parameters"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                wrapper.Load.ModifySeismicDefinitionParams(invalidValue)).ParamName, Is.EqualTo("parameters"));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void RejectsANullSeismicBatchAndAcceptsAnEmptyBatchWithoutDispatch()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+
+            Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                wrapper.Load.ModifySeismicDefinitionParams(null)).ParamName, Is.EqualTo("parameters"));
+            Assert.That(wrapper.Load.ModifySeismicDefinitionParams(new Dictionary<string, double>()), Is.Zero);
             Assert.That(native.Calls, Is.Empty);
         }
 

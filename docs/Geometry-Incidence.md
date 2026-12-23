@@ -221,6 +221,10 @@ Pass physical-member objects to `SelectMultiplePhysicalMembers` when you already
 
 `StaadInput.BuildContact(slot, state, anchor)` prepares input for one assumed state. Open travel uses the released support. A rigid stop enforces the signed gap. An elastic stop uses an `AxialStopAnchor` to place an auxiliary truss member and yields its node as the reaction location. Supply consistent units and available auxiliary IDs. Insert the fragments with `ApplyToTemplate` and check the solved contact state separately.
 
+## Calculate an elastic stop's auxiliary member area
+
+Use `StaadInput.CalculateAxialStopArea(stopStiffness: 2000, memberLength: 4, elasticModulus: 80000)` to inspect the required area independently of the command builder. The example yields `0.1` in squared length units. Use consistent force and length units and the auxiliary member's represented length. `BuildContact` computes the same area from its placed coordinates and prepares the complete elastic contact branch.
+
 ## Merge existing nodes and assign a linear support
 
 Use `MergeNodesExtended` with the current `wrapper.Root`, a retained node, and the distinct nodes to merge, including the retained ID. The adapter checks the input IDs before the merge and verifies the node inventory after it. STAAD.Pro updates connectivity. Review the affected members, elements and assignments before saving.

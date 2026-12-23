@@ -142,12 +142,16 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
     }
 
     public string? SeismicParameterName { get; private set; }
+    public List<KeyValuePair<string, double>> SeismicUpdates { get; } = [];
+    public Action? OnSeismicParameterUpdate { get; set; }
 
     public object ModifySeismicDefinitionParams(object name, object value)
     {
         if (name is not string keyword || value is not double number)
             throw new ArgumentException("A seismic parameter update requires a string keyword and a Double value.");
         SeismicParameterName = keyword;
+        SeismicUpdates.Add(new KeyValuePair<string, double>(keyword, number));
+        OnSeismicParameterUpdate?.Invoke();
         return Record(nameof(ModifySeismicDefinitionParams), [], null, [number]);
     }
 
@@ -253,6 +257,20 @@ internal static class SingleLoadAssignmentFixture
                 !optional.IsOptional || !Equals(optional.DefaultValue, false))
                 throw new InvalidOperationException("Expected an optional Boolean accidental torsion flag defaulted to false.");
         }
+    }
+
+    internal static void VerifySeismicParameterBatch()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = true };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        var parameters = new Dictionary<string, double> { ["RF"] = 5, ["ZONE"] = 0.16 };
+        var expected = parameters.ToArray();
+        native.OnSeismicParameterUpdate = parameters.Clear;
+
+        if (wrapper.Load.ModifySeismicDefinitionParams(parameters: parameters) != 0 ||
+            !native.SeismicUpdates.SequenceEqual(expected) || native.Writes != expected.Length ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("The seismic batch did not preserve the captured order and values.");
     }
 
     internal static void VerifyIntegerSeismicDefinitionAndParameterEdit()

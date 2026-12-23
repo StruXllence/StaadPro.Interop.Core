@@ -196,6 +196,9 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ModifySeismicDefinitionParam']/*" />
         int ModifySeismicDefinitionParam(string parameterName, double value);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ModifySeismicDefinitionParams']/*" />
+        int ModifySeismicDefinitionParams(IDictionary<string, double> parameters);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList);
 

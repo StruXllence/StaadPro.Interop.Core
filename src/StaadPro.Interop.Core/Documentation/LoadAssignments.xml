@@ -1610,5 +1610,30 @@ int status = wrapper.Load.ModifySeismicDefinitionParam(parameterName: "ZONE", va
 System.Console.WriteLine(status);
       </code></example>
     </member>
+    <member name="ModifySeismicDefinitionParams">
+      <summary>Updates the supplied keyword and value pairs in the existing seismic definition.</summary>
+      <param name="parameters">The dictionary of code-specific keywords and finite numeric values. Keywords start with an uppercase ASCII letter and contain only uppercase ASCII letters or digits. Its enumeration order determines the update order.</param>
+      <returns>Zero when all entries succeed or the dictionary is empty. Otherwise, returns the first nonzero native status. Native Boolean acknowledgements are mapped to zero for true and minus one for false.</returns>
+      <remarks>
+        <para>Use this overload for a set of related parameters. Use <c>ModifySeismicDefinitionParam</c> for a single update. Create the definition first and use keys and values appropriate to its seismic code.</para>
+        <para>The adapter copies and validates all entries before the first write. All writes use the same current Load binding on its owning COM thread. Requests stop at the first failed status or exception. Previously applied updates can remain in the model. Review the definition before retrying or saving.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="parameters"/> or an entry's keyword is null.</exception>
+      <exception cref="System.ArgumentException">A keyword has an invalid form.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">An entry's value is nonfinite.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale, the caller is on the wrong thread, or a native status is malformed.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during an update.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Load interface lacks <c>ModifySeismicDefinitionParams</c>.</exception>
+      <example><code>
+var updates = new System.Collections.Generic.Dictionary&lt;string, double&gt;
+{
+    ["ZONE"] = 0.16,
+    ["RF"] = 5
+};
+int status = wrapper.Load.ModifySeismicDefinitionParams(parameters: updates);
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
   </members>
 </doc>

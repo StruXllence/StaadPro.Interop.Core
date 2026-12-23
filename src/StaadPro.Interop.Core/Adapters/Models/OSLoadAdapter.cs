@@ -452,21 +452,54 @@ namespace StaadPro.Interop.Core.Adapters.Models
         public int ModifySeismicDefinitionParam(string parameterName, double value) =>
             Wrapper.UseLoadBinding(this, wrapper =>
             {
-                ArgumentNullException.ThrowIfNull(parameterName);
-                if (parameterName.Length == 0 || !char.IsAsciiLetterUpper(parameterName[0]) ||
-                    parameterName.Any(character => !char.IsAsciiLetterUpper(character) && !char.IsAsciiDigit(character)))
-                    throw new ArgumentException("Supply an uppercase STAAD parameter keyword such as ZONE or SA1.", nameof(parameterName));
-                if (!double.IsFinite(value))
-                    throw new ArgumentOutOfRangeException(nameof(value), "Supply a finite seismic parameter value.");
-
-                object status = wrapper.RawLoad.ModifySeismicDefinitionParams(parameterName, value);
-                return status switch
-                {
-                    true => 0,
-                    false => -1,
-                    _ => NativeValues.ReadInt32(status, "ModifySeismicDefinitionParams status")
-                };
+                ValidateSeismicParameter(parameterName, value);
+                return WriteSeismicParameter((object)wrapper.RawLoad, parameterName, value);
             });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ModifySeismicDefinitionParams']/*" />
+        public int ModifySeismicDefinitionParams(IDictionary<string, double> parameters) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentNullException.ThrowIfNull(parameters);
+
+                var updates = new List<KeyValuePair<string, double>>(parameters.Count);
+                foreach (var parameter in parameters)
+                {
+                    ValidateSeismicParameter(parameter.Key, parameter.Value, nameof(parameters));
+                    updates.Add(parameter);
+                }
+
+                object load = wrapper.RawLoad;
+                foreach (var parameter in updates)
+                {
+                    int status = WriteSeismicParameter(load, parameter.Key, parameter.Value);
+                    if (status != 0)
+                        return status;
+                }
+
+                return 0;
+            });
+
+        private static void ValidateSeismicParameter(string parameterName, double value, string collectionName = null)
+        {
+            ArgumentNullException.ThrowIfNull(parameterName, collectionName ?? nameof(parameterName));
+            if (parameterName.Length == 0 || !char.IsAsciiLetterUpper(parameterName[0]) ||
+                parameterName.Any(character => !char.IsAsciiLetterUpper(character) && !char.IsAsciiDigit(character)))
+                throw new ArgumentException("Supply an uppercase STAAD parameter keyword such as ZONE or SA1.", collectionName ?? nameof(parameterName));
+            if (!double.IsFinite(value))
+                throw new ArgumentOutOfRangeException(collectionName ?? nameof(value), "Supply a finite seismic parameter value.");
+        }
+
+        private static int WriteSeismicParameter(object load, string parameterName, double value)
+        {
+            object status = ((dynamic)load).ModifySeismicDefinitionParams(parameterName, value);
+            return status switch
+            {
+                true => 0,
+                false => -1,
+                _ => NativeValues.ReadInt32(status, "ModifySeismicDefinitionParams status")
+            };
+        }
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         public IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList) =>

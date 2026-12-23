@@ -177,6 +177,22 @@ if (seismicParameterStatus != 0)
 
 Use a keyword from the definition's seismic code table and a finite value in the applicable units. Keywords use uppercase ASCII letters and digits, beginning with a letter. The adapter sends one update. Zero means success and native integer error codes are preserved. A Boolean acknowledgement yields zero for success or `-1` for failure. Review the definition before saving. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).
 
+## Update a batch of seismic parameters
+
+Use `ModifySeismicDefinitionParams` when you already have multiple keyword and value pairs for an existing seismic definition. The adapter validates all entries and snapshots their enumeration order before it writes. An empty dictionary returns zero without sending an update.
+
+~~~csharp
+var loadedSeismicParameters = new System.Collections.Generic.Dictionary<string, double>
+{
+    ["ZONE"] = 0.16,
+    ["RF"] = 5
+};
+int batchStatus = wrapper.Load.ModifySeismicDefinitionParams(parameters: loadedSeismicParameters);
+System.Console.WriteLine(batchStatus);
+~~~
+
+The batch stops at the first nonzero native status or exception. Earlier writes can remain in the model. Check the definition before retrying. Use `ModifySeismicDefinitionParam` if you have one setting.
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

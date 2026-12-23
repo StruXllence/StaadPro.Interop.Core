@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261223.2 - 23 December 2026
+
+Added `ModifySeismicDefinitionParams` for ordered batch updates of an existing seismic definition. Added `StaadInput.CalculateAxialStopArea` to calculate the auxiliary member area for an elastic sliding stop. [Seismic batch updates](Load-Definitions.md#update-a-batch-of-seismic-parameters) · [Elastic stop area](Geometry-Incidence.md#calculate-an-elastic-stops-auxiliary-member-area).
+
 ## 1.0.0-preview.20261223.1 - 23 December 2026
 
 Added the integer `AddSeismicDefinition` overload with the original optional torsion setting. Added `ModifySeismicDefinitionParam` to send a code-specific keyword and value and report the native status. [Seismic definition examples](Load-Definitions.md#work-with-numeric-seismic-definition-codes).

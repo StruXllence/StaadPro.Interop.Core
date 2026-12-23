@@ -480,6 +480,20 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return 0;
             });
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ModifySeismicDefinitionParamsIS1893_2016']/*" />
+        public int ModifySeismicDefinitionParams(IS1893_2016SeismicParameters parameters)
+        {
+            ArgumentNullException.ThrowIfNull(parameters);
+            return ModifySeismicDefinitionParams(parameters.ToParameterDictionary());
+        }
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ModifySeismicDefinitionParamsIS1893_2002']/*" />
+        public int ModifySeismicDefinitionParams(IS1893_2002SeismicParameters parameters)
+        {
+            ArgumentNullException.ThrowIfNull(parameters);
+            return ModifySeismicDefinitionParams(parameters.ToParameterDictionary());
+        }
+
         private static void ValidateSeismicParameter(string parameterName, double value, string collectionName = null)
         {
             ArgumentNullException.ThrowIfNull(parameterName, collectionName ?? nameof(parameterName));

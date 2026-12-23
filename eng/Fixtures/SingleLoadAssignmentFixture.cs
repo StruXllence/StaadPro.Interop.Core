@@ -259,6 +259,41 @@ internal static class SingleLoadAssignmentFixture
         }
     }
 
+    internal static void VerifyIs1893Batches()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = true };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad contract = wrapper.Load;
+        var current = new IS1893_2016SeismicParameters
+        {
+            Zone = 0.24, ResponseReductionFactor = 3, ImportanceFactor = 1.2,
+            SoilType = 3, StructureType = 2, Damping = 0.07, PeriodX = 0.8, PeriodZ = 0.9,
+            FoundationDepth = 2.5, GroundLevel = -4.5, SpectralAcceleration = 0.66,
+            DuctilityFactor = 1.2, Height = 15.5, BaseDimensionX = 8.5, BaseDimensionZ = 10.5
+        };
+        var currentKeys = new[] { "ZONE", "RF", "I", "SS", "ST", "DM", "PX", "PZ", "DT", "GL", "SA", "DF", "HT", "DX", "DZ" };
+        var currentNumbers = new[] { 0.24, 3, 1.2, 3, 2, 0.07, 0.8, 0.9, 2.5, -4.5, 0.66, 1.2, 15.5, 8.5, 10.5 };
+        native.OnSeismicParameterUpdate = () => current.BaseDimensionZ = double.NaN;
+        if (contract.ModifySeismicDefinitionParams(parameters: current) != 0 ||
+            !native.SeismicUpdates.Select(x => x.Key).SequenceEqual(currentKeys) ||
+            !native.SeismicUpdates.Select(x => x.Value).SequenceEqual(currentNumbers) ||
+            native.Writes != currentKeys.Length)
+            throw new InvalidOperationException("The IS 1893-2016 update did not use the captured keyword order and values.");
+
+        var earlier = new IS1893_2002SeismicParameters { PeriodX = 1.75, GroundLevel = -2 };
+        native.OnSeismicParameterUpdate = null;
+        native.Reply = (short)0;
+        var adapter = (OSLoadAdapter)contract;
+        if (adapter.ModifySeismicDefinitionParams(parameters: earlier) != 0 ||
+            !native.SeismicUpdates.Skip(currentKeys.Length).Select(x => x.Key).SequenceEqual(currentKeys.Take(10)) ||
+            !native.SeismicUpdates.Skip(currentKeys.Length).Select(x => x.Value).SequenceEqual(
+                new[] { 0.16, 5, 1, 2, 1, 0.05, 1.75, 0, 0, -2 }) ||
+            native.Writes != currentKeys.Length + 10 ||
+            native.Calls.Any(x => x != "ModifySeismicDefinitionParams") ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("The IS 1893-2002/2005 update used an unexpected request.");
+    }
+
     internal static void VerifySeismicParameterBatch()
     {
         var native = new SingleLoadAssignmentNative { Reply = true };

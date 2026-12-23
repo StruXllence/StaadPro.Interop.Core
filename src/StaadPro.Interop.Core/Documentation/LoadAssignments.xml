@@ -1635,5 +1635,49 @@ int status = wrapper.Load.ModifySeismicDefinitionParams(parameters: updates);
 System.Console.WriteLine(status);
       </code></example>
     </member>
+    <member name="ModifySeismicDefinitionParamsIS1893_2016">
+      <summary>Applies typed parameters to the existing IS 1893-2016 seismic definition.</summary>
+      <param name="parameters">The non-null <see cref="StaadPro.Interop.Core.Models.Loads.Seismic.IS1893_2016SeismicParameters"/> for the acquired model. Use seconds for periods, a fraction for damping and current model length units for coordinates and dimensions.</param>
+      <returns>Zero when all updates succeed, or the first nonzero native status. A Boolean success is treated as zero and a Boolean failure as -1.</returns>
+      <remarks>
+        <para>Create or select the matching seismic definition before calling. The parameter builder supplies ZONE, RF, I, SS, ST, DM, PX, PZ, DT and GL in that order. The optional SA, DF, HT, DX and DZ keys follow when their properties have values. STAAD uses SA over SS and DF over DM when both alternatives are supplied.</para>
+        <para>STAAD gives GL priority over DT when both are supplied. Use the dictionary overload to control which keys are sent. Review the active definition and the effect of any existing settings.</para>
+        <para>All supplied values must be finite. Call on the owning COM thread. The batch stops at the first failure. Earlier updates can remain applied, so inspect the definition before retrying or saving.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="parameters"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A supplied number is nonfinite.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale or a native status has an unsupported type or range.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during a parameter update.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks <c>ModifySeismicDefinitionParams</c>.</exception>
+      <example><code>
+// Supply your model's inputs before applying the parameters.
+var options = new StaadPro.Interop.Core.Models.Loads.Seismic.IS1893_2016SeismicParameters();
+int status = wrapper.Load.ModifySeismicDefinitionParams(parameters: options);
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
+    <member name="ModifySeismicDefinitionParamsIS1893_2002">
+      <summary>Applies typed parameters to the existing IS 1893-2002/2005 seismic definition.</summary>
+      <param name="parameters">The non-null <see cref="StaadPro.Interop.Core.Models.Loads.Seismic.IS1893_2002SeismicParameters"/> for the acquired model. Use seconds for periods, a fraction for damping and current model length units for coordinates and dimensions.</param>
+      <returns>Zero when all updates succeed, or the first nonzero native status. A Boolean success is treated as zero and a Boolean failure as -1.</returns>
+      <remarks>
+        <para>Create or select the matching seismic definition before calling. The parameter builder supplies ZONE, RF, I, SS, ST, DM, PX, PZ, DT and GL in that order. To submit additional keywords for the existing 2002/2005 definition, pass them to the dictionary overload.</para>
+        <para>STAAD gives GL priority over DT when both are supplied. Use the dictionary overload to control which keys are sent. Review the active definition and the effect of any existing settings.</para>
+        <para>All supplied values must be finite. Call on the owning COM thread. The batch stops at the first failure. Earlier updates can remain applied, so inspect the definition before retrying or saving.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="parameters"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A supplied number is nonfinite.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale or a native status has an unsupported type or range.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during a parameter update.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks <c>ModifySeismicDefinitionParams</c>.</exception>
+      <example><code>
+// Supply your model's inputs before applying the parameters.
+var options = new StaadPro.Interop.Core.Models.Loads.Seismic.IS1893_2002SeismicParameters();
+int status = wrapper.Load.ModifySeismicDefinitionParams(parameters: options);
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
   </members>
 </doc>

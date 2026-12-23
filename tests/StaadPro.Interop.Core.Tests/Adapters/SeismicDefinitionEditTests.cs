@@ -86,7 +86,7 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
 
             Assert.That(Assert.Throws<ArgumentNullException>(() =>
-                wrapper.Load.ModifySeismicDefinitionParams(null)).ParamName, Is.EqualTo("parameters"));
+                wrapper.Load.ModifySeismicDefinitionParams((IDictionary<string, double>)null)).ParamName, Is.EqualTo("parameters"));
             Assert.That(wrapper.Load.ModifySeismicDefinitionParams(new Dictionary<string, double>()), Is.Zero);
             Assert.That(native.Calls, Is.Empty);
         }

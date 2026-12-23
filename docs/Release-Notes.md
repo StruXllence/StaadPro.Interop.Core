@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261223.3 - 23 December 2026
+
+Added typed `ModifySeismicDefinitionParams` overloads for IS 1893-2016 and IS 1893-2002/2005. The parameter models provide the definition keywords in source order and preserve supplied values. [IS 1893 parameter examples](Load-Definitions.md#update-is-1893-seismic-parameters).
+
 ## 1.0.0-preview.20261223.2 - 23 December 2026
 
 Added `ModifySeismicDefinitionParams` for ordered batch updates of an existing seismic definition. Added `StaadInput.CalculateAxialStopArea` to calculate the auxiliary member area for an elastic sliding stop. [Seismic batch updates](Load-Definitions.md#update-a-batch-of-seismic-parameters) · [Elastic stop area](Geometry-Incidence.md#calculate-an-elastic-stops-auxiliary-member-area).

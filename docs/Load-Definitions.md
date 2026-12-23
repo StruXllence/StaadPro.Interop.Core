@@ -193,6 +193,26 @@ System.Console.WriteLine(batchStatus);
 
 The batch stops at the first nonzero native status or exception. Earlier writes can remain in the model. Check the definition before retrying. Use `ModifySeismicDefinitionParam` if you have one setting.
 
+## Update IS 1893 seismic parameters
+
+Use `IS1893_2016SeismicParameters` or `IS1893_2002SeismicParameters` with the corresponding definition already present in STAAD.Pro. The overloads send a batch of finite keyword values and return zero for success or the first nonzero status. The 2016 model also sends each configured `SA`, `DF`, `HT`, `DX` and `DZ` value.
+
+~~~csharp
+// Use the matching model and replace the defaults with the inputs for your project.
+var parameters2016 = new StaadPro.Interop.Core.Models.Loads.Seismic.IS1893_2016SeismicParameters();
+var parameters2002 = new StaadPro.Interop.Core.Models.Loads.Seismic.IS1893_2002SeismicParameters();
+
+bool use2016Definition = true;
+int typedBatchStatus = use2016Definition
+    ? wrapper.Load.ModifySeismicDefinitionParams(parameters: parameters2016)
+    : wrapper.Load.ModifySeismicDefinitionParams(parameters: parameters2002);
+Console.WriteLine(typedBatchStatus);
+~~~
+
+Review the default and optional values before calling the overload for your definition. Use seconds for periods, a fraction for damping, and current model length units for distances and elevations. Both models include `DT` and `GL`. Bentley documents that `GL` takes precedence over `DT`, `SA` over `SS`, and `DF` over `DM` when both alternatives are present. Use `ToParameterDictionary()` and the dictionary overload to control the submitted keywords. Review the existing definition because prior settings can still affect the calculation. [IS 1893-2016 technical reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v21/en/STD_DEFINE_IS1893_2016.html) · [IS 1893-2002/2005 technical reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v21/en/STD_DEFINE_1893.html).
+
+The batch stops on the first nonzero status or exception. Earlier writes may remain applied. Review the resulting definition before saving.
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

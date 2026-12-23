@@ -61,6 +61,10 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
+## Version 1.0.0-preview.20261223.3
+
+Use the typed `ModifySeismicDefinitionParams` overloads for IS 1893-2016 and IS 1893-2002/2005 definitions. The overloads send each model's parameters through the validated seismic batch update. [IS 1893 parameter examples](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#update-is-1893-seismic-parameters).
+
 ## Version 1.0.0-preview.20261223.2
 
 Added `ModifySeismicDefinitionParams` for ordered batch updates of an existing seismic definition. Added `StaadInput.CalculateAxialStopArea` to calculate the auxiliary member area for an elastic sliding stop. [Seismic batch updates](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#update-a-batch-of-seismic-parameters) · [Elastic stop area](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Geometry-Incidence.md#calculate-an-elastic-stops-auxiliary-member-area).

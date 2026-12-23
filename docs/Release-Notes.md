@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261223.1 - 23 December 2026
+
+Added the integer `AddSeismicDefinition` overload with the original optional torsion setting. Added `ModifySeismicDefinitionParam` to send a code-specific keyword and value and report the native status. [Seismic definition examples](Load-Definitions.md#work-with-numeric-seismic-definition-codes).
+
 ## 1.0.0-preview.20261223 - 23 December 2026
 
 Added `ComputeWallWindPressureProfileASCE72016` with typed wind inputs and a generated-point count. Added `AddSeismicDefinition` to create a default definition for the selected seismic standard, with optional accidental torsion. [Wind and seismic examples](Load-Definitions.md#asce-7-2016-wall-pressure-profiles).

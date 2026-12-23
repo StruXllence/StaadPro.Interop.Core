@@ -160,6 +160,23 @@ if (!seismicDefinitionAdded)
 
 Check the result before making other model changes. A false acknowledgement is returned as false. A malformed acknowledgement throws. Save the model explicitly after reviewing the definition and its parameters. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).
 
+## Work with numeric seismic definition codes
+
+Call `AddSeismicDefinition(code: 12)` to create a default IS 1893-2016 definition using its native number. Supply `accidentalTorsion: 1` to include accidental torsion or omit the argument to use zero. The numeric and typed overloads both use `SeismicCode` as the definition code table and apply the same native version check for NRC 2020.
+
+~~~csharp
+bool numericDefinitionAdded = wrapper.Load.AddSeismicDefinition(code: 12);
+if (!numericDefinitionAdded)
+    throw new InvalidOperationException("OpenSTAAD declined the seismic definition.");
+
+// Use the inputs for your project. The number here is an example.
+int seismicParameterStatus = wrapper.Load.ModifySeismicDefinitionParam(parameterName: "ZONE", value: 0.16);
+if (seismicParameterStatus != 0)
+    throw new InvalidOperationException($"Seismic parameter status {seismicParameterStatus}");
+~~~
+
+Use a keyword from the definition's seismic code table and a finite value in the applicable units. Keywords use uppercase ASCII letters and digits, beginning with a letter. The adapter sends one update. Zero means success and native integer error codes are preserved. A Boolean acknowledgement yields zero for success or `-1` for failure. Review the definition before saving. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

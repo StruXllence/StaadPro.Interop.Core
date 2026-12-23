@@ -420,17 +420,23 @@ namespace StaadPro.Interop.Core.Adapters.Models
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefinition']/*" />
         public bool AddSeismicDefinition(SeismicCode code, bool considerAccidentalTorsion = false) =>
+            AddSeismicDefinition((int)code, considerAccidentalTorsion ? 1 : 0);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefinitionByCode']/*" />
+        public bool AddSeismicDefinition(int code, int accidentalTorsion = 0) =>
             Wrapper.UseLoadBinding(this, wrapper =>
             {
-                if (!Enum.IsDefined(code))
-                    throw new ArgumentOutOfRangeException(nameof(code));
+                if (!Enum.IsDefined((SeismicCode)code))
+                    throw new ArgumentOutOfRangeException(nameof(code), "Supply a defined seismic definition code.");
+                if (accidentalTorsion is not (0 or 1))
+                    throw new ArgumentOutOfRangeException(nameof(accidentalTorsion), "Supply zero or one.");
 
-                if (code == SeismicCode.NRC2020 &&
+                if (code == (int)SeismicCode.NRC2020 &&
                     wrapper.StaadVersion is not ({ Major: 25, Update: 0, Revision: 1, Build: 424 } or
                                                 { Major: 26, Update: 0, Revision: 0, Build: 340 }))
                     throw new NotSupportedException("NRC 2020 requires the reviewed STAAD.Pro 25.00.01.424 or 26.00.00.340 definition contract.");
 
-                object status = wrapper.RawLoad.AddSeismicDefinition((int)code, considerAccidentalTorsion ? 1 : 0);
+                object status = wrapper.RawLoad.AddSeismicDefinition(code, accidentalTorsion);
                 if (status is bool success)
                     return success;
 
@@ -439,6 +445,26 @@ namespace StaadPro.Interop.Core.Adapters.Models
                     0 => false,
                     1 or -1 => true,
                     _ => throw new InvalidOperationException("OpenSTAAD returned an invalid seismic definition acknowledgement.")
+                };
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ModifySeismicDefinitionParam']/*" />
+        public int ModifySeismicDefinitionParam(string parameterName, double value) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentNullException.ThrowIfNull(parameterName);
+                if (parameterName.Length == 0 || !char.IsAsciiLetterUpper(parameterName[0]) ||
+                    parameterName.Any(character => !char.IsAsciiLetterUpper(character) && !char.IsAsciiDigit(character)))
+                    throw new ArgumentException("Supply an uppercase STAAD parameter keyword such as ZONE or SA1.", nameof(parameterName));
+                if (!double.IsFinite(value))
+                    throw new ArgumentOutOfRangeException(nameof(value), "Supply a finite seismic parameter value.");
+
+                object status = wrapper.RawLoad.ModifySeismicDefinitionParams(parameterName, value);
+                return status switch
+                {
+                    true => 0,
+                    false => -1,
+                    _ => NativeValues.ReadInt32(status, "ModifySeismicDefinitionParams status")
                 };
             });
 

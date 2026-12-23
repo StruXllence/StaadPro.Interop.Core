@@ -115,10 +115,13 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             {
                 Assert.That(wrapper.Load.AddSeismicDefinition(SeismicCode.NRC2020), Is.True);
                 Assert.That(native.Ids, Is.EqualTo(new[] { 25, 0 }));
+                Assert.That(wrapper.Load.AddSeismicDefinition(code: 25, accidentalTorsion: 1), Is.True);
+                Assert.That(native.Ids, Is.EqualTo(new[] { 25, 1 }));
             }
             else
             {
                 Assert.Throws<NotSupportedException>(() => wrapper.Load.AddSeismicDefinition(SeismicCode.NRC2020));
+                Assert.Throws<NotSupportedException>(() => wrapper.Load.AddSeismicDefinition(code: 25));
                 Assert.That(native.Calls, Is.Empty);
             }
 

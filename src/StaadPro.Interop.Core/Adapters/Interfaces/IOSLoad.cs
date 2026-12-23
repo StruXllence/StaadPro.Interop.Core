@@ -190,6 +190,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefinition']/*" />
         bool AddSeismicDefinition(SeismicCode code, bool considerAccidentalTorsion = false);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefinitionByCode']/*" />
+        bool AddSeismicDefinition(int code, int accidentalTorsion = 0);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ModifySeismicDefinitionParam']/*" />
+        int ModifySeismicDefinitionParam(string parameterName, double value);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList);
 

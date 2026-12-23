@@ -1567,5 +1567,48 @@ bool added = wrapper.Load.AddSeismicDefinition(
 System.Console.WriteLine(added);
       </code></example>
     </member>
+    <member name="AddSeismicDefinitionByCode">
+      <summary>Adds a seismic definition with default parameters using its numeric OpenSTAAD definition code.</summary>
+      <param name="code">An integer defined by <see cref="StaadPro.Interop.Core.Models.Loads.Seismic.SeismicCode"/>, such as 12 for IS 1893-2016. Use the definition code table for the acquired STAAD version.</param>
+      <param name="accidentalTorsion">Zero to omit accidental torsion, or one to include it. Defaults to zero.</param>
+      <returns>True if OpenSTAAD acknowledges creation. False if OpenSTAAD reports failure.</returns>
+      <remarks>
+        <para>Use this overload when a definition code comes from an existing numeric configuration. It uses the same validation and native request as the typed overload. Seismic member weights use a separate code table.</para>
+        <para>NRC 2020 is code 25. It requires the reviewed definition contract for build 25.00.01.424 or 26.00.00.340. The version is read from the acquired STAAD session.</para>
+        <para>Call on the session's owning COM thread. The adapter sends one definition request and accepts Boolean or integral 0, 1 and -1 acknowledgements. Inspect the model after a failure before retrying. Configure parameters, weights and load cases separately.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException">The code is undefined or the accidental torsion setting is outside zero and one.</exception>
+      <exception cref="System.NotSupportedException">NRC 2020 was requested and no reviewed mapping is available for the acquired native version.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale or the native acknowledgement is invalid.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the definition request.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Load interface lacks this native method.</exception>
+      <example><code>
+bool created = wrapper.Load.AddSeismicDefinition(code: 12, accidentalTorsion: 1);
+System.Console.WriteLine(created);
+      </code></example>
+    </member>
+    <member name="ModifySeismicDefinitionParam">
+      <summary>Updates or adds one named parameter in the existing seismic definition.</summary>
+      <param name="parameterName">The keyword for that definition code, such as <c>ZONE</c> for IS 1893-2016. Start with an uppercase ASCII letter and use only uppercase ASCII letters or digits.</param>
+      <param name="value">A finite number in the units and range required by the selected code and keyword. Zero and negative values are passed through for OpenSTAAD to evaluate.</param>
+      <returns>Zero on success or the native integer status, including -1 for a general error. A Boolean acknowledgement maps to zero for true or -1 for false.</returns>
+      <remarks>
+        <para>Create the seismic definition first and supply a keyword supported by its code. The adapter validates the keyword's form and the numeric value. STAAD.Pro validates their applicability to the definition.</para>
+        <para>Call on the session's owning COM thread. The adapter invokes <c>ModifySeismicDefinitionParams</c> once, with the supplied keyword and value. Check the status and review changes before saving.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="parameterName"/> is null.</exception>
+      <exception cref="System.ArgumentException">The keyword is empty or contains an invalid character.</exception>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="value"/> is nonfinite.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale or the native status has an unsupported type or range.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the parameter update.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The acquired Load interface lacks <c>ModifySeismicDefinitionParams</c>.</exception>
+      <example><code>
+// In an existing IS 1893-2016 definition, replace the example value with your design input.
+int status = wrapper.Load.ModifySeismicDefinitionParam(parameterName: "ZONE", value: 0.16);
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
   </members>
 </doc>

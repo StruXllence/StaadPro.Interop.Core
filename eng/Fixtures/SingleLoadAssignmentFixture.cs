@@ -141,6 +141,16 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
         return Record(nameof(AddSeismicDefinition), [code, torsion], null, []);
     }
 
+    public string? SeismicParameterName { get; private set; }
+
+    public object ModifySeismicDefinitionParams(object name, object value)
+    {
+        if (name is not string keyword || value is not double number)
+            throw new ArgumentException("A seismic parameter update requires a string keyword and a Double value.");
+        SeismicParameterName = keyword;
+        return Record(nameof(ModifySeismicDefinitionParams), [], null, [number]);
+    }
+
     public List<int> DeletedWindTypes { get; } = [];
 
     public object DeleteWindDefinition(object typeNo)
@@ -238,10 +248,38 @@ internal static class SingleLoadAssignmentFixture
 
         foreach (Type owner in new[] { typeof(IOSLoad), typeof(OSLoadAdapter) })
         {
-            var optional = owner.GetMethod("AddSeismicDefinition")!.GetParameters()[1];
+            var optional = owner.GetMethod("AddSeismicDefinition", [typeof(SeismicCode), typeof(bool)])!.GetParameters()[1];
             if (optional.ParameterType != typeof(bool) || optional.Name != "considerAccidentalTorsion" ||
                 !optional.IsOptional || !Equals(optional.DefaultValue, false))
                 throw new InvalidOperationException("Expected an optional Boolean accidental torsion flag defaulted to false.");
+        }
+    }
+
+    internal static void VerifyIntegerSeismicDefinitionAndParameterEdit()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)-1 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        if (!load.AddSeismicDefinition(code: 12) || !native.Ids.SequenceEqual(new[] { 12, 0 }))
+            throw new InvalidOperationException("The numeric definition code or default torsion flag was changed.");
+
+        native.Reply = false;
+        var adapter = (OSLoadAdapter)load;
+        if (adapter.AddSeismicDefinition(code: 17, accidentalTorsion: 1) || !native.Ids.SequenceEqual(new[] { 17, 1 }))
+            throw new InvalidOperationException("Unexpected numeric definition dispatch or Boolean acknowledgement.");
+
+        native.Reply = 0;
+        if (adapter.ModifySeismicDefinitionParam(parameterName: "ZONE", value: 0.16) != 0 ||
+            native.SeismicParameterName != "ZONE" || !native.Values.SequenceEqual(new[] { 0.16 }) ||
+            !native.Calls.SequenceEqual(new[] { "AddSeismicDefinition", "AddSeismicDefinition", "ModifySeismicDefinitionParams" }) ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("Unexpected seismic keyword, value, status or dispatch.");
+
+        foreach (Type owner in new[] { typeof(IOSLoad), typeof(OSLoadAdapter) })
+        {
+            var optional = owner.GetMethod("AddSeismicDefinition", [typeof(int), typeof(int)])!.GetParameters()[1];
+            if (optional.Name != "accidentalTorsion" || !optional.IsOptional || !Equals(optional.DefaultValue, 0))
+                throw new InvalidOperationException("Expected an optional Int32 accidental torsion flag defaulted to zero.");
         }
     }
 

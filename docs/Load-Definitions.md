@@ -239,6 +239,18 @@ bool addedSeismicSelfWeight = wrapper.Load.AddSeismicDefSelfWeight(weightFactor:
 System.Console.WriteLine(addedSeismicSelfWeight);
 ~~~
 
+## Add joint weight to a seismic definition
+
+Use `AddSeismicDefJointWeight` to assign a joint weight to each supplied analytical node in the existing seismic definition. Express the weight in the model's current force units. Pass the node numbers or pass existing `Node` instances to use their IDs. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).
+
+~~~csharp
+// Either overload submits the same request given the same node IDs.
+int jointWeightStatus = wrapper.Load.AddSeismicDefJointWeight(weight: 5.0, nodeIds: new[] { 10, 20 });
+System.Console.WriteLine(jointWeightStatus);
+~~~
+
+An empty selection returns zero without adding an entry. Nonempty requests preserve the selection order. Check any nonzero status and inspect the seismic definition before retrying.
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

@@ -148,6 +148,13 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
         return Record(nameof(AddSeismicDefSelfWeight), [], null, [multiplier]);
     }
 
+    public object AddSeismicDefJointWeight(object weight, object nodeArray)
+    {
+        if (weight is not double amount || nodeArray is not int[] ids || ids.Length == 0)
+            throw new ArgumentException("Seismic joint weight requires a boxed Double and a nonempty Int32 array.");
+        return Record(nameof(AddSeismicDefJointWeight), ids, null, [amount]);
+    }
+
     public string? SeismicParameterName { get; private set; }
     public List<KeyValuePair<string, double>> SeismicUpdates { get; } = [];
     public Action? OnSeismicParameterUpdate { get; set; }
@@ -299,6 +306,36 @@ internal static class SingleLoadAssignmentFixture
             native.Calls.Any(x => x != "ModifySeismicDefinitionParams") ||
             native.WriteThreadId != Environment.CurrentManagedThreadId)
             throw new InvalidOperationException("The IS 1893-2002/2005 update used an unexpected request.");
+    }
+
+    internal static void VerifySeismicJointWeight()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)-8034 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        int[] expected = [20, 10, 20];
+        int visits = 0;
+        var load = (OSLoadAdapter)wrapper.Load;
+        if (load.AddSeismicDefJointWeight(weight: 5.25, nodeIds: expected) != -8034 ||
+            !native.Values.SequenceEqual(new[] { 5.25 }) || !native.Ids.SequenceEqual(expected))
+            throw new InvalidOperationException("The seismic joint weight request changed the values or the status.");
+
+        native.Reply = true;
+        if (wrapper.Load.AddSeismicDefJointWeight(weight: 7.5, nodes: ReadNodes()) != 0 || visits != 1 ||
+            !native.Values.SequenceEqual(new[] { 7.5 }) || !native.Ids.SequenceEqual(expected) ||
+            !native.Calls.SequenceEqual(new[] { "AddSeismicDefJointWeight", "AddSeismicDefJointWeight" }) ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("The node overload did not snapshot and dispatch the intended joint selection.");
+
+        IEnumerable<Node> ReadNodes()
+        {
+            visits++;
+            var node = new Node();
+            foreach (int id in expected)
+            {
+                node.Id = id;
+                yield return node;
+            }
+        }
     }
 
     internal static void VerifyIbcUpdateAndSelfWeight()

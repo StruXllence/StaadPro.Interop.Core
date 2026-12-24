@@ -1720,5 +1720,59 @@ bool added = wrapper.Load.AddSeismicDefSelfWeight(weightFactor: 0.5);
 System.Console.WriteLine(added);
       </code></example>
     </member>
+    <member name="AddSeismicDefJointWeightByNodeIds">
+      <summary>Adds a joint weight to the current seismic definition for the specified analytical node numbers.</summary>
+      <param name="weight">Finite weight applied to each specified node, in the model's current force units.</param>
+      <param name="nodeIds">The analytical node numbers in the current model. Each ID must be positive.</param>
+      <returns>
+        Zero for a successful operation or an empty selection. Other integer statuses are returned unchanged.
+        A Boolean success maps to zero and a Boolean failure maps to -1.
+      </returns>
+      <remarks>
+        Open or create the applicable seismic definition first. The adapter reads the selection once, preserves order
+        and duplicate node numbers, and submits one Int32 array to OpenSTAAD on the owning COM thread. An empty
+        selection issues no native addition. Documented integer failures include -1 (general error), -100 (invalid
+        argument), -106 (array shape), -113 (integer input expected), -2006 (invalid node), and -8034 (seismic
+        definition unavailable). Review existing joint weights before retrying and save the model explicitly.
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="nodeIds"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">The weight is nonfinite or a node number is nonpositive.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale or the native status has an unsupported type or range.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails while adding the joint weight.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks <c>AddSeismicDefJointWeight</c>.</exception>
+      <example><code>
+int status = wrapper.Load.AddSeismicDefJointWeight(weight: 5.0, nodeIds: new[] { 10, 20 });
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
+    <member name="AddSeismicDefJointWeightByNodes">
+      <summary>Adds a joint weight to the current seismic definition for the specified analytical nodes.</summary>
+      <param name="weight">Finite weight applied to each specified node, in the model's current force units.</param>
+      <param name="nodes">The analytical nodes in the current model. Each node must be non-null and have a positive ID.</param>
+      <returns>
+        Zero for a successful operation or an empty selection. Other integer statuses are returned unchanged.
+        A Boolean success maps to zero and a Boolean failure maps to -1.
+      </returns>
+      <remarks>
+        Open or create the applicable seismic definition first. The adapter reads the selection once, preserves order
+        and duplicate node numbers, and submits one Int32 array to OpenSTAAD on the owning COM thread. An empty
+        selection issues no native addition. Documented integer failures include -1 (general error), -100 (invalid
+        argument), -106 (array shape), -113 (integer input expected), -2006 (invalid node), and -8034 (seismic
+        definition unavailable). Review existing joint weights before retrying and save the model explicitly.
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="nodes"/> is null.</exception>
+      <exception cref="System.ArgumentException">A node in <paramref name="nodes"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">The weight is nonfinite or a node number is nonpositive.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale or the native status has an unsupported type or range.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails while adding the joint weight.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks <c>AddSeismicDefJointWeight</c>.</exception>
+      <example><code>
+var joints = new[] { new StaadPro.Interop.Core.Entities.Node { Id = 10 }, new StaadPro.Interop.Core.Entities.Node { Id = 20 } };
+int status = wrapper.Load.AddSeismicDefJointWeight(weight: 5.0, nodes: joints);
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
   </members>
 </doc>

@@ -211,6 +211,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefSelfWeight']/*" />
         bool AddSeismicDefSelfWeight(double weightFactor = 1.0);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefJointWeightByNodeIds']/*" />
+        int AddSeismicDefJointWeight(double weight, IEnumerable<int> nodeIds);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefJointWeightByNodes']/*" />
+        int AddSeismicDefJointWeight(double weight, IEnumerable<Node> nodes);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList);
 

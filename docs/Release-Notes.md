@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261224.1 - 24 December 2026
+
+Added `AddSeismicDefJointWeight` overloads for analytical node numbers and `Node` instances. Both preserve native status codes and accept an empty selection as a no-op. [Joint weight examples](Load-Definitions.md#add-joint-weight-to-a-seismic-definition).
+
 ## 1.0.0-preview.20261224 - 24 December 2026
 
 Added the typed `ModifySeismicDefinitionParams` overload for IBC 2006, 2012, 2015 and 2018 and `AddSeismicDefSelfWeight` for applying a self-weight factor to the current definition. [Seismic definition examples](Load-Definitions.md#update-ibc-seismic-parameters).

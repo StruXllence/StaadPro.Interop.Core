@@ -520,6 +520,42 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 };
             });
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefJointWeightByNodeIds']/*" />
+        public int AddSeismicDefJointWeight(double weight, IEnumerable<int> nodeIds) =>
+            Wrapper.UseLoadBinding(this, wrapper => WriteSeismicJointWeight(
+                (object)wrapper.RawLoad, weight, nodeIds, nameof(nodeIds)));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefJointWeightByNodes']/*" />
+        public int AddSeismicDefJointWeight(double weight, IEnumerable<Node> nodes) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentNullException.ThrowIfNull(nodes);
+                var nodeIds = nodes.Select(node => node?.Id ??
+                    throw new ArgumentException("The selection contains a null node.", nameof(nodes)));
+                return WriteSeismicJointWeight((object)wrapper.RawLoad, weight, nodeIds, nameof(nodes));
+            });
+
+        private static int WriteSeismicJointWeight(object load, double weight, IEnumerable<int> nodeIds, string selectionParameter)
+        {
+            ArgumentNullException.ThrowIfNull(nodeIds, selectionParameter);
+            if (!double.IsFinite(weight))
+                throw new ArgumentOutOfRangeException(nameof(weight), "Supply a finite seismic joint weight.");
+
+            int[] selection = nodeIds.ToArray();
+            if (Array.Exists(selection, nodeId => nodeId <= 0))
+                throw new ArgumentOutOfRangeException(selectionParameter, "Supply positive analytical node numbers.");
+            if (selection.Length == 0)
+                return 0;
+
+            object status = ((dynamic)load).AddSeismicDefJointWeight(weight, selection);
+            return status switch
+            {
+                true => 0,
+                false => -1,
+                _ => NativeValues.ReadInt32(status, "AddSeismicDefJointWeight status")
+            };
+        }
+
         private static void ValidateSeismicParameter(string parameterName, double value, string collectionName = null)
         {
             ArgumentNullException.ThrowIfNull(parameterName, collectionName ?? nameof(parameterName));

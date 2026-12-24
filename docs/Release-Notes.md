@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261224 - 24 December 2026
+
+Added the typed `ModifySeismicDefinitionParams` overload for IBC 2006, 2012, 2015 and 2018 and `AddSeismicDefSelfWeight` for applying a self-weight factor to the current definition. [Seismic definition examples](Load-Definitions.md#update-ibc-seismic-parameters).
+
 ## 1.0.0-preview.20261223.3 - 23 December 2026
 
 Added typed `ModifySeismicDefinitionParams` overloads for IS 1893-2016 and IS 1893-2002/2005. The parameter models provide the definition keywords in source order and preserve supplied values. [IS 1893 parameter examples](Load-Definitions.md#update-is-1893-seismic-parameters).

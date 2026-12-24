@@ -213,6 +213,32 @@ Review the default and optional values before calling the overload for your defi
 
 The batch stops on the first nonzero status or exception. Earlier writes may remain applied. Review the resulting definition before saving.
 
+## Update IBC seismic parameters
+
+Use `IBCSeismicParameters` with the corresponding IBC 2006, 2012, 2015 or 2018 definition already present. The overload submits every configured keyword through the validated batch update. Choose one site input for the definition. Use a ZIP code, a latitude and longitude pair, or an SS and S1 pair. Leave the optional site fields unset to keep those keywords out of the request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).
+
+~~~csharp
+// Use the coefficients for the model's existing IBC definition.
+var ibcParameters = new StaadPro.Interop.Core.Models.Loads.Seismic.IBCSeismicParameters
+{
+    SS = 1.0,
+    S1 = 0.4
+};
+int ibcStatus = wrapper.Load.ModifySeismicDefinitionParams(parameters: ibcParameters);
+System.Console.WriteLine(ibcStatus);
+~~~
+
+Review the definition if a status is nonzero. Earlier writes may still be present. Use `ToParameterDictionary()` and the dictionary overload to send a specific set of keywords.
+
+## Add self-weight to a seismic definition
+
+Use `AddSeismicDefSelfWeight` after creating or opening the applicable seismic definition. The optional dimensionless multiplier defaults to 1.0. Check the acknowledgment and review the existing seismic weights before repeating an addition. Save the model explicitly when the definition is complete.
+
+~~~csharp
+bool addedSeismicSelfWeight = wrapper.Load.AddSeismicDefSelfWeight(weightFactor: 0.5);
+System.Console.WriteLine(addedSeismicSelfWeight);
+~~~
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

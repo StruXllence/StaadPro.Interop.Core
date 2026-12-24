@@ -1679,5 +1679,46 @@ int status = wrapper.Load.ModifySeismicDefinitionParams(parameters: options);
 System.Console.WriteLine(status);
       </code></example>
     </member>
+    <member name="ModifySeismicDefinitionParamsIBC">
+      <summary>Updates an existing IBC 2006, 2012, 2015 or 2018 seismic definition with typed keyword values.</summary>
+      <param name="parameters">The inputs for the model's existing IBC definition. Review the defaults and supply the site data and other values for the selected code edition.</param>
+      <returns>Zero if every update succeeds, or the first nonzero native status. A Boolean rejection is reported as -1.</returns>
+      <remarks>
+        <para>The request validates and captures all finite values before it sends I, RX, RZ, SCLASS, PX and PZ, followed by populated optional keywords in dictionary order. Supply site input as ZIP, LAT with LONG, or SS with S1 as required by the definition. Omit all site fields to leave those keywords out of the update. The adapter submits the configured values without converting the units.</para>
+        <para>Call on the owning COM thread. The adapter stops at the first nonzero status or exception. Prior updates may remain applied. Check the resulting definition before retrying or saving. Use <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSLoad.ModifySeismicDefinitionParams(System.Collections.Generic.IDictionary{string,double})"/> to send only specific keywords.</para>
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="parameters"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A supplied number is nonfinite.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale or a native status has an unsupported type or range.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during a parameter update.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks <c>ModifySeismicDefinitionParams</c>.</exception>
+      <example><code>
+// Use the site values and code coefficients for the existing IBC definition.
+var options = new StaadPro.Interop.Core.Models.Loads.Seismic.IBCSeismicParameters { SS = 1.0, S1 = 0.4 };
+int status = wrapper.Load.ModifySeismicDefinitionParams(parameters: options);
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
+    <member name="AddSeismicDefSelfWeight">
+      <summary>Adds a structure self-weight entry to the current seismic definition.</summary>
+      <param name="weightFactor">A finite, dimensionless self-weight multiplier. The default 1.0 requests full self-weight.</param>
+      <returns><c>true</c> when OpenSTAAD acknowledges the addition, or <c>false</c> when it rejects the request.</returns>
+      <remarks>
+        Create or open the appropriate seismic definition first. Each call submits a single addition using the current
+        Load binding on its owning COM thread. OpenSTAAD decides whether to accept the supplied factor. Inspect existing
+        definition weights before repeating an addition. Save the model explicitly after reviewing the definition.
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="weightFactor"/> is nonfinite.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale or the native acknowledgement is neither Boolean nor an integer of -1, 0 or 1.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails while adding the self-weight entry.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks <c>AddSeismicDefSelfWeight</c>.</exception>
+      <example><code>
+// The current model already contains the applicable seismic definition.
+bool added = wrapper.Load.AddSeismicDefSelfWeight(weightFactor: 0.5);
+System.Console.WriteLine(added);
+      </code></example>
+    </member>
   </members>
 </doc>

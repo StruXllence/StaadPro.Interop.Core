@@ -141,6 +141,13 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
         return Record(nameof(AddSeismicDefinition), [code, torsion], null, []);
     }
 
+    public object AddSeismicDefSelfWeight(object factor)
+    {
+        if (factor is not double multiplier)
+            throw new ArgumentException("Seismic self-weight requires a boxed Double factor.", nameof(factor));
+        return Record(nameof(AddSeismicDefSelfWeight), [], null, [multiplier]);
+    }
+
     public string? SeismicParameterName { get; private set; }
     public List<KeyValuePair<string, double>> SeismicUpdates { get; } = [];
     public Action? OnSeismicParameterUpdate { get; set; }
@@ -292,6 +299,44 @@ internal static class SingleLoadAssignmentFixture
             native.Calls.Any(x => x != "ModifySeismicDefinitionParams") ||
             native.WriteThreadId != Environment.CurrentManagedThreadId)
             throw new InvalidOperationException("The IS 1893-2002/2005 update used an unexpected request.");
+    }
+
+    internal static void VerifyIbcUpdateAndSelfWeight()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = true };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        var parameters = new IBCSeismicParameters
+        {
+            ImportanceFactor = 1.25, ResponseModificationFactorX = 4, ResponseModificationFactorZ = 5,
+            SiteClass = 3, PeriodX = 0.7, PeriodZ = 0.9, Latitude = 38.25, Longitude = -122.5,
+            CTX = 0.02, CTZ = 0.03, TL = 8, FA = 1.2, FV = 1.7, ExponentX = 0.8, ExponentZ = 0.75
+        };
+        var keys = new[] { "I", "RX", "RZ", "SCLASS", "PX", "PZ", "LAT", "LONG", "CTX", "CTZ", "TL", "FA", "FV", "XX", "XZ" };
+        var values = new[] { 1.25, 4, 5, 3, 0.7, 0.9, 38.25, -122.5, 0.02, 0.03, 8, 1.2, 1.7, 0.8, 0.75 };
+        native.OnSeismicParameterUpdate = () => parameters.ExponentZ = double.NaN;
+        if (load.ModifySeismicDefinitionParams(parameters: parameters) != 0 ||
+            !native.SeismicUpdates.Select(entry => entry.Key).SequenceEqual(keys) ||
+            !native.SeismicUpdates.Select(entry => entry.Value).SequenceEqual(values) ||
+            native.Writes != keys.Length || native.Calls.Any(call => call != "ModifySeismicDefinitionParams"))
+            throw new InvalidOperationException("The IBC update did not preserve the captured keyword order and values.");
+
+        if (!load.AddSeismicDefSelfWeight() || !native.Values.SequenceEqual(new[] { 1.0 }))
+            throw new InvalidOperationException("The default self-weight multiplier was not passed through.");
+
+        native.Reply = false;
+        if (((OSLoadAdapter)load).AddSeismicDefSelfWeight(weightFactor: 0.5) ||
+            !native.Values.SequenceEqual(new[] { 0.5 }) ||
+            !native.Calls.Skip(keys.Length).SequenceEqual(new[] { "AddSeismicDefSelfWeight", "AddSeismicDefSelfWeight" }) ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("Seismic self-weight used an unexpected request or acknowledgement.");
+
+        foreach (Type owner in new[] { typeof(IOSLoad), typeof(OSLoadAdapter) })
+        {
+            var parameter = owner.GetMethod("AddSeismicDefSelfWeight", [typeof(double)])!.GetParameters().Single();
+            if (parameter.Name != "weightFactor" || !parameter.IsOptional || !Equals(parameter.DefaultValue, 1.0))
+                throw new InvalidOperationException("The seismic self-weight signature has an unexpected default.");
+        }
     }
 
     internal static void VerifySeismicParameterBatch()

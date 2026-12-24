@@ -494,6 +494,32 @@ namespace StaadPro.Interop.Core.Adapters.Models
             return ModifySeismicDefinitionParams(parameters.ToParameterDictionary());
         }
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='ModifySeismicDefinitionParamsIBC']/*" />
+        public int ModifySeismicDefinitionParams(IBCSeismicParameters parameters)
+        {
+            ArgumentNullException.ThrowIfNull(parameters);
+            return ModifySeismicDefinitionParams(parameters.ToParameterDictionary());
+        }
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefSelfWeight']/*" />
+        public bool AddSeismicDefSelfWeight(double weightFactor = 1.0) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                if (!double.IsFinite(weightFactor))
+                    throw new ArgumentOutOfRangeException(nameof(weightFactor), "Supply a finite self-weight factor.");
+
+                object acknowledgement = wrapper.RawLoad.AddSeismicDefSelfWeight(weightFactor);
+                if (acknowledgement is bool accepted)
+                    return accepted;
+
+                return NativeValues.ReadInt32(acknowledgement, "AddSeismicDefSelfWeight acknowledgement") switch
+                {
+                    0 => false,
+                    1 or -1 => true,
+                    _ => throw new InvalidOperationException("OpenSTAAD returned an invalid seismic self-weight acknowledgement.")
+                };
+            });
+
         private static void ValidateSeismicParameter(string parameterName, double value, string collectionName = null)
         {
             ArgumentNullException.ThrowIfNull(parameterName, collectionName ?? nameof(parameterName));

@@ -15,6 +15,18 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             SingleLoadAssignmentFixture.VerifySeismicJointWeight();
 
         [Test]
+        public void SingleNodeWeightUsesTheSameNativeContract()
+        {
+            SingleLoadAssignmentFixture.VerifySingleJointAndMemberSeismicWeights();
+
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                wrapper.Load.AddSeismicDefJointWeight(1.0, nodeId: 0)).ParamName, Is.EqualTo("nodeId"));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
         public void EmptySelectionsDoNotDispatch()
         {
             var native = new SingleLoadAssignmentNative();

@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261225 - 25 December 2026
+
+Added the single-node `AddSeismicDefJointWeight` overload and `AddSeismicDefMemberWeight` by analytical member IDs. The member method uses a typed uniform or concentrated distribution. [Seismic weight examples](Load-Definitions.md#add-seismic-weight-to-one-node-or-a-member-selection).
+
 ## 1.0.0-preview.20261224.1 - 24 December 2026
 
 Added `AddSeismicDefJointWeight` overloads for analytical node numbers and `Node` instances. Both preserve native status codes and accept an empty selection as a no-op. [Joint weight examples](Load-Definitions.md#add-joint-weight-to-a-seismic-definition).

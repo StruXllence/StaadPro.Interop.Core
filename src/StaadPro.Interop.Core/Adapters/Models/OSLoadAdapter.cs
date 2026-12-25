@@ -535,6 +535,45 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return WriteSeismicJointWeight((object)wrapper.RawLoad, weight, nodeIds, nameof(nodes));
             });
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefJointWeightByNodeId']/*" />
+        public int AddSeismicDefJointWeight(double weight, int nodeId) =>
+            Wrapper.UseLoadBinding(this, wrapper => WriteSeismicJointWeight(
+                (object)wrapper.RawLoad, weight, [nodeId], nameof(nodeId)));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefMemberWeightByMemberIds']/*" />
+        public bool AddSeismicDefMemberWeight(int seismicCode, SeismicMemberLoadType loadType, double weight, double startDistance, double endDistance, IEnumerable<int> memberIds) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentNullException.ThrowIfNull(memberIds);
+                int[] selection = memberIds.ToArray();
+                if (selection.Length == 0)
+                    return true;
+
+                ArgumentOutOfRangeException.ThrowIfNegative(seismicCode);
+                if (loadType is not (SeismicMemberLoadType.Uniform or SeismicMemberLoadType.Concentrated))
+                    throw new ArgumentOutOfRangeException(nameof(loadType), "Supply a supported seismic member weight distribution.");
+                if (!double.IsFinite(weight))
+                    throw new ArgumentOutOfRangeException(nameof(weight), "Supply a finite member weight.");
+                if (!double.IsFinite(startDistance))
+                    throw new ArgumentOutOfRangeException(nameof(startDistance), "Supply a finite start distance.");
+                if (!double.IsFinite(endDistance))
+                    throw new ArgumentOutOfRangeException(nameof(endDistance), "Supply a finite end distance.");
+                if (Array.Exists(selection, memberId => memberId <= 0))
+                    throw new ArgumentOutOfRangeException(nameof(memberIds), "Supply positive analytical member numbers.");
+
+                object acknowledgement = wrapper.RawLoad.AddSeismicDefMemberWeight(
+                    seismicCode, (int)loadType, weight, startDistance, endDistance, selection);
+                if (acknowledgement is bool accepted)
+                    return accepted;
+
+                return NativeValues.ReadInt32(acknowledgement, "AddSeismicDefMemberWeight acknowledgement") switch
+                {
+                    0 => false,
+                    1 or -1 => true,
+                    _ => throw new InvalidOperationException("OpenSTAAD returned an invalid seismic member weight acknowledgement.")
+                };
+            });
+
         private static int WriteSeismicJointWeight(object load, double weight, IEnumerable<int> nodeIds, string selectionParameter)
         {
             ArgumentNullException.ThrowIfNull(nodeIds, selectionParameter);

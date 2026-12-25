@@ -251,6 +251,23 @@ System.Console.WriteLine(jointWeightStatus);
 
 An empty selection returns zero without adding an entry. Nonempty requests preserve the selection order. Check any nonzero status and inspect the seismic definition before retrying.
 
+## Add seismic weight to one node or a member selection
+
+Use the single-node `AddSeismicDefJointWeight` overload for a weight in the model's current force units. Use `AddSeismicDefMemberWeight` to submit a distributed or concentrated weight for one or more analytical members. For a uniform load, specify force per unit length and measure both bounds from each member's start node. Two zero bounds apply the weight over each full member. For a concentrated weight, supply force, place it with `startDistance` and use zero for `endDistance`. [STAAD.Pro seismic weight reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v20/en/GUID-5F7BAE6D-1809-464B-A0CF-8D8EC434F0F5.html).
+
+Use `seismicCode: 0` to select the existing seismic definition automatically. When supplying an explicit code, use the member-weight table for the installed OpenSTAAD version. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).
+
+~~~csharp
+int singleJointWeightStatus = wrapper.Load.AddSeismicDefJointWeight(weight: 5.0, nodeId: 10);
+bool memberWeightAdded = wrapper.Load.AddSeismicDefMemberWeight(
+    seismicCode: 0, loadType: StaadPro.Interop.Core.Models.Loads.Seismic.SeismicMemberLoadType.Uniform,
+    weight: 2.0, startDistance: 0.0, endDistance: 0.0, memberIds: new[] { 21, 22 });
+System.Console.WriteLine(singleJointWeightStatus);
+System.Console.WriteLine(memberWeightAdded);
+~~~
+
+The joint write returns zero on success. The member write returns a Boolean acknowledgement and accepts an empty selection as a no-op. Review the model's seismic definition before retrying a write or saving.
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

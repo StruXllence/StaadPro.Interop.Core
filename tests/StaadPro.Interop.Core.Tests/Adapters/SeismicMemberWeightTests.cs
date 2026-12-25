@@ -1,0 +1,73 @@
+using System;
+using System.Threading;
+using NUnit.Framework;
+using StaadPro.Interop.Core.Models;
+using StaadPro.Interop.Core.Models.Loads.Seismic;
+
+namespace StaadPro.Interop.Core.Tests.Adapters
+{
+    [TestFixture, Apartment(ApartmentState.STA)]
+    public sealed class SeismicMemberWeightTests
+    {
+        [Test]
+        public void PreservesTheEmptySelectionAsANoOp()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            Assert.That(wrapper.Load.AddSeismicDefMemberWeight(0, SeismicMemberLoadType.Uniform, 2, 0, 0,
+                Array.Empty<int>()), Is.True);
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void InvalidInputsFailBeforeDispatch()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var load = wrapper.Load;
+            var ids = new[] { 21 };
+            const SeismicMemberLoadType uniform = SeismicMemberLoadType.Uniform;
+            Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                load.AddSeismicDefMemberWeight(0, uniform, 1, 0, 0, null)).ParamName, Is.EqualTo("memberIds"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddSeismicDefMemberWeight(-1, uniform, 1, 0, 0, ids)).ParamName, Is.EqualTo("seismicCode"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddSeismicDefMemberWeight(0, (SeismicMemberLoadType)3, 1, 0, 0, ids)).ParamName, Is.EqualTo("loadType"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddSeismicDefMemberWeight(0, uniform, double.NaN, 0, 0, ids)).ParamName, Is.EqualTo("weight"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddSeismicDefMemberWeight(0, uniform, 1, double.PositiveInfinity, 0, ids)).ParamName, Is.EqualTo("startDistance"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddSeismicDefMemberWeight(0, uniform, 1, 0, double.NegativeInfinity, ids)).ParamName, Is.EqualTo("endDistance"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddSeismicDefMemberWeight(0, uniform, 1, 0, 0, new[] { 21, 0 })).ParamName, Is.EqualTo("memberIds"));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [TestCase(0, false)]
+        [TestCase((short)1, true)]
+        [TestCase((short)-1, true)]
+        public void HandlesIntegralBooleanAcknowledgements(object reply, bool expected)
+        {
+            var native = new SingleLoadAssignmentNative { Reply = reply };
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            Assert.That(wrapper.Load.AddSeismicDefMemberWeight(27, SeismicMemberLoadType.Uniform, 2, 0, 0,
+                new[] { 21 }), Is.EqualTo(expected));
+            Assert.That(native.SeismicMemberCode, Is.EqualTo(27));
+            Assert.That(native.Values, Is.EqualTo(new[] { 2.0, 0.0, 0.0 }));
+            Assert.That(native.Writes, Is.EqualTo(1));
+        }
+
+        [TestCase(-100)]
+        [TestCase(2)]
+        [TestCase("true")]
+        public void RejectsUnexpectedMemberWeightAcknowledgements(object reply)
+        {
+            var native = new SingleLoadAssignmentNative { Reply = reply };
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            Assert.Throws<InvalidOperationException>(() => wrapper.Load.AddSeismicDefMemberWeight(
+                0, SeismicMemberLoadType.Uniform, 2, 0, 0, new[] { 21 }));
+            Assert.That(native.Writes, Is.EqualTo(1));
+        }
+    }
+}

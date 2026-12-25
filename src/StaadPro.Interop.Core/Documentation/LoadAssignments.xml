@@ -1774,5 +1774,53 @@ int status = wrapper.Load.AddSeismicDefJointWeight(weight: 5.0, nodes: joints);
 System.Console.WriteLine(status);
       </code></example>
     </member>
+    <member name="AddSeismicDefJointWeightByNodeId">
+      <summary>Adds a seismic definition joint weight to one analytical node.</summary>
+      <param name="weight">The finite weight in the STAAD.Pro model's current force units.</param>
+      <param name="nodeId">The positive analytical node number in the current model.</param>
+      <returns>Zero on success or a nonzero native status. A Boolean success maps to zero and a Boolean failure maps to -1.</returns>
+      <remarks>
+        Open or create the applicable seismic definition before calling on the session's owning COM thread.
+        This overload submits the same request as a one-element node ID selection. Native errors include -2006
+        for an invalid node and -8034 when the seismic definition is unavailable. Review the definition before saving.
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException">The weight is nonfinite or the node number is nonpositive.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale or the native status has an unsupported type or range.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails while adding the joint weight.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks <c>AddSeismicDefJointWeight</c>.</exception>
+      <example><code>
+int status = wrapper.Load.AddSeismicDefJointWeight(weight: 5.0, nodeId: 10);
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
+    <member name="AddSeismicDefMemberWeightByMemberIds">
+      <summary>Adds a distributed or concentrated weight entry for the specified analytical members in a seismic definition.</summary>
+      <param name="seismicCode">Zero to let OpenSTAAD detect the current definition, or the native member-weight seismic code for the installed STAAD.Pro version. Check that version's member-weight code table when supplying a positive code.</param>
+      <param name="loadType">The member weight distribution. <see cref="StaadPro.Interop.Core.Models.Loads.Seismic.SeismicMemberLoadType.Uniform"/> uses a weight per unit length. <see cref="StaadPro.Interop.Core.Models.Loads.Seismic.SeismicMemberLoadType.Concentrated"/> uses a point weight.</param>
+      <param name="weight">The finite weight in current model force units for concentrated loading, or force per unit length for uniform loading.</param>
+      <param name="startDistance">The finite distance from the member's start node in current length units. For concentrated weight this is the application point.</param>
+      <param name="endDistance">The finite end distance measured from the same start node in current length units. Use zero for concentrated weight. For uniform weight, set both distances to zero to cover the full member length.</param>
+      <param name="memberIds">The positive analytical member numbers in the current model. The selection is read once in the supplied order, with duplicate IDs preserved.</param>
+      <returns><c>true</c> when OpenSTAAD acknowledges the addition or the selection is empty. <c>false</c> when it rejects the request.</returns>
+      <remarks>
+        Open or create the desired seismic definition first. Call on the owning COM thread.
+        A nonempty selection is sent in one native request using an Int32 array. The weight, distances and seismic
+        code are forwarded as supplied. OpenSTAAD interprets the values for the current model, member geometry and
+        installed version. An empty selection requires an active binding and performs no native addition.
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="memberIds"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">For a nonempty selection, the code is negative, distribution is undefined, a value is nonfinite or a member number is nonpositive.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale or the native acknowledgement is neither Boolean nor an integer of -1, 0 or 1.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails while adding the member weights.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks <c>AddSeismicDefMemberWeight</c>.</exception>
+      <example><code>
+bool added = wrapper.Load.AddSeismicDefMemberWeight(
+    seismicCode: 0, loadType: StaadPro.Interop.Core.Models.Loads.Seismic.SeismicMemberLoadType.Uniform,
+    weight: 2.0, startDistance: 0.0, endDistance: 0.0, memberIds: new[] { 21, 22 });
+System.Console.WriteLine(added);
+      </code></example>
+    </member>
   </members>
 </doc>

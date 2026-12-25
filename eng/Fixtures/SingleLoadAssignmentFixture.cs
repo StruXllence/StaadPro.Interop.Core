@@ -155,6 +155,20 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
         return Record(nameof(AddSeismicDefJointWeight), ids, null, [amount]);
     }
 
+    public int SeismicMemberCode { get; private set; }
+
+    public object AddSeismicDefMemberWeight(object seismicCode, object loadType, object weight,
+        object startDistance, object endDistance, object memberArray)
+    {
+        if (seismicCode is not int code || loadType is not int distribution || weight is not double amount ||
+            startDistance is not double start || endDistance is not double end ||
+            memberArray is not int[] ids || ids.Length == 0)
+            throw new ArgumentException("Member weight requires Int32 code and distribution, Double values and an Int32 ID array.");
+
+        SeismicMemberCode = code;
+        return Record(nameof(AddSeismicDefMemberWeight), ids, distribution, [amount, start, end]);
+    }
+
     public string? SeismicParameterName { get; private set; }
     public List<KeyValuePair<string, double>> SeismicUpdates { get; } = [];
     public Action? OnSeismicParameterUpdate { get; set; }
@@ -306,6 +320,41 @@ internal static class SingleLoadAssignmentFixture
             native.Calls.Any(x => x != "ModifySeismicDefinitionParams") ||
             native.WriteThreadId != Environment.CurrentManagedThreadId)
             throw new InvalidOperationException("The IS 1893-2002/2005 update used an unexpected request.");
+    }
+
+    internal static void VerifySingleJointAndMemberSeismicWeights()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)-2006 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        if (load.AddSeismicDefJointWeight(weight: 3.5, nodeId: 20) != -2006 ||
+            !native.Ids.SequenceEqual(new[] { 20 }) || !native.Values.SequenceEqual(new[] { 3.5 }))
+            throw new InvalidOperationException("The single-node seismic weight did not preserve the arguments or native status.");
+
+        int[] expectedMembers = [23, 21, 23];
+        int reads = 0;
+        native.Reply = true;
+        var adapter = (OSLoadAdapter)load;
+        if (!adapter.AddSeismicDefMemberWeight(seismicCode: 17, loadType: SeismicMemberLoadType.Uniform,
+                weight: 2.5, startDistance: 0.125, endDistance: 7.25, memberIds: GetMembers()) ||
+            reads != 1 || native.SeismicMemberCode != 17 || native.Direction != 1 ||
+            !native.Values.SequenceEqual(new[] { 2.5, 0.125, 7.25 }) || !native.Ids.SequenceEqual(expectedMembers))
+            throw new InvalidOperationException("The uniform seismic member weight changed the order, code or values.");
+
+        native.Reply = false;
+        if (load.AddSeismicDefMemberWeight(seismicCode: 0, loadType: SeismicMemberLoadType.Concentrated,
+                weight: 6.0, startDistance: 2.0, endDistance: 0.0, memberIds: expectedMembers) ||
+            native.SeismicMemberCode != 0 || native.Direction != 2 || !native.Values.SequenceEqual(new[] { 6.0, 2.0, 0.0 }) ||
+            !native.Calls.SequenceEqual(new[] { "AddSeismicDefJointWeight", "AddSeismicDefMemberWeight", "AddSeismicDefMemberWeight" }) ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("The concentrated seismic member weight changed the request or acknowledgement.");
+
+        IEnumerable<int> GetMembers()
+        {
+            reads++;
+            foreach (int member in expectedMembers)
+                yield return member;
+        }
     }
 
     internal static void VerifySeismicJointWeight()

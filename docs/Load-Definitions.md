@@ -299,6 +299,34 @@ System.Console.WriteLine(wallAreaStatus);
 
 The wall-area call returns zero on success and preserves integer error statuses. Use a separate call for each direction.
 
+## Add typed wall areas and an extended response spectrum
+
+The typed `AddSeismicDefWallArea` overload accepts `SeismicWallDirection` and one `SeismicWallDimension` per wall. The adapter sends finite positive length and thickness values in the order supplied. An empty sequence returns zero without sending a request. Existing definitions use the native code, which is `15` for the documented IS 1893-2016 wall-area call. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).
+
+Use `AddResponseSpectrumLoadEx` after activating the intended load case. Supply the code, modal combination and primary keywords required by the selected spectrum. Use generation parameters for a generated spectrum or supply a custom curve. The following values illustrate the managed call shape. Use the periods and spectral ordinates appropriate to the model's approved loading specification.
+
+~~~csharp
+var walls = new[]
+{
+    new StaadPro.Interop.Core.Models.Loads.Seismic.SeismicWallDimension(3.0, 0.20),
+    new StaadPro.Interop.Core.Models.Loads.Seismic.SeismicWallDimension(4.0, 0.25)
+};
+int wallStatus = wrapper.Load.AddSeismicDefWallArea(15,
+    StaadPro.Interop.Core.Models.Loads.Seismic.SeismicWallDirection.Z, walls);
+
+var spectrum = new StaadPro.Interop.Core.Models.Loads.Seismic.ResponseSpectrumLoadExParameters()
+    .WithDirection(x: 1).WithDamping(0.05);
+spectrum.CustomSpectrumData = new()
+{
+    new StaadPro.Interop.Core.Models.Loads.Seismic.SpectrumCurvePoint(0.10, 0.25),
+    new StaadPro.Interop.Core.Models.Loads.Seismic.SpectrumCurvePoint(0.20, 0.30)
+};
+bool spectrumAccepted = wrapper.Load.AddResponseSpectrumLoadEx(spectrum);
+System.Console.WriteLine($"Wall status {wallStatus}, spectrum accepted {spectrumAccepted}");
+~~~
+
+The spectrum request preserves the period and ordinate order, uses double precision and uppercases STAAD keywords. The acknowledgement reports whether OpenSTAAD accepted the request. Save and run analysis explicitly.
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

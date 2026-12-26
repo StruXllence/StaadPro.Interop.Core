@@ -1924,5 +1924,58 @@ int status = wrapper.Load.AddSeismicDefWallArea(typeNo: 15, direction: "X", dime
 System.Console.WriteLine(status);
       </code></example>
     </member>
+    <member name="AddSeismicDefWallAreaByWalls">
+      <summary>Adds wall areas in the selected global direction to an existing IS 1893-2016 seismic definition.</summary>
+      <param name="typeNo">The native seismic definition code. Bentley documents <c>15</c> for IS 1893-2016 wall areas. The caller's value is forwarded unchanged.</param>
+      <param name="direction">Global X or Z, serialized as the corresponding direction text.</param>
+      <param name="walls">Wall dimensions in model input length units. Each wall supplies a finite positive length and thickness. An empty sequence makes no native request.</param>
+      <returns>Zero for success or an empty sequence, or the native integer status for rejection. A Boolean reply is converted to zero for true or -1 for false.</returns>
+      <remarks>Uses the existing native Load binding on its owning COM thread. Enumerates the walls once
+        and submits alternating lengths and thicknesses in the original order. Changing the caller's list or
+        wall objects after capture leaves the native packet intact. Keep them stable while capture is in progress.
+        The method updates the existing definition. Save the model explicitly after checking the status.</remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="walls"/> is null.</exception>
+      <exception cref="System.ArgumentException">A wall entry is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="direction"/> is undefined or a wall length or thickness is nonfinite or nonpositive.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper has been disposed.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale, the operation is on the wrong apartment, or the native reply cannot be interpreted as a status.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The wall area request failed in OpenSTAAD.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks <c>AddSeismicDefWallArea</c>.</exception>
+      <example><code>
+var walls = new[] { new StaadPro.Interop.Core.Models.Loads.Seismic.SeismicWallDimension(3.0, 0.20) };
+int status = wrapper.Load.AddSeismicDefWallArea(typeNo: 15,
+    direction: StaadPro.Interop.Core.Models.Loads.Seismic.SeismicWallDirection.X, walls: walls);
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
+    <member name="AddResponseSpectrumLoadEx">
+      <summary>Adds an extended response-spectrum load item to the currently active load case.</summary>
+      <param name="parameters">The selected design code, modal combination rule, required primary keywords, and optional generation parameters or custom period and spectrum value pairs.</param>
+      <returns><c>true</c> when OpenSTAAD acknowledges the write or <c>false</c> when it rejects the request.</returns>
+      <remarks>Select the intended load case before calling and coordinate with any other caller using the
+        active case. The method validates and snapshots the request before dispatch. It sends aligned
+        keyword and double arrays, normalizes keywords to uppercase, and preserves the supplied scalars
+        and curve order. The optional spectrum-generation set and a custom curve are mutually exclusive.
+        Call on the owning COM thread and reacquire the adapter after refreshing the wrapper. STAAD.Pro
+        evaluates the engineering meaning of the keywords. Save the model and run analysis explicitly.</remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="parameters"/> or its primary dictionary is null.</exception>
+      <exception cref="System.ArgumentException">The primary set is empty, a keyword or curve entry is invalid, or both optional forms were supplied.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A code or combination method is undefined, a numeric value is nonfinite, or a period is negative.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper has been disposed.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale, the operation is on the wrong apartment, or the native result is not a supported acknowledgement.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the response spectrum write.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks <c>AddResponseSpectrumLoadEx</c>.</exception>
+      <example><code>
+var spectrum = new StaadPro.Interop.Core.Models.Loads.Seismic.ResponseSpectrumLoadExParameters();
+spectrum.WithDirection(x: 1).WithDamping(0.05);
+spectrum.CustomSpectrumData = new()
+{
+    new StaadPro.Interop.Core.Models.Loads.Seismic.SpectrumCurvePoint(0.10, 0.25),
+    new StaadPro.Interop.Core.Models.Loads.Seismic.SpectrumCurvePoint(0.20, 0.30)
+};
+bool added = wrapper.Load.AddResponseSpectrumLoadEx(parameters: spectrum);
+System.Console.WriteLine(added);
+      </code></example>
+    </member>
   </members>
 </doc>

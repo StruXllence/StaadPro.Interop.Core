@@ -158,6 +158,13 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
     public int SeismicMemberCode { get; private set; }
     public int SeismicWallType { get; private set; }
     public string? SeismicWallDirection { get; private set; }
+    public int SpectrumCode { get; private set; }
+    public int SpectrumCombination { get; private set; }
+    public string[] SpectrumPrimaryNames { get; private set; } = [];
+    public double[] SpectrumPrimaryValues { get; private set; } = [];
+    public string[]? SpectrumGenerationNames { get; private set; }
+    public double[]? SpectrumGenerationValues { get; private set; }
+    public double[]? SpectrumPairs { get; private set; }
 
     public object AddSeismicDefWallArea(object typeNo, object direction, object dimensions)
     {
@@ -167,6 +174,19 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
         SeismicWallType = type;
         SeismicWallDirection = axis;
         return Record(nameof(AddSeismicDefWallArea), [], null, pairs);
+    }
+
+    public object AddResponseSpectrumLoadEx(object code, object combination, object primaryNames,
+        object primaryValues, object? generationNames, object? generationValues, object? curve)
+    {
+        SpectrumCode = (int)code;
+        SpectrumCombination = (int)combination;
+        SpectrumPrimaryNames = (string[])primaryNames;
+        SpectrumPrimaryValues = (double[])primaryValues;
+        SpectrumGenerationNames = (string[]?)generationNames;
+        SpectrumGenerationValues = (double[]?)generationValues;
+        SpectrumPairs = (double[]?)curve;
+        return Record(nameof(AddResponseSpectrumLoadEx), [], null, []);
     }
 
     public object AddSeismicDefMemberWeight(object seismicCode, object loadType, object weight,
@@ -361,6 +381,48 @@ internal static class SingleLoadAssignmentFixture
             if (!code.IsOptional || !Equals(code.DefaultValue, 0))
                 throw new InvalidOperationException("The concentrated member-weight autodetect default changed.");
         }
+    }
+
+    internal static void VerifyTypedWallAreaAndResponseSpectrum()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)-8038 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        var load = wrapper.Load;
+        var wall = new SeismicWallDimension(3.0, 0.20);
+        if (load.AddSeismicDefWallArea(typeNo: 15, direction: SeismicWallDirection.Z,
+                walls: new[] { wall, new SeismicWallDimension(4.0, 0.25) }) != -8038 ||
+            native.SeismicWallType != 15 || native.SeismicWallDirection != "Z" ||
+            !native.Values.SequenceEqual(new[] { 3.0, 0.20, 4.0, 0.25 }))
+            throw new InvalidOperationException("The typed wall request changed the native direction, pair order or status.");
+
+        var point = new SpectrumCurvePoint(0.10, 0.25);
+        var request = new ResponseSpectrumLoadExParameters
+        {
+            CombinationMethod = ModalCombinationMethod.TEN,
+            PrimaryParameters = new() { ["x"] = 0.75, ["DAM"] = 0.05 },
+            CustomSpectrumData = new() { point, new SpectrumCurvePoint(0.25, 0.45) }
+        };
+        native.Reply = (short)1;
+        if (!((OSLoadAdapter)load).AddResponseSpectrumLoadEx(parameters: request))
+            throw new InvalidOperationException("The native spectrum acknowledgement was lost.");
+        point.Value = 1.0;
+        request.PrimaryParameters["x"] = 2.0;
+        if (native.SpectrumCode != 0 || native.SpectrumCombination != 4 ||
+            !native.SpectrumPrimaryNames.SequenceEqual(new[] { "X", "DAM" }) ||
+            !native.SpectrumPrimaryValues.SequenceEqual(new[] { 0.75, 0.05 }) ||
+            native.SpectrumGenerationNames != null || native.SpectrumGenerationValues != null ||
+            native.SpectrumPairs == null || !native.SpectrumPairs.SequenceEqual(new[] { 0.10, 0.25, 0.25, 0.45 }))
+            throw new InvalidOperationException("The custom spectrum packet changed its types, values or order.");
+
+        request.Code = ResponseSpectrumCode.IS1893_2016;
+        request.CustomSpectrumData.Clear();
+        request.SpectrumGenerationParameters = new() { ["SOI"] = 2 };
+        native.Reply = false;
+        if (load.AddResponseSpectrumLoadEx(request) || native.SpectrumCode != 2 || native.SpectrumPairs != null ||
+            native.SpectrumGenerationNames == null || !native.SpectrumGenerationNames.SequenceEqual(new[] { "SOI" }) ||
+            native.SpectrumGenerationValues == null || !native.SpectrumGenerationValues.SequenceEqual(new[] { 2.0 }) ||
+            !native.Calls.SequenceEqual(new[] { "AddSeismicDefWallArea", "AddResponseSpectrumLoadEx", "AddResponseSpectrumLoadEx" }))
+            throw new InvalidOperationException("The generated spectrum did not preserve native arguments or rejection.");
     }
 
     internal static void VerifyBeamAndUniformSeismicMemberWeights()

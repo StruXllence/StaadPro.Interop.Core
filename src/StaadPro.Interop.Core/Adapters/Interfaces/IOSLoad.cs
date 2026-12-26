@@ -235,6 +235,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefWallAreaByDirection']/*" />
         int AddSeismicDefWallArea(int typeNo, string direction, IEnumerable<double> dimensions);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefWallAreaByWalls']/*" />
+        int AddSeismicDefWallArea(int typeNo, SeismicWallDirection direction, IEnumerable<SeismicWallDimension> walls);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddResponseSpectrumLoadEx']/*" />
+        bool AddResponseSpectrumLoadEx(ResponseSpectrumLoadExParameters parameters);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList);
 

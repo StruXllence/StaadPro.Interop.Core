@@ -573,24 +573,71 @@ namespace StaadPro.Interop.Core.Adapters.Models
                     throw new ArgumentNullException(nameof(direction), "Supply a wall direction.");
                 if (direction.Contains('\0'))
                     throw new ArgumentException("The wall direction must be plain text without a NUL character.", nameof(direction));
-                ArgumentNullException.ThrowIfNull(dimensions);
+                return WriteSeismicWallArea((object)wrapper.RawLoad, typeNo, direction.Trim().ToUpperInvariant(),
+                    dimensions, nameof(dimensions));
+            });
 
-                double[] pairs = dimensions.ToArray();
-                if (pairs.Length == 0)
-                    return 0;
-                if (pairs.Length % 2 != 0)
-                    throw new ArgumentException("Supply a length and thickness for each wall.", nameof(dimensions));
-                if (Array.Exists(pairs, value => !double.IsFinite(value) || value <= 0))
-                    throw new ArgumentOutOfRangeException(nameof(dimensions), "Supply finite, positive wall dimensions.");
-
-                object status = wrapper.RawLoad.AddSeismicDefWallArea(typeNo, direction.Trim().ToUpperInvariant(), pairs);
-                return status switch
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefWallAreaByWalls']/*" />
+        public int AddSeismicDefWallArea(int typeNo, SeismicWallDirection direction, IEnumerable<SeismicWallDimension> walls) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentNullException.ThrowIfNull(walls);
+                string axis = direction switch
                 {
-                    true => 0,
-                    false => -1,
-                    _ => NativeValues.ReadInt32(status, "AddSeismicDefWallArea status")
+                    SeismicWallDirection.X => "X",
+                    SeismicWallDirection.Z => "Z",
+                    _ => throw new ArgumentOutOfRangeException(nameof(direction), "Supply global X or Z.")
+                };
+
+                var pairs = new List<double>();
+                foreach (SeismicWallDimension wall in walls)
+                {
+                    if (wall == null)
+                        throw new ArgumentException("The wall selection must not contain null.", nameof(walls));
+                    pairs.Add(wall.Length);
+                    pairs.Add(wall.Thickness);
+                }
+                return WriteSeismicWallArea((object)wrapper.RawLoad, typeNo, axis, pairs, nameof(walls));
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddResponseSpectrumLoadEx']/*" />
+        public bool AddResponseSpectrumLoadEx(ResponseSpectrumLoadExParameters parameters) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                var packet = ResponseSpectrumPacket.Capture(parameters);
+                object acknowledgement = wrapper.RawLoad.AddResponseSpectrumLoadEx(
+                    packet.Code, packet.Combination, packet.PrimaryNames, packet.PrimaryValues,
+                    (object)packet.GenerationNames, (object)packet.GenerationValues, (object)packet.CustomPairs);
+                if (acknowledgement is bool accepted)
+                    return accepted;
+                return NativeValues.ReadInt32(acknowledgement, "AddResponseSpectrumLoadEx acknowledgement") switch
+                {
+                    0 => false,
+                    1 or -1 => true,
+                    _ => throw new InvalidOperationException("OpenSTAAD returned an invalid response spectrum acknowledgement.")
                 };
             });
+
+        private static int WriteSeismicWallArea(object load, int typeNo, string direction,
+            IEnumerable<double> dimensions, string argument)
+        {
+            ArgumentNullException.ThrowIfNull(dimensions, argument);
+            double[] pairs = dimensions.ToArray();
+            if (pairs.Length == 0)
+                return 0;
+            if (pairs.Length % 2 != 0)
+                throw new ArgumentException("Supply a length and thickness for each wall.", argument);
+            if (Array.Exists(pairs, value => !double.IsFinite(value) || value <= 0))
+                throw new ArgumentOutOfRangeException(argument, "Supply finite, positive wall dimensions.");
+
+            object status = ((dynamic)load).AddSeismicDefWallArea(typeNo, direction, pairs);
+            return status switch
+            {
+                true => 0,
+                false => -1,
+                _ => NativeValues.ReadInt32(status, "AddSeismicDefWallArea status")
+            };
+        }
 
         private static bool WriteSeismicMemberWeight(object load, int seismicCode, SeismicMemberLoadType loadType,
             double weight, double startDistance, double endDistance, IEnumerable<int> memberIds, string selectionParameter,

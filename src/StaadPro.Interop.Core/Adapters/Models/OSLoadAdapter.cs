@@ -560,8 +560,41 @@ namespace StaadPro.Interop.Core.Adapters.Models
         public bool AddSeismicDefMemberUniformWeight(double weight, IEnumerable<int> memberIds, double startDistance = 0, double endDistance = 0, int seismicCode = 0) =>
             AddSeismicDefMemberWeight(seismicCode, SeismicMemberLoadType.Uniform, weight, startDistance, endDistance, memberIds);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefMemberConcentratedWeight']/*" />
+        public bool AddSeismicDefMemberConcentratedWeight(double weight, double distance, IEnumerable<int> memberIds, int seismicCode = 0) =>
+            Wrapper.UseLoadBinding(this, wrapper => WriteSeismicMemberWeight((object)wrapper.RawLoad, seismicCode,
+                SeismicMemberLoadType.Concentrated, weight, distance, 0.0, memberIds, nameof(memberIds), nameof(distance)));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddSeismicDefWallAreaByDirection']/*" />
+        public int AddSeismicDefWallArea(int typeNo, string direction, IEnumerable<double> dimensions) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                if (string.IsNullOrWhiteSpace(direction))
+                    throw new ArgumentNullException(nameof(direction), "Supply a wall direction.");
+                if (direction.Contains('\0'))
+                    throw new ArgumentException("The wall direction must be plain text without a NUL character.", nameof(direction));
+                ArgumentNullException.ThrowIfNull(dimensions);
+
+                double[] pairs = dimensions.ToArray();
+                if (pairs.Length == 0)
+                    return 0;
+                if (pairs.Length % 2 != 0)
+                    throw new ArgumentException("Supply a length and thickness for each wall.", nameof(dimensions));
+                if (Array.Exists(pairs, value => !double.IsFinite(value) || value <= 0))
+                    throw new ArgumentOutOfRangeException(nameof(dimensions), "Supply finite, positive wall dimensions.");
+
+                object status = wrapper.RawLoad.AddSeismicDefWallArea(typeNo, direction.Trim().ToUpperInvariant(), pairs);
+                return status switch
+                {
+                    true => 0,
+                    false => -1,
+                    _ => NativeValues.ReadInt32(status, "AddSeismicDefWallArea status")
+                };
+            });
+
         private static bool WriteSeismicMemberWeight(object load, int seismicCode, SeismicMemberLoadType loadType,
-            double weight, double startDistance, double endDistance, IEnumerable<int> memberIds, string selectionParameter)
+            double weight, double startDistance, double endDistance, IEnumerable<int> memberIds, string selectionParameter,
+            string startDistanceParameter = "startDistance")
         {
             ArgumentNullException.ThrowIfNull(memberIds, selectionParameter);
             int[] selection = memberIds.ToArray();
@@ -574,7 +607,7 @@ namespace StaadPro.Interop.Core.Adapters.Models
             if (!double.IsFinite(weight))
                 throw new ArgumentOutOfRangeException(nameof(weight), "Supply a finite member weight.");
             if (!double.IsFinite(startDistance))
-                throw new ArgumentOutOfRangeException(nameof(startDistance), "Supply a finite start distance.");
+                throw new ArgumentOutOfRangeException(startDistanceParameter, "Supply a finite start distance.");
             if (!double.IsFinite(endDistance))
                 throw new ArgumentOutOfRangeException(nameof(endDistance), "Supply a finite end distance.");
             if (Array.Exists(selection, memberId => memberId <= 0))

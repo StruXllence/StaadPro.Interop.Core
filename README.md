@@ -61,6 +61,10 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
+## Version 1.0.0-preview.20261226.1
+
+Use `AddSeismicDefMemberConcentratedWeight` to place a point weight on selected members and `AddSeismicDefWallArea` to send wall dimensions for an IS 1893-2016 seismic definition. [Seismic weight and wall examples](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#add-concentrated-member-weight-and-seismic-wall-area).
+
 ## Version 1.0.0-preview.20261226
 
 Use `AddSeismicDefMemberWeight` with `Beam` instances or call `AddSeismicDefMemberUniformWeight` with member IDs to apply a full-length uniform weight by default. [Seismic member weight examples](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#add-seismic-member-weight-from-beams-or-with-uniform-defaults).

@@ -156,6 +156,18 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
     }
 
     public int SeismicMemberCode { get; private set; }
+    public int SeismicWallType { get; private set; }
+    public string? SeismicWallDirection { get; private set; }
+
+    public object AddSeismicDefWallArea(object typeNo, object direction, object dimensions)
+    {
+        if (typeNo is not int type || direction is not string axis || dimensions is not double[] pairs)
+            throw new ArgumentException("Wall area requires an Int32 type, a string direction and a Double array.");
+
+        SeismicWallType = type;
+        SeismicWallDirection = axis;
+        return Record(nameof(AddSeismicDefWallArea), [], null, pairs);
+    }
 
     public object AddSeismicDefMemberWeight(object seismicCode, object loadType, object weight,
         object startDistance, object endDistance, object memberArray)
@@ -320,6 +332,35 @@ internal static class SingleLoadAssignmentFixture
             native.Calls.Any(x => x != "ModifySeismicDefinitionParams") ||
             native.WriteThreadId != Environment.CurrentManagedThreadId)
             throw new InvalidOperationException("The IS 1893-2002/2005 update used an unexpected request.");
+    }
+
+    internal static void VerifyConcentratedSeismicMemberWeightAndWallArea()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = true };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        int[] members = [22, 21, 22];
+        if (!load.AddSeismicDefMemberConcentratedWeight(weight: 6.0, distance: 2.25, memberIds: members) ||
+            native.SeismicMemberCode != 0 || native.Direction != 2 ||
+            !native.Ids.SequenceEqual(members) || !native.Values.SequenceEqual(new[] { 6.0, 2.25, 0.0 }))
+            throw new InvalidOperationException("The concentrated weight did not send the expected offset or defaults.");
+
+        native.Reply = (short)-8034;
+        var adapter = (OSLoadAdapter)load;
+        double[] dimensions = [3.0, 0.20, 4.0, 0.25];
+        if (adapter.AddSeismicDefWallArea(typeNo: 15, direction: " z ", dimensions: dimensions) != -8034 ||
+            native.SeismicWallType != 15 || native.SeismicWallDirection != "Z" ||
+            !native.Values.SequenceEqual(dimensions) || ReferenceEquals(native.Values, dimensions) ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId ||
+            !native.Calls.SequenceEqual(new[] { "AddSeismicDefMemberWeight", "AddSeismicDefWallArea" }))
+            throw new InvalidOperationException("The wall-area request did not preserve the pairs, code or integer status.");
+
+        foreach (Type type in new[] { typeof(IOSLoad), typeof(OSLoadAdapter) })
+        {
+            var code = type.GetMethod(nameof(IOSLoad.AddSeismicDefMemberConcentratedWeight))!.GetParameters()[3];
+            if (!code.IsOptional || !Equals(code.DefaultValue, 0))
+                throw new InvalidOperationException("The concentrated member-weight autodetect default changed.");
+        }
     }
 
     internal static void VerifyBeamAndUniformSeismicMemberWeights()

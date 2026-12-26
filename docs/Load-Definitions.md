@@ -284,6 +284,21 @@ System.Console.WriteLine(uniformWeightAdded);
 
 For partial uniform weight, specify both distances from the start node in the model's current length units. Check the Boolean acknowledgement after either call.
 
+## Add concentrated member weight and seismic wall area
+
+Use `AddSeismicDefMemberConcentratedWeight` to apply a point weight at a distance from each selected member's start node. The default member-weight code, zero, lets OpenSTAAD detect the current seismic definition. `AddSeismicDefWallArea` accepts consecutive wall length and thickness pairs for global X or Z in an existing IS 1893-2016 definition. The wall-area call's documented type number is 15. Use current model force and length units. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).
+
+~~~csharp
+bool pointWeightAdded = wrapper.Load.AddSeismicDefMemberConcentratedWeight(
+    weight: 6.0, distance: 2.0, memberIds: new[] { 21, 22 });
+int wallAreaStatus = wrapper.Load.AddSeismicDefWallArea(
+    typeNo: 15, direction: "X", dimensions: new[] { 3.0, 0.20, 4.0, 0.25 });
+System.Console.WriteLine(pointWeightAdded);
+System.Console.WriteLine(wallAreaStatus);
+~~~
+
+The wall-area call returns zero on success and preserves integer error statuses. Use a separate call for each direction.
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

@@ -1877,5 +1877,52 @@ bool added = wrapper.Load.AddSeismicDefMemberUniformWeight(weight: 2.0, memberId
 System.Console.WriteLine(added);
       </code></example>
     </member>
+    <member name="AddSeismicDefMemberConcentratedWeight">
+      <summary>Adds a concentrated weight to each selected analytical member in the current seismic definition.</summary>
+      <param name="weight">The finite point weight in the model's current force units.</param>
+      <param name="distance">The finite offset from each member's start node in current length units.</param>
+      <param name="memberIds">The positive analytical member numbers in the current model.</param>
+      <param name="seismicCode">Zero, the default, to detect the current definition. A positive value uses the installed version's native member-weight code table.</param>
+      <returns><c>true</c> if OpenSTAAD acknowledges the write or the selection is empty. <c>false</c> if the server rejects the write.</returns>
+      <remarks>
+        Open or create the applicable seismic definition first and call on the session's owning COM thread.
+        The adapter sends the concentrated distribution code, the supplied start offset and a zero end distance.
+        It submits one ordered Int32 array. Duplicate member numbers are preserved and an empty selection skips the write.
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="memberIds"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">For a nonempty selection, the code is negative, the weight or distance is nonfinite, or a member number is nonpositive.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale or the acknowledgement is neither Boolean nor an integer of -1, 0 or 1.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the member weight write.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks <c>AddSeismicDefMemberWeight</c>.</exception>
+      <example><code>
+bool added = wrapper.Load.AddSeismicDefMemberConcentratedWeight(weight: 6.0, distance: 2.0, memberIds: new[] { 21 });
+System.Console.WriteLine(added);
+      </code></example>
+    </member>
+    <member name="AddSeismicDefWallAreaByDirection">
+      <summary>Adds wall dimensions for one global direction in an existing IS 1893-2016 seismic definition.</summary>
+      <param name="typeNo">The native wall-area type number. The Bentley reference for this call lists 15 for IS 1893-2016. The adapter forwards the supplied number.</param>
+      <param name="direction">Global X or Z. The adapter trims surrounding whitespace and converts the text to uppercase before dispatch.</param>
+      <param name="dimensions">A flat sequence of finite, positive wall length and thickness pairs in current model length units. List each wall's length immediately before its thickness.</param>
+      <returns>Zero for success or an empty sequence. Preserves native integer statuses. Maps a Boolean success to zero and a Boolean failure to -1.</returns>
+      <remarks>
+        Call on the session's owning COM thread with the appropriate definition active. The adapter snapshots the pairs
+        in order and sends one Double array for the requested direction. An empty sequence skips the write. Native
+        statuses can include -1 for a general failure, -107 for an invalid array, -8034 for an invalid seismic code and
+        -8038 for an invalid direction. For walls in both directions, issue a separate request per direction.
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="direction"/> is null or blank, or <paramref name="dimensions"/> is null.</exception>
+      <exception cref="System.ArgumentException">The direction contains a NUL character or the sequence ends with an incomplete pair.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A dimension is nonfinite or nonpositive.</exception>
+      <exception cref="System.InvalidOperationException">The Load binding is stale or the native result has an unsupported type or range.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the wall-area write.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks <c>AddSeismicDefWallArea</c>.</exception>
+      <example><code>
+int status = wrapper.Load.AddSeismicDefWallArea(typeNo: 15, direction: "X", dimensions: new[] { 3.0, 0.20 });
+System.Console.WriteLine(status);
+      </code></example>
+    </member>
   </members>
 </doc>

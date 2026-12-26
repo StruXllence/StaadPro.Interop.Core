@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261226.1 - 26 December 2026
+
+Added `AddSeismicDefMemberConcentratedWeight` for point weights and `AddSeismicDefWallArea` for length and thickness pairs in an IS 1893-2016 seismic definition. [Seismic weight and wall examples](Load-Definitions.md#add-concentrated-member-weight-and-seismic-wall-area).
+
 ## 1.0.0-preview.20261226 - 26 December 2026
 
 Added the `Beam` collection overload of `AddSeismicDefMemberWeight` and `AddSeismicDefMemberUniformWeight`. The uniform method defaults to the full member length and auto-detects the seismic definition. [Seismic member weight examples](Load-Definitions.md#add-seismic-member-weight-from-beams-or-with-uniform-defaults).

@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261226 - 26 December 2026
+
+Added the `Beam` collection overload of `AddSeismicDefMemberWeight` and `AddSeismicDefMemberUniformWeight`. The uniform method defaults to the full member length and auto-detects the seismic definition. [Seismic member weight examples](Load-Definitions.md#add-seismic-member-weight-from-beams-or-with-uniform-defaults).
+
 ## 1.0.0-preview.20261225 - 25 December 2026
 
 Added the single-node `AddSeismicDefJointWeight` overload and `AddSeismicDefMemberWeight` by analytical member IDs. The member method uses a typed uniform or concentrated distribution. [Seismic weight examples](Load-Definitions.md#add-seismic-weight-to-one-node-or-a-member-selection).

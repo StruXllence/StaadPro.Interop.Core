@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using NUnit.Framework;
+using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Models;
 using StaadPro.Interop.Core.Models.Loads.Seismic;
 
@@ -9,6 +10,37 @@ namespace StaadPro.Interop.Core.Tests.Adapters
     [TestFixture, Apartment(ApartmentState.STA)]
     public sealed class SeismicMemberWeightTests
     {
+        [Test]
+        public void BeamSelectionAndUniformDefaultsUseTheNativeMemberCall() =>
+            SingleLoadAssignmentFixture.VerifyBeamAndUniformSeismicMemberWeights();
+
+        [Test]
+        public void BeamAndUniformOverloadsAcceptEmptySelections()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            Assert.That(wrapper.Load.AddSeismicDefMemberWeight(0, SeismicMemberLoadType.Uniform, 2, 0, 0,
+                members: Array.Empty<Beam>()), Is.True);
+            Assert.That(wrapper.Load.AddSeismicDefMemberUniformWeight(2, Array.Empty<int>()), Is.True);
+            Assert.That(native.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void RejectsInvalidBeamSelectionsBeforeDispatch()
+        {
+            var native = new SingleLoadAssignmentNative();
+            using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+            var load = wrapper.Load;
+            const SeismicMemberLoadType uniform = SeismicMemberLoadType.Uniform;
+            Assert.That(Assert.Throws<ArgumentNullException>(() =>
+                load.AddSeismicDefMemberWeight(0, uniform, 2, 0, 0, members: null)).ParamName, Is.EqualTo("members"));
+            Assert.That(Assert.Throws<ArgumentException>(() =>
+                load.AddSeismicDefMemberWeight(0, uniform, 2, 0, 0, new Beam[] { null })).ParamName, Is.EqualTo("members"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+                load.AddSeismicDefMemberWeight(0, uniform, 2, 0, 0, new[] { new Beam { Id = 0 } })).ParamName, Is.EqualTo("members"));
+            Assert.That(native.Calls, Is.Empty);
+        }
+
         [Test]
         public void PreservesTheEmptySelectionAsANoOp()
         {
@@ -28,7 +60,7 @@ namespace StaadPro.Interop.Core.Tests.Adapters
             var ids = new[] { 21 };
             const SeismicMemberLoadType uniform = SeismicMemberLoadType.Uniform;
             Assert.That(Assert.Throws<ArgumentNullException>(() =>
-                load.AddSeismicDefMemberWeight(0, uniform, 1, 0, 0, null)).ParamName, Is.EqualTo("memberIds"));
+                load.AddSeismicDefMemberWeight(0, uniform, 1, 0, 0, memberIds: null)).ParamName, Is.EqualTo("memberIds"));
             Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
                 load.AddSeismicDefMemberWeight(-1, uniform, 1, 0, 0, ids)).ParamName, Is.EqualTo("seismicCode"));
             Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>

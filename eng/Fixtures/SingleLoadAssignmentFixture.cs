@@ -322,6 +322,55 @@ internal static class SingleLoadAssignmentFixture
             throw new InvalidOperationException("The IS 1893-2002/2005 update used an unexpected request.");
     }
 
+    internal static void VerifyBeamAndUniformSeismicMemberWeights()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = true };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        var adapter = (OSLoadAdapter)load;
+        int[] memberIds = [23, 21, 23];
+        int enumerations = 0;
+        if (!load.AddSeismicDefMemberWeight(seismicCode: 17, loadType: SeismicMemberLoadType.Concentrated,
+                weight: 5.0, startDistance: 1.5, endDistance: 0.0, members: SelectBeams()) ||
+            enumerations != 1 || native.SeismicMemberCode != 17 || native.Direction != 2 ||
+            !native.Ids.SequenceEqual(memberIds) || !native.Values.SequenceEqual(new[] { 5.0, 1.5, 0.0 }))
+            throw new InvalidOperationException("The Beam overload changed the captured member numbers or request.");
+
+        if (!adapter.AddSeismicDefMemberUniformWeight(weight: 2.5, memberIds: memberIds) ||
+            native.SeismicMemberCode != 0 || native.Direction != 1 ||
+            !native.Ids.SequenceEqual(memberIds) || !native.Values.SequenceEqual(new[] { 2.5, 0.0, 0.0 }))
+            throw new InvalidOperationException("The uniform overload did not preserve its full-length or autodetect defaults.");
+
+        native.Reply = false;
+        if (load.AddSeismicDefMemberUniformWeight(weight: 3.0, memberIds: memberIds,
+                startDistance: 0.25, endDistance: 2.75, seismicCode: 15) ||
+            native.SeismicMemberCode != 15 || native.Direction != 1 ||
+            !native.Values.SequenceEqual(new[] { 3.0, 0.25, 2.75 }) || native.Writes != 3 ||
+            native.Calls.Any(call => call != "AddSeismicDefMemberWeight") ||
+            native.WriteThreadId != Environment.CurrentManagedThreadId)
+            throw new InvalidOperationException("The uniform overload changed the explicit request or acknowledgement.");
+
+        foreach (Type type in new[] { typeof(IOSLoad), typeof(OSLoadAdapter) })
+        {
+            var parameters = type.GetMethod(nameof(IOSLoad.AddSeismicDefMemberUniformWeight))!.GetParameters();
+            if (!parameters.Skip(2).All(parameter => parameter.IsOptional) ||
+                !Equals(parameters[2].DefaultValue, 0.0) || !Equals(parameters[3].DefaultValue, 0.0) ||
+                !Equals(parameters[4].DefaultValue, 0))
+                throw new InvalidOperationException("The uniform member weight defaults differ from the public contract.");
+        }
+
+        IEnumerable<Beam> SelectBeams()
+        {
+            enumerations++;
+            var beam = new Beam();
+            foreach (int id in memberIds)
+            {
+                beam.Id = id;
+                yield return beam;
+            }
+        }
+    }
+
     internal static void VerifySingleJointAndMemberSeismicWeights()
     {
         var native = new SingleLoadAssignmentNative { Reply = (short)-2006 };

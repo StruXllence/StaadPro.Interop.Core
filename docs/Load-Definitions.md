@@ -268,6 +268,22 @@ System.Console.WriteLine(memberWeightAdded);
 
 The joint write returns zero on success. The member write returns a Boolean acknowledgement and accepts an empty selection as a no-op. Review the model's seismic definition before retrying a write or saving.
 
+## Add seismic member weight from beams or with uniform defaults
+
+Pass an `IEnumerable<Beam>` to `AddSeismicDefMemberWeight` when a member selection is already available as entities. The adapter uses the analytical member numbers in that selection. For uniform weight with member numbers, `AddSeismicDefMemberUniformWeight` defaults to the full member length and automatic detection of the current seismic definition. Express uniform weight as force per unit length in the model's current units. [Bentley seismic weight reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro-v2026.0.1/Help/en/topics/Commands_TechRef/c-stpst_Definitions_for_Static_Force_Procedures_for_Seismic_Analysis.html).
+
+~~~csharp
+var selectedWeightBeams = new[] { new StaadPro.Interop.Core.Entities.Beam { Id = 21 } };
+bool beamWeightAdded = wrapper.Load.AddSeismicDefMemberWeight(
+    seismicCode: 0, loadType: StaadPro.Interop.Core.Models.Loads.Seismic.SeismicMemberLoadType.Concentrated,
+    weight: 6.0, startDistance: 2.0, endDistance: 0, members: selectedWeightBeams);
+bool uniformWeightAdded = wrapper.Load.AddSeismicDefMemberUniformWeight(weight: 2.0, memberIds: new[] { 22 });
+System.Console.WriteLine(beamWeightAdded);
+System.Console.WriteLine(uniformWeightAdded);
+~~~
+
+For partial uniform weight, specify both distances from the start node in the model's current length units. Check the Boolean acknowledgement after either call.
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

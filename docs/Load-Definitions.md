@@ -327,6 +327,23 @@ System.Console.WriteLine($"Wall status {wallStatus}, spectrum accepted {spectrum
 
 The spectrum request preserves the period and ordinate order, uses double precision and uppercases STAAD keywords. The acknowledgement reports whether OpenSTAAD accepted the request. Save and run analysis explicitly.
 
+## Submit spectrum arrays and Direct Analysis parameters
+
+The array overload of `AddResponseSpectrumLoadEx` pairs each primary keyword with its value by index. The native code and combination selectors use the same number tables as the parameter-object overload. Supply generation keywords and values together or pass alternating periods and ordinates for a custom curve. Empty optional arrays are treated as omitted. The intended load case must be active.
+
+Use `AddDirectAnalysisDefinitionParameter` with the analytical member IDs from the acquired model. FLEX accepts a finite factor. AXIAL uses the zero default. An empty member sequence succeeds without a write. The example illustrates the API shape. Use values appropriate to the model and loading specification. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).
+
+~~~csharp
+bool spectrumAcceptedByArray = wrapper.Load.AddResponseSpectrumLoadEx(
+    rsaCode: 0, rsaCombination: 2,
+    set1Names: new[] { "X", "DAM" }, set1Vals: new[] { 1.0, 0.05 },
+    customDataPairs: new[] { 0.10, 0.25, 0.20, 0.30 });
+bool flexAccepted = wrapper.Load.AddDirectAnalysisDefinitionParameter(
+    paramType: StaadPro.Interop.Core.Models.Loads.Seismic.DirectAnalysisParameterType.Flex,
+    memberIds: new[] { 21, 22 }, param: 0.8);
+System.Console.WriteLine($"Spectrum accepted {spectrumAcceptedByArray}, FLEX accepted {flexAccepted}");
+~~~
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

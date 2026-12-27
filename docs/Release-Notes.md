@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261227 - 27 December 2026
+
+Added the array overload of `AddResponseSpectrumLoadEx` for ordered keywords, values and optional curve data. Added `AddDirectAnalysisDefinitionParameter` to write FLEX or AXIAL parameters by analytical member ID. [Load examples](Load-Definitions.md#submit-spectrum-arrays-and-direct-analysis-parameters).
+
 ## 1.0.0-preview.20261226.2 - 26 December 2026
 
 Added the typed `AddSeismicDefWallArea` overload and `AddResponseSpectrumLoadEx` for the active load case. Pass wall dimensions by direction and choose generation parameters or a custom spectrum curve. [Wall and spectrum examples](Load-Definitions.md#add-typed-wall-areas-and-an-extended-response-spectrum).

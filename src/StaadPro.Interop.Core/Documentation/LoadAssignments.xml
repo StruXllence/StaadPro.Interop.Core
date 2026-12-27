@@ -1977,5 +1977,58 @@ bool added = wrapper.Load.AddResponseSpectrumLoadEx(parameters: spectrum);
 System.Console.WriteLine(added);
       </code></example>
     </member>
+    <member name="AddResponseSpectrumLoadExByArrays">
+      <summary>Adds an extended response-spectrum load item to the active load case using keyword and value arrays.</summary>
+      <param name="rsaCode">A documented <see cref="StaadPro.Interop.Core.Models.Loads.Seismic.ResponseSpectrumCode"/> number. Zero selects the generic spectrum.</param>
+      <param name="rsaCombination">A <see cref="StaadPro.Interop.Core.Models.Loads.Seismic.ModalCombinationMethod"/> number from 0 through 6.</param>
+      <param name="set1Names">The nonempty primary spectrum keywords, such as <c>X</c>, <c>DAM</c> or <c>SCA</c>. Each keyword is unique within this set, ignoring case.</param>
+      <param name="set1Vals">The finite primary values in the same order as <paramref name="set1Names"/>.</param>
+      <param name="set2Names">Optional spectrum generation keywords. Supply the corresponding values or leave both arrays null or empty.</param>
+      <param name="set2Vals">The finite generation values in the same order as <paramref name="set2Names"/>.</param>
+      <param name="customDataPairs">Optional alternating period and spectral ordinate values. Periods are finite nonnegative seconds. Ordinates are finite and use the units required by the native spectrum. Leave this null or empty when supplying a generation set.</param>
+      <returns><c>true</c> when OpenSTAAD acknowledges the write or <c>false</c> when it rejects the request.</returns>
+      <remarks>Activate the intended case before calling. The method snapshots the arrays, uppercases STAAD
+        keywords, and forwards the double values in order. Null or empty optional arrays are omitted from
+        the native packet. Keep inputs stable during capture. Call on the owning COM thread and reacquire
+        Load after a wrapper refresh. STAAD.Pro evaluates the code-specific engineering meaning of the
+        keyword values. Save and analyze explicitly after checking the acknowledgement.</remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="set1Names"/> or <paramref name="set1Vals"/> is null.</exception>
+      <exception cref="System.ArgumentException">A keyword is invalid or duplicated, the primary set is empty, an array pair is incomplete, or both spectrum data forms are supplied.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A code or combination method is undefined, a scalar is nonfinite, or a period is negative.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding is stale, access is on the wrong COM thread, or the native acknowledgement is malformed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails during the spectrum write.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks <c>AddResponseSpectrumLoadEx</c>.</exception>
+      <example><code>
+bool added = wrapper.Load.AddResponseSpectrumLoadEx(rsaCode: 0, rsaCombination: 2,
+    set1Names: new[] { "X", "DAM" }, set1Vals: new[] { 1.0, 0.05 },
+    customDataPairs: new[] { 0.10, 0.25, 0.20, 0.30 });
+System.Console.WriteLine(added);
+      </code></example>
+    </member>
+    <member name="AddDirectAnalysisDefinitionParameterByIds">
+      <summary>Adds a FLEX or AXIAL parameter for selected members in the current model's Direct Analysis definition.</summary>
+      <param name="paramType">The requested Direct Analysis parameter. FLEX uses native code 0 and AXIAL uses code 2.</param>
+      <param name="memberIds">Positive analytical member numbers. The method enumerates the selection once and preserves its order and any repeated IDs.</param>
+      <param name="param">The finite FLEX factor supplied to OpenSTAAD. Use zero for the unused AXIAL scalar. The source default is zero.</param>
+      <returns><c>true</c> for an acknowledged write or an empty selection. <c>false</c> indicates native rejection.</returns>
+      <remarks>An empty selection returns without a native write. A nonempty selection uses one
+        <c>AddDirectAnalysisDefinitionParameter</c> call under the current Load binding. Use model member
+        numbers belonging to this STAAD session. Check the native acknowledgement before saving or
+        running analysis. Call on the owning COM thread and reacquire Load after refresh.</remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="memberIds"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A member number is nonpositive, the parameter type is undefined, or the scalar is nonfinite.</exception>
+      <exception cref="System.ArgumentException">An AXIAL request supplies a nonzero scalar.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding is stale, access is on the wrong COM thread, or the native acknowledgement is malformed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native Direct Analysis definition write fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks <c>AddDirectAnalysisDefinitionParameter</c>.</exception>
+      <example><code>
+bool added = wrapper.Load.AddDirectAnalysisDefinitionParameter(
+    paramType: StaadPro.Interop.Core.Models.Loads.Seismic.DirectAnalysisParameterType.Flex,
+    memberIds: new[] { 21, 22 }, param: 0.8);
+System.Console.WriteLine(added);
+      </code></example>
+    </member>
   </members>
 </doc>

@@ -189,6 +189,14 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
         return Record(nameof(AddResponseSpectrumLoadEx), [], null, []);
     }
 
+    public object AddDirectAnalysisDefinitionParameter(object type, object selection, object parameter)
+    {
+        if (type is not int code || selection is not int[] ids || parameter is not double value)
+            throw new ArgumentException("Direct Analysis requires an Int32 code, an Int32 array and a Double scalar.");
+
+        return Record(nameof(AddDirectAnalysisDefinitionParameter), ids, code, [value]);
+    }
+
     public object AddSeismicDefMemberWeight(object seismicCode, object loadType, object weight,
         object startDistance, object endDistance, object memberArray)
     {
@@ -423,6 +431,44 @@ internal static class SingleLoadAssignmentFixture
             native.SpectrumGenerationValues == null || !native.SpectrumGenerationValues.SequenceEqual(new[] { 2.0 }) ||
             !native.Calls.SequenceEqual(new[] { "AddSeismicDefWallArea", "AddResponseSpectrumLoadEx", "AddResponseSpectrumLoadEx" }))
             throw new InvalidOperationException("The generated spectrum did not preserve native arguments or rejection.");
+    }
+
+    internal static void VerifySpectrumArraysAndDirectAnalysis()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)1 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        string[] names = ["x", "DaM"];
+        double[] values = [1.0, 0.05];
+        double[] pairs = [0.10, 0.25, 0.20, 0.30];
+        if (!load.AddResponseSpectrumLoadEx(rsaCode: 0, rsaCombination: 2,
+                set1Names: names, set1Vals: values, customDataPairs: pairs))
+            throw new InvalidOperationException("The array spectrum request lost its success acknowledgement.");
+        names[0] = "Z";
+        values[0] = -1;
+        pairs[1] = 10;
+        if (native.SpectrumCode != 0 || native.SpectrumCombination != 2 ||
+            !native.SpectrumPrimaryNames.SequenceEqual(new[] { "X", "DAM" }) ||
+            !native.SpectrumPrimaryValues.SequenceEqual(new[] { 1.0, 0.05 }) ||
+            native.SpectrumPairs == null || !native.SpectrumPairs.SequenceEqual(new[] { 0.10, 0.25, 0.20, 0.30 }) ||
+            native.SpectrumGenerationNames != null || native.SpectrumGenerationValues != null)
+            throw new InvalidOperationException("The array spectrum call changed its ordering, precision or optional data.");
+
+        var adapter = (OSLoadAdapter)load;
+        int[] members = [22, 21, 22];
+        native.Reply = true;
+        if (!adapter.AddDirectAnalysisDefinitionParameter(paramType: DirectAnalysisParameterType.Flex,
+                memberIds: members, param: 0.8) || native.Direction != 0 ||
+            !native.Ids.SequenceEqual(members) || ReferenceEquals(native.Ids, members) ||
+            !native.Values.SequenceEqual(new[] { 0.8 }))
+            throw new InvalidOperationException("The FLEX request changed its code, captured selection or scalar.");
+
+        native.Reply = 0;
+        if (load.AddDirectAnalysisDefinitionParameter(DirectAnalysisParameterType.Axial, members) ||
+            native.Direction != 2 || !native.Values.SequenceEqual(new[] { 0.0 }) ||
+            !native.Calls.SequenceEqual(new[] { "AddResponseSpectrumLoadEx",
+                "AddDirectAnalysisDefinitionParameter", "AddDirectAnalysisDefinitionParameter" }))
+            throw new InvalidOperationException("The AXIAL request changed its native arguments or rejection status.");
     }
 
     internal static void VerifyBeamAndUniformSeismicMemberWeights()

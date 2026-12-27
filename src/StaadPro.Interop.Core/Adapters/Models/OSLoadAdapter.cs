@@ -602,21 +602,57 @@ namespace StaadPro.Interop.Core.Adapters.Models
 
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddResponseSpectrumLoadEx']/*" />
         public bool AddResponseSpectrumLoadEx(ResponseSpectrumLoadExParameters parameters) =>
+            Wrapper.UseLoadBinding(this, wrapper => SubmitResponseSpectrum((object)wrapper.RawLoad,
+                ResponseSpectrumPacket.Capture(parameters)));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddResponseSpectrumLoadExByArrays']/*" />
+        public bool AddResponseSpectrumLoadEx(int rsaCode, int rsaCombination, string[] set1Names, double[] set1Vals,
+            string[] set2Names = null, double[] set2Vals = null, double[] customDataPairs = null) =>
+            Wrapper.UseLoadBinding(this, wrapper => SubmitResponseSpectrum((object)wrapper.RawLoad,
+                ResponseSpectrumPacket.Capture(rsaCode, rsaCombination, set1Names, set1Vals, set2Names, set2Vals, customDataPairs)));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddDirectAnalysisDefinitionParameterByIds']/*" />
+        public bool AddDirectAnalysisDefinitionParameter(DirectAnalysisParameterType paramType, IEnumerable<int> memberIds,
+            double param = 0.0) =>
             Wrapper.UseLoadBinding(this, wrapper =>
             {
-                var packet = ResponseSpectrumPacket.Capture(parameters);
-                object acknowledgement = wrapper.RawLoad.AddResponseSpectrumLoadEx(
-                    packet.Code, packet.Combination, packet.PrimaryNames, packet.PrimaryValues,
-                    (object)packet.GenerationNames, (object)packet.GenerationValues, (object)packet.CustomPairs);
-                if (acknowledgement is bool accepted)
-                    return accepted;
-                return NativeValues.ReadInt32(acknowledgement, "AddResponseSpectrumLoadEx acknowledgement") switch
-                {
-                    0 => false,
-                    1 or -1 => true,
-                    _ => throw new InvalidOperationException("OpenSTAAD returned an invalid response spectrum acknowledgement.")
-                };
+                ArgumentNullException.ThrowIfNull(memberIds);
+                int[] members = memberIds.ToArray();
+                if (members.Length == 0)
+                    return true;
+
+                if (!Enum.IsDefined(paramType))
+                    throw new ArgumentOutOfRangeException(nameof(paramType), "Supply FLEX or AXIAL.");
+                if (!double.IsFinite(param))
+                    throw new ArgumentOutOfRangeException(nameof(param), "Supply a finite direct analysis parameter.");
+                if (paramType == DirectAnalysisParameterType.Axial && param != 0)
+                    throw new ArgumentException("AXIAL requires a zero unused scalar.", nameof(param));
+                if (Array.Exists(members, memberId => memberId <= 0))
+                    throw new ArgumentOutOfRangeException(nameof(memberIds), "Supply positive analytical member numbers.");
+
+                object reply = wrapper.RawLoad.AddDirectAnalysisDefinitionParameter((int)paramType, members, param);
+                return ReadDefinitionAcknowledgement(reply, "AddDirectAnalysisDefinitionParameter");
             });
+
+        private static bool SubmitResponseSpectrum(object load, ResponseSpectrumPacket packet)
+        {
+            object reply = ((dynamic)load).AddResponseSpectrumLoadEx(
+                packet.Code, packet.Combination, packet.PrimaryNames, packet.PrimaryValues,
+                (object)packet.GenerationNames, (object)packet.GenerationValues, (object)packet.CustomPairs);
+            return ReadDefinitionAcknowledgement(reply, "AddResponseSpectrumLoadEx");
+        }
+
+        private static bool ReadDefinitionAcknowledgement(object reply, string operation)
+        {
+            if (reply is bool accepted)
+                return accepted;
+            return NativeValues.ReadInt32(reply, operation + " acknowledgement") switch
+            {
+                0 => false,
+                1 or -1 => true,
+                _ => throw new InvalidOperationException($"OpenSTAAD returned an invalid {operation} acknowledgement.")
+            };
+        }
 
         private static int WriteSeismicWallArea(object load, int typeNo, string direction,
             IEnumerable<double> dimensions, string argument)

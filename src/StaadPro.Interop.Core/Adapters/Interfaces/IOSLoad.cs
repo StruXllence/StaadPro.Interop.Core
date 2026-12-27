@@ -241,6 +241,13 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddResponseSpectrumLoadEx']/*" />
         bool AddResponseSpectrumLoadEx(ResponseSpectrumLoadExParameters parameters);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddResponseSpectrumLoadExByArrays']/*" />
+        bool AddResponseSpectrumLoadEx(int rsaCode, int rsaCombination, string[] set1Names, double[] set1Vals,
+            string[] set2Names = null, double[] set2Vals = null, double[] customDataPairs = null);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddDirectAnalysisDefinitionParameterByIds']/*" />
+        bool AddDirectAnalysisDefinitionParameter(DirectAnalysisParameterType paramType, IEnumerable<int> memberIds, double param = 0.0);
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList);
 

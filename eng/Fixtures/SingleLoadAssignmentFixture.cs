@@ -471,6 +471,40 @@ internal static class SingleLoadAssignmentFixture
             throw new InvalidOperationException("The AXIAL request changed its native arguments or rejection status.");
     }
 
+    internal static void VerifyDirectAnalysisBeamsAndFlex()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)-1 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        int enumerations = 0;
+        IEnumerable<Beam> SelectBeams()
+        {
+            enumerations++;
+            yield return new Beam { Id = 22 };
+            yield return new Beam { Id = 21 };
+            yield return new Beam { Id = 22 };
+        }
+
+        if (!load.AddDirectAnalysisDefinitionParameter(DirectAnalysisParameterType.Axial, members: SelectBeams()) ||
+            enumerations != 1 || native.Direction != 2 ||
+            !native.Ids.SequenceEqual(new[] { 22, 21, 22 }) || !native.Values.SequenceEqual(new[] { 0.0 }))
+            throw new InvalidOperationException("The Beam overload changed its ordered selection or AXIAL default.");
+
+        var adapter = (OSLoadAdapter)load;
+        int[] memberIds = [24, 23, 24];
+        native.Reply = false;
+        if (adapter.AddDirectAnalysisFlexParameter(flexFactor: 0.825, memberIds: memberIds) ||
+            native.Direction != 0 || !native.Ids.SequenceEqual(memberIds) || ReferenceEquals(native.Ids, memberIds) ||
+            !native.Values.SequenceEqual(new[] { 0.825 }) ||
+            !native.Calls.SequenceEqual(new[] { "AddDirectAnalysisDefinitionParameter", "AddDirectAnalysisDefinitionParameter" }))
+            throw new InvalidOperationException("The FLEX convenience call changed its packet or acknowledgement.");
+
+        if (!adapter.AddDirectAnalysisFlexParameter(0.8, []) ||
+            !load.AddDirectAnalysisDefinitionParameter(DirectAnalysisParameterType.Flex, Array.Empty<Beam>()) ||
+            native.Calls.Count != 2)
+            throw new InvalidOperationException("An empty Direct Analysis selection reached native automation.");
+    }
+
     internal static void VerifyBeamAndUniformSeismicMemberWeights()
     {
         var native = new SingleLoadAssignmentNative { Reply = true };

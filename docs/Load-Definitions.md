@@ -344,6 +344,20 @@ bool flexAccepted = wrapper.Load.AddDirectAnalysisDefinitionParameter(
 System.Console.WriteLine($"Spectrum accepted {spectrumAcceptedByArray}, FLEX accepted {flexAccepted}");
 ~~~
 
+## Set Direct Analysis parameters for beams
+
+Pass the `Beam` instances whose analytical IDs belong to the acquired model to `AddDirectAnalysisDefinitionParameter`. The AXIAL option uses the zero scalar default. Use `AddDirectAnalysisFlexParameter` when you have member IDs and a FLEX factor. Both calls preserve the supplied member order and return the OpenSTAAD acknowledgement for nonempty selections.
+
+~~~csharp
+var analysisBeams = new[] { new Beam { Id = 21 }, new Beam { Id = 22 } };
+bool axialAccepted = wrapper.Load.AddDirectAnalysisDefinitionParameter(
+    paramType: StaadPro.Interop.Core.Models.Loads.Seismic.DirectAnalysisParameterType.Axial,
+    members: analysisBeams);
+bool memberFlexAccepted = wrapper.Load.AddDirectAnalysisFlexParameter(
+    flexFactor: 0.8, memberIds: new[] { 23, 24 });
+Console.WriteLine(axialAccepted && memberFlexAccepted);
+~~~
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

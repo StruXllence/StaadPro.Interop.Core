@@ -2030,5 +2030,52 @@ bool added = wrapper.Load.AddDirectAnalysisDefinitionParameter(
 System.Console.WriteLine(added);
       </code></example>
     </member>
+    <member name="AddDirectAnalysisDefinitionParameterByBeams">
+      <summary>Adds a FLEX or AXIAL parameter to the current model's Direct Analysis definition using a selection of analytical beams.</summary>
+      <param name="paramType">Select FLEX (native code 0) or AXIAL (native code 2).</param>
+      <param name="members">Beam instances from this model with positive analytical IDs. The method reads their IDs in a single enumeration, preserving order and repeated IDs.</param>
+      <param name="param">The finite FLEX factor. Omit this argument or pass zero for the unused AXIAL scalar.</param>
+      <returns><c>true</c> if OpenSTAAD acknowledges the request or the selection is empty. <c>false</c> if OpenSTAAD rejects the write.</returns>
+      <remarks>
+        Reads only the beam IDs. A nonempty selection submits one native <c>AddDirectAnalysisDefinitionParameter</c> call.
+        An empty selection succeeds without validating the parameter code or scalar, or writing to the model.
+        Call on the owning COM thread and reacquire Load after refreshing the wrapper.
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="members"/> is null.</exception>
+      <exception cref="System.ArgumentException">The selection contains a null beam, or an AXIAL request supplies a nonzero scalar.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A member ID is nonpositive, the parameter type is undefined, or the scalar is nonfinite.</exception>
+      <exception cref="System.ObjectDisposedException">The wrapper has been disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding is stale, the caller is on the wrong COM thread, or the native acknowledgement is malformed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails the write.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks the required native method.</exception>
+      <example><code>
+var beams = new[] { new StaadPro.Interop.Core.Entities.Beam { Id = 21 } };
+bool added = wrapper.Load.AddDirectAnalysisDefinitionParameter(
+    paramType: StaadPro.Interop.Core.Models.Loads.Seismic.DirectAnalysisParameterType.Axial,
+    members: beams);
+System.Console.WriteLine(added);
+      </code></example>
+    </member>
+    <member name="AddDirectAnalysisFlexParameter">
+      <summary>Adds a FLEX factor for selected analytical members in the current model's Direct Analysis definition.</summary>
+      <param name="flexFactor">The finite factor in the model's Direct Analysis specification. OpenSTAAD receives this value unchanged.</param>
+      <param name="memberIds">Positive analytical member numbers from this model. The selection is enumerated once, preserving order and repeated IDs.</param>
+      <returns><c>true</c> if OpenSTAAD acknowledges the request or the selection is empty. <c>false</c> if OpenSTAAD rejects the write.</returns>
+      <remarks>
+        A nonempty selection submits one <c>AddDirectAnalysisDefinitionParameter</c> call with native FLEX code 0.
+        An empty selection succeeds without validating the factor or writing to the model.
+        Use the owning COM thread and reacquire Load after refreshing the wrapper.
+      </remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="memberIds"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A member ID is nonpositive or <paramref name="flexFactor"/> is nonfinite.</exception>
+      <exception cref="System.ObjectDisposedException">The wrapper has been disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding is stale, the caller is on the wrong COM thread, or the native acknowledgement is malformed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD fails the write.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The Load binding lacks the required native method.</exception>
+      <example><code>
+bool added = wrapper.Load.AddDirectAnalysisFlexParameter(flexFactor: 0.8, memberIds: new[] { 21, 22 });
+System.Console.WriteLine(added);
+      </code></example>
+    </member>
   </members>
 </doc>

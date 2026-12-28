@@ -614,25 +614,45 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddDirectAnalysisDefinitionParameterByIds']/*" />
         public bool AddDirectAnalysisDefinitionParameter(DirectAnalysisParameterType paramType, IEnumerable<int> memberIds,
             double param = 0.0) =>
+            Wrapper.UseLoadBinding(this, wrapper => WriteDirectAnalysisParameter((object)wrapper.RawLoad,
+                paramType, memberIds, param, nameof(memberIds), nameof(param)));
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddDirectAnalysisDefinitionParameterByBeams']/*" />
+        public bool AddDirectAnalysisDefinitionParameter(DirectAnalysisParameterType paramType, IEnumerable<Beam> members,
+            double param = 0.0) =>
             Wrapper.UseLoadBinding(this, wrapper =>
             {
-                ArgumentNullException.ThrowIfNull(memberIds);
-                int[] members = memberIds.ToArray();
-                if (members.Length == 0)
-                    return true;
-
-                if (!Enum.IsDefined(paramType))
-                    throw new ArgumentOutOfRangeException(nameof(paramType), "Supply FLEX or AXIAL.");
-                if (!double.IsFinite(param))
-                    throw new ArgumentOutOfRangeException(nameof(param), "Supply a finite direct analysis parameter.");
-                if (paramType == DirectAnalysisParameterType.Axial && param != 0)
-                    throw new ArgumentException("AXIAL requires a zero unused scalar.", nameof(param));
-                if (Array.Exists(members, memberId => memberId <= 0))
-                    throw new ArgumentOutOfRangeException(nameof(memberIds), "Supply positive analytical member numbers.");
-
-                object reply = wrapper.RawLoad.AddDirectAnalysisDefinitionParameter((int)paramType, members, param);
-                return ReadDefinitionAcknowledgement(reply, "AddDirectAnalysisDefinitionParameter");
+                ArgumentNullException.ThrowIfNull(members);
+                var ids = members.Select(member => member?.Id ??
+                    throw new ArgumentException("The selection contains a null beam.", nameof(members)));
+                return WriteDirectAnalysisParameter((object)wrapper.RawLoad, paramType, ids, param, nameof(members), nameof(param));
             });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddDirectAnalysisFlexParameter']/*" />
+        public bool AddDirectAnalysisFlexParameter(double flexFactor, IEnumerable<int> memberIds) =>
+            Wrapper.UseLoadBinding(this, wrapper => WriteDirectAnalysisParameter((object)wrapper.RawLoad,
+                DirectAnalysisParameterType.Flex, memberIds, flexFactor, nameof(memberIds), nameof(flexFactor)));
+
+        private static bool WriteDirectAnalysisParameter(object load, DirectAnalysisParameterType paramType,
+            IEnumerable<int> memberIds, double param, string selectionParameter, string valueParameter)
+        {
+            ArgumentNullException.ThrowIfNull(memberIds, selectionParameter);
+            int[] ids = memberIds.ToArray();
+            if (ids.Length == 0)
+                return true;
+
+            if (!Enum.IsDefined(paramType))
+                throw new ArgumentOutOfRangeException(nameof(paramType), "Supply FLEX or AXIAL.");
+            if (!double.IsFinite(param))
+                throw new ArgumentOutOfRangeException(valueParameter, "Supply a finite direct analysis parameter.");
+            if (paramType == DirectAnalysisParameterType.Axial && param != 0)
+                throw new ArgumentException("AXIAL requires a zero unused scalar.", valueParameter);
+            if (Array.Exists(ids, memberId => memberId <= 0))
+                throw new ArgumentOutOfRangeException(selectionParameter, "Supply positive analytical member numbers.");
+
+            object reply = ((dynamic)load).AddDirectAnalysisDefinitionParameter((int)paramType, ids, param);
+            return ReadDefinitionAcknowledgement(reply, "AddDirectAnalysisDefinitionParameter");
+        }
 
         private static bool SubmitResponseSpectrum(object load, ResponseSpectrumPacket packet)
         {

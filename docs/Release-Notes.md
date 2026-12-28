@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261228 - 28 December 2026
+
+Added the `Beam` overload of `AddDirectAnalysisDefinitionParameter` and the member-ID overload of `AddDirectAnalysisFlexParameter`. Both use the current Load binding and preserve the selection and native acknowledgement. [Direct Analysis examples](Load-Definitions.md#set-direct-analysis-parameters-for-beams).
+
 ## 1.0.0-preview.20261227 - 27 December 2026
 
 Added the array overload of `AddResponseSpectrumLoadEx` for ordered keywords, values and optional curve data. Added `AddDirectAnalysisDefinitionParameter` to write FLEX or AXIAL parameters by analytical member ID. [Load examples](Load-Definitions.md#submit-spectrum-arrays-and-direct-analysis-parameters).

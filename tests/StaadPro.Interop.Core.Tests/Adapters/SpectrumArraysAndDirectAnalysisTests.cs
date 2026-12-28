@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using NUnit.Framework;
+using StaadPro.Interop.Core.Entities;
 using StaadPro.Interop.Core.Models;
 using StaadPro.Interop.Core.Models.Loads.Seismic;
 
@@ -13,6 +14,32 @@ public sealed class SpectrumArraysAndDirectAnalysisTests
     [Test]
     public void NativePacketsPreserveArraySpectrumAndDirectAnalysisContracts() =>
         SingleLoadAssignmentFixture.VerifySpectrumArraysAndDirectAnalysis();
+
+    [Test]
+    public void BeamAndFlexRequestsShareTheDirectAnalysisDispatch() =>
+        SingleLoadAssignmentFixture.VerifyDirectAnalysisBeamsAndFlex();
+
+    [Test]
+    public void BeamAndFlexRequestsValidateInputsBeforeWriting()
+    {
+        var native = new SingleLoadAssignmentNative();
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        var load = wrapper.Load;
+
+        Assert.That(Assert.Throws<ArgumentNullException>(() =>
+            load.AddDirectAnalysisDefinitionParameter(DirectAnalysisParameterType.Axial, members: null)).ParamName,
+            Is.EqualTo("members"));
+        Assert.That(Assert.Throws<ArgumentException>(() =>
+            load.AddDirectAnalysisDefinitionParameter(DirectAnalysisParameterType.Axial, members: new Beam[] { null })).ParamName,
+            Is.EqualTo("members"));
+        Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+            load.AddDirectAnalysisDefinitionParameter(DirectAnalysisParameterType.Axial, [new Beam()])).ParamName,
+            Is.EqualTo("members"));
+        Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+            load.AddDirectAnalysisFlexParameter(double.PositiveInfinity, [21])).ParamName,
+            Is.EqualTo("flexFactor"));
+        Assert.That(native.Writes, Is.Zero);
+    }
 
     [Test]
     public void SpectrumGenerationUsesPairedArraysAndOmitsEmptyCurve()
@@ -67,7 +94,7 @@ public sealed class SpectrumArraysAndDirectAnalysisTests
             yield return 14;
             yield return 12;
         }
-        Assert.That(load.AddDirectAnalysisDefinitionParameter(DirectAnalysisParameterType.Axial, []), Is.True);
+        Assert.That(load.AddDirectAnalysisDefinitionParameter(DirectAnalysisParameterType.Axial, Array.Empty<int>()), Is.True);
         Assert.That(native.Writes, Is.Zero);
         Assert.That(load.AddDirectAnalysisDefinitionParameter(DirectAnalysisParameterType.Axial, Members()), Is.True);
         Assert.That(iterations, Is.EqualTo(1));

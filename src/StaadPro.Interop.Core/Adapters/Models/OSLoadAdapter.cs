@@ -633,6 +633,22 @@ namespace StaadPro.Interop.Core.Adapters.Models
             Wrapper.UseLoadBinding(this, wrapper => WriteDirectAnalysisParameter((object)wrapper.RawLoad,
                 DirectAnalysisParameterType.Flex, memberIds, flexFactor, nameof(memberIds), nameof(flexFactor)));
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddDirectAnalysisAxialParameter']/*" />
+        public bool AddDirectAnalysisAxialParameter(IEnumerable<int> memberIds) =>
+            AddDirectAnalysisDefinitionParameter(DirectAnalysisParameterType.Axial, memberIds);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddDirectAnalysisDefinitionParameterByRequest']/*" />
+        public bool AddDirectAnalysisDefinitionParameter(DirectAnalysisParameters parameters) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                ArgumentNullException.ThrowIfNull(parameters);
+                var type = parameters.ParameterType;
+                double value = parameters.ParameterValue;
+                int[] ids = parameters.MemberIds?.ToArray();
+                DirectAnalysisParameters.ValidateRequest(type, ids, value);
+                return SubmitDirectAnalysisParameter((object)wrapper.RawLoad, type, ids, value);
+            });
+
         private static bool WriteDirectAnalysisParameter(object load, DirectAnalysisParameterType paramType,
             IEnumerable<int> memberIds, double param, string selectionParameter, string valueParameter)
         {
@@ -641,16 +657,13 @@ namespace StaadPro.Interop.Core.Adapters.Models
             if (ids.Length == 0)
                 return true;
 
-            if (!Enum.IsDefined(paramType))
-                throw new ArgumentOutOfRangeException(nameof(paramType), "Supply FLEX or AXIAL.");
-            if (!double.IsFinite(param))
-                throw new ArgumentOutOfRangeException(valueParameter, "Supply a finite direct analysis parameter.");
-            if (paramType == DirectAnalysisParameterType.Axial && param != 0)
-                throw new ArgumentException("AXIAL requires a zero unused scalar.", valueParameter);
-            if (Array.Exists(ids, memberId => memberId <= 0))
-                throw new ArgumentOutOfRangeException(selectionParameter, "Supply positive analytical member numbers.");
+            DirectAnalysisParameters.ValidateValues(paramType, ids, param, nameof(paramType), selectionParameter, valueParameter);
+            return SubmitDirectAnalysisParameter(load, paramType, ids, param);
+        }
 
-            object reply = ((dynamic)load).AddDirectAnalysisDefinitionParameter((int)paramType, ids, param);
+        private static bool SubmitDirectAnalysisParameter(object load, DirectAnalysisParameterType type, int[] ids, double value)
+        {
+            object reply = ((dynamic)load).AddDirectAnalysisDefinitionParameter((int)type, ids, value);
             return ReadDefinitionAcknowledgement(reply, "AddDirectAnalysisDefinitionParameter");
         }
 

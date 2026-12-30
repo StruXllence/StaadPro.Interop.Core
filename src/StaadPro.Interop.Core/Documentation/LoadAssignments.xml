@@ -2077,5 +2077,39 @@ bool added = wrapper.Load.AddDirectAnalysisFlexParameter(flexFactor: 0.8, member
 System.Console.WriteLine(added);
       </code></example>
     </member>
+    <member name="AddDirectAnalysisAxialParameter">
+      <summary>Adds the AXIAL stiffness parameter for selected analytical members in the current Direct Analysis definition.</summary>
+      <param name="memberIds">A non-null sequence of positive analytical member IDs from the current model. The method captures it once and preserves order and repetitions.</param>
+      <returns><c>true</c> if OpenSTAAD accepts the write or the selection is empty. <c>false</c> if OpenSTAAD rejects the write.</returns>
+      <remarks>The native <c>AddDirectAnalysisDefinitionParameter</c> call receives AXIAL code 2 and a zero unused scalar. An empty selection makes no native write. Call on the owning COM apartment and reacquire Load after refreshing the wrapper.</remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="memberIds"/> is null.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">A member ID is nonpositive.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding is stale, access is on the wrong COM thread, or the native acknowledgement is malformed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load receiver lacks the required method.</exception>
+      <example><code>
+bool accepted = wrapper.Load.AddDirectAnalysisAxialParameter(memberIds: new[] { 21, 22 });
+System.Console.WriteLine(accepted);
+      </code></example>
+    </member>
+    <member name="AddDirectAnalysisDefinitionParameterByRequest">
+      <summary>Adds one FLEX or AXIAL stiffness parameter to the current model using a typed Direct Analysis request.</summary>
+      <param name="parameters">A <see cref="StaadPro.Interop.Core.Models.Loads.Seismic.DirectAnalysisParameters"/> with a nonempty list of positive analytical IDs, a supported parameter type and a finite scalar. AXIAL requires zero.</param>
+      <returns><c>true</c> if OpenSTAAD acknowledges the definition write. <c>false</c> if it rejects the write.</returns>
+      <remarks>Keep the editable input stable while calling. The adapter snapshots its fields and member IDs, preserving order and duplicates, and sends one native request with FLEX code 0 or AXIAL code 2. Use the owning COM apartment and reacquire Load after refresh.</remarks>
+      <exception cref="System.ArgumentNullException"><paramref name="parameters"/> is null.</exception>
+      <exception cref="System.ArgumentException">The unused AXIAL scalar is nonzero.</exception>
+      <exception cref="System.ArgumentOutOfRangeException">The type is undefined, the scalar is nonfinite, or a member ID is nonpositive.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.InvalidOperationException">The request has no member IDs, the binding is stale or accessed from the wrong COM apartment, or the native acknowledgement is malformed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native call fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load receiver lacks the required method.</exception>
+      <example><code>
+var request = StaadPro.Interop.Core.Models.Loads.Seismic.DirectAnalysisParameters.CreateFlex(0.8, new[] { 23, 24 });
+bool accepted = wrapper.Load.AddDirectAnalysisDefinitionParameter(parameters: request);
+System.Console.WriteLine(accepted);
+      </code></example>
+    </member>
   </members>
 </doc>

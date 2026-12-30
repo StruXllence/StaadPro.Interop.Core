@@ -358,6 +358,20 @@ bool memberFlexAccepted = wrapper.Load.AddDirectAnalysisFlexParameter(
 Console.WriteLine(axialAccepted && memberFlexAccepted);
 ~~~
 
+## Submit AXIAL and typed Direct Analysis requests
+
+Use `AddDirectAnalysisAxialParameter` to apply AXIAL to member IDs. Use `AddDirectAnalysisDefinitionParameter(DirectAnalysisParameters)` when you need an editable FLEX or AXIAL request with a nonempty member list. `DirectAnalysisParameters.CreateFlex` and `CreateAxial` copy the supplied IDs. `Validate()` checks the request independently of STAAD.Pro.
+
+~~~csharp
+bool directAxialAccepted = wrapper.Load.AddDirectAnalysisAxialParameter(new[] { 25, 26 });
+var directFlexRequest = StaadPro.Interop.Core.Models.Loads.Seismic.DirectAnalysisParameters.CreateFlex(
+    flexFactor: 0.8, memberIds: new[] { 27, 28 });
+bool typedFlexAccepted = wrapper.Load.AddDirectAnalysisDefinitionParameter(directFlexRequest);
+Console.WriteLine(directAxialAccepted && typedFlexAccepted);
+~~~
+
+The dedicated AXIAL overload treats an empty selection as a successful no-op. A typed request requires at least one member ID. Check the Boolean result for nonempty selections before saving or running analysis.
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

@@ -505,6 +505,33 @@ internal static class SingleLoadAssignmentFixture
             throw new InvalidOperationException("An empty Direct Analysis selection reached native automation.");
     }
 
+    internal static void VerifyDirectAnalysisAxialAndTypedRequests()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)-1 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        int[] ids = [25, 22, 25];
+        if (!load.AddDirectAnalysisAxialParameter(memberIds: ids) || native.Direction != 2 ||
+            !native.Ids.SequenceEqual(ids) || ReferenceEquals(native.Ids, ids) ||
+            !native.Values.SequenceEqual(new[] { 0.0 }))
+            throw new InvalidOperationException("AXIAL did not preserve the ordered member selection or zero scalar.");
+
+        var request = DirectAnalysisParameters.CreateFlex(0.875, ids);
+        ids[0] = 99;
+        var adapter = (OSLoadAdapter)load;
+        native.Reply = 0;
+        if (adapter.AddDirectAnalysisDefinitionParameter(parameters: request) || native.Direction != 0 ||
+            !native.Ids.SequenceEqual(new[] { 25, 22, 25 }) || !native.Values.SequenceEqual(new[] { 0.875 }))
+            throw new InvalidOperationException("The typed request did not preserve its scalar, detached selection or rejection.");
+
+        var axial = new DirectAnalysisParameters(DirectAnalysisParameterType.Axial, 0.72, new[] { 28 });
+        native.Reply = true;
+        if (!load.AddDirectAnalysisDefinitionParameter(axial) || native.Direction != 2 ||
+            !native.Ids.SequenceEqual(new[] { 28 }) || !native.Values.SequenceEqual(new[] { 0.0 }) ||
+            !load.AddDirectAnalysisAxialParameter(Array.Empty<int>()) || native.Writes != 3)
+            throw new InvalidOperationException("The typed AXIAL request or empty convenience selection changed its contract.");
+    }
+
     internal static void VerifyBeamAndUniformSeismicMemberWeights()
     {
         var native = new SingleLoadAssignmentNative { Reply = true };

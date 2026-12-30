@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261230 - 30 December 2026
+
+Added `AddDirectAnalysisAxialParameter` by member ID and the typed `AddDirectAnalysisDefinitionParameter(DirectAnalysisParameters)` overload for FLEX or AXIAL. Both share the existing native dispatch and acknowledgement checks. [Direct Analysis examples](Load-Definitions.md#submit-axial-and-typed-direct-analysis-requests).
+
 ## 1.0.0-preview.20261228 - 28 December 2026
 
 Added the `Beam` overload of `AddDirectAnalysisDefinitionParameter` and the member-ID overload of `AddDirectAnalysisFlexParameter`. Both use the current Load binding and preserve the selection and native acknowledgement. [Direct Analysis examples](Load-Definitions.md#set-direct-analysis-parameters-for-beams).

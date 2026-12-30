@@ -42,6 +42,40 @@ public sealed class SpectrumArraysAndDirectAnalysisTests
     }
 
     [Test]
+    public void AxialAndTypedRequestsPreserveNativePacketsAndAcknowledgements() =>
+        SingleLoadAssignmentFixture.VerifyDirectAnalysisAxialAndTypedRequests();
+
+    [Test]
+    public void TypedRequestRequiresAValidNonemptySelection()
+    {
+        var native = new SingleLoadAssignmentNative();
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        var load = wrapper.Load;
+        var request = new DirectAnalysisParameters();
+        Assert.That(request.ParameterType, Is.EqualTo(DirectAnalysisParameterType.Flex));
+        Assert.That(request.ParameterValue, Is.EqualTo(0.8));
+        Assert.Throws<InvalidOperationException>(() => request.Validate());
+        Assert.Throws<InvalidOperationException>(() => load.AddDirectAnalysisDefinitionParameter(request));
+        Assert.Throws<InvalidOperationException>(() =>
+            load.AddDirectAnalysisDefinitionParameter(new DirectAnalysisParameters { MemberIds = null }));
+        Assert.That(Assert.Throws<ArgumentNullException>(() =>
+            load.AddDirectAnalysisDefinitionParameter(null)).ParamName, Is.EqualTo("parameters"));
+
+        request.MemberIds.Add(0);
+        Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => request.Validate()).ParamName, Is.EqualTo("MemberIds"));
+        Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+            load.AddDirectAnalysisDefinitionParameter(request)).ParamName, Is.EqualTo("MemberIds"));
+
+        request.MemberIds[0] = 21;
+        request.ParameterType = DirectAnalysisParameterType.Axial;
+        Assert.That(Assert.Throws<ArgumentException>(() =>
+            load.AddDirectAnalysisDefinitionParameter(request)).ParamName, Is.EqualTo("ParameterValue"));
+        request.ParameterValue = 0;
+        Assert.DoesNotThrow(() => request.Validate());
+        Assert.That(native.Writes, Is.Zero);
+    }
+
+    [Test]
     public void SpectrumGenerationUsesPairedArraysAndOmitsEmptyCurve()
     {
         var native = new SingleLoadAssignmentNative { Reply = (short)-1 };

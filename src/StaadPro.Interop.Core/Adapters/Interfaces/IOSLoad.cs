@@ -260,6 +260,12 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='AddDirectAnalysisDefinitionParameterByRequest']/*" />
         bool AddDirectAnalysisDefinitionParameter(DirectAnalysisParameters parameters);
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='DeleteDirectAnalysisDefinitionParameter']/*" />
+        bool DeleteDirectAnalysisDefinitionParameter(DirectAnalysisParameterType paramType);
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='DeleteDirectAnalysisDefinition']/*" />
+        bool DeleteDirectAnalysisDefinition();
+
         /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='CreateLoadEnvelopeFromIds']/*" />
         IOSLoad CreateLoadEnvelopExt(int envelopId, LoadEnvelopType envelopType, IEnumerable<int> loadCaseList);
 

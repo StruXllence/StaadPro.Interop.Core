@@ -61,6 +61,10 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
+## Version 1.0.0-preview.20261231
+
+Use `DeleteDirectAnalysisDefinitionParameter` to remove FLEX or AXIAL settings. Use `DeleteDirectAnalysisDefinition` to remove the entire definition. [Direct Analysis deletion examples](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#remove-direct-analysis-parameters-or-the-definition).
+
 ## Version 1.0.0-preview.20261230
 
 Use `AddDirectAnalysisAxialParameter` with member IDs or submit FLEX and AXIAL settings through `AddDirectAnalysisDefinitionParameter(DirectAnalysisParameters)`. [Direct Analysis examples](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Load-Definitions.md#submit-axial-and-typed-direct-analysis-requests).

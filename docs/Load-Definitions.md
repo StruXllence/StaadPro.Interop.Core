@@ -372,6 +372,23 @@ Console.WriteLine(directAxialAccepted && typedFlexAccepted);
 
 The dedicated AXIAL overload treats an empty selection as a successful no-op. A typed request requires at least one member ID. Check the Boolean result for nonempty selections before saving or running analysis.
 
+## Remove Direct Analysis parameters or the definition
+
+Use `DeleteDirectAnalysisDefinitionParameter` to remove FLEX or AXIAL settings across the current model's Direct Analysis definition. Check the native acknowledgement before saving.
+
+~~~csharp
+bool flexRemoved = wrapper.Load.DeleteDirectAnalysisDefinitionParameter(
+    StaadPro.Interop.Core.Models.Loads.Seismic.DirectAnalysisParameterType.Flex);
+Console.WriteLine(flexRemoved);
+~~~
+
+Use `DeleteDirectAnalysisDefinition` when the model should have no Direct Analysis definition. Review dependent analysis commands in that model before rerunning analysis. [Bentley Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html#deletedirectanalysisdefinition).
+
+~~~csharp
+bool definitionRemoved = wrapper.Load.DeleteDirectAnalysisDefinition();
+Console.WriteLine(definitionRemoved);
+~~~
+
 ## Delete wind definitions
 
 Call `DeleteWindDefinition(typeNo)` with the positive type number to remove one definition. Passing zero or omitting the number requests deletion of every wind definition. Prefer `DeleteAllWindDefinitions()` when the application has confirmed that scope. Both calls use the current Load binding and issue one native request. [Bentley OpenSTAAD Load reference](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20openstaadpy-v2026.0.2/Help/en/topics/OpenStaadPy/load.html).

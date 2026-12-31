@@ -2111,5 +2111,34 @@ bool accepted = wrapper.Load.AddDirectAnalysisDefinitionParameter(parameters: re
 System.Console.WriteLine(accepted);
       </code></example>
     </member>
+    <member name="DeleteDirectAnalysisDefinitionParameter">
+      <summary>Removes one parameter family from the current model's Direct Analysis definition.</summary>
+      <param name="paramType">Select FLEX (native code 0) or AXIAL (native code 2). The choice applies to that family across the definition.</param>
+      <returns><c>true</c> if OpenSTAAD acknowledges the deletion. <c>false</c> if OpenSTAAD rejects it.</returns>
+      <remarks>Issues a single native deletion through the current Load binding. The other parameter family is outside the requested deletion. Use the owning COM apartment and reacquire Load after refreshing the wrapper. Save explicitly after checking the model changes.</remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="paramType"/> is undefined.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding is stale, the caller is on the wrong COM thread, or the native acknowledgement is malformed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load receiver lacks the deletion method.</exception>
+      <example><code>
+bool removed = wrapper.Load.DeleteDirectAnalysisDefinitionParameter(
+    paramType: StaadPro.Interop.Core.Models.Loads.Seismic.DirectAnalysisParameterType.Flex);
+System.Console.WriteLine(removed);
+      </code></example>
+    </member>
+    <member name="DeleteDirectAnalysisDefinition">
+      <summary>Removes the entire Direct Analysis definition from the current model.</summary>
+      <returns><c>true</c> if OpenSTAAD acknowledges the deletion. <c>false</c> if OpenSTAAD rejects it.</returns>
+      <remarks>Removes the definition and its FLEX and AXIAL settings in one native call. Review dependent analysis commands before recalculating the model. The operation changes the native model in memory. Use the owning COM apartment, reacquire Load after refresh, and save explicitly after checking the outcome.</remarks>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding is stale, the caller is on the wrong COM thread, or the native acknowledgement is malformed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native request fails.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Load receiver lacks the deletion method.</exception>
+      <example><code>
+bool removed = wrapper.Load.DeleteDirectAnalysisDefinition();
+System.Console.WriteLine(removed);
+      </code></example>
+    </member>
   </members>
 </doc>

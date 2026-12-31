@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20261231 - 31 December 2026
+
+Added `DeleteDirectAnalysisDefinitionParameter` for one FLEX or AXIAL parameter family and `DeleteDirectAnalysisDefinition` for the full definition. The methods return the native acknowledgement through the current Load binding. [Direct Analysis deletion examples](Load-Definitions.md#remove-direct-analysis-parameters-or-the-definition).
+
 ## 1.0.0-preview.20261230 - 30 December 2026
 
 Added `AddDirectAnalysisAxialParameter` by member ID and the typed `AddDirectAnalysisDefinitionParameter(DirectAnalysisParameters)` overload for FLEX or AXIAL. Both share the existing native dispatch and acknowledgement checks. [Direct Analysis examples](Load-Definitions.md#submit-axial-and-typed-direct-analysis-requests).

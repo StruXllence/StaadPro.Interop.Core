@@ -649,6 +649,25 @@ namespace StaadPro.Interop.Core.Adapters.Models
                 return SubmitDirectAnalysisParameter((object)wrapper.RawLoad, type, ids, value);
             });
 
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='DeleteDirectAnalysisDefinitionParameter']/*" />
+        public bool DeleteDirectAnalysisDefinitionParameter(DirectAnalysisParameterType paramType) =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                if (!Enum.IsDefined(paramType))
+                    throw new ArgumentOutOfRangeException(nameof(paramType), "Supply FLEX or AXIAL.");
+
+                object reply = wrapper.RawLoad.DeleteDirectAnalysisDefinitionParameter((int)paramType);
+                return ReadDefinitionAcknowledgement(reply, nameof(DeleteDirectAnalysisDefinitionParameter));
+            });
+
+        /// <include file="../../Documentation/LoadAssignments.xml" path="doc/members/member[@name='DeleteDirectAnalysisDefinition']/*" />
+        public bool DeleteDirectAnalysisDefinition() =>
+            Wrapper.UseLoadBinding(this, wrapper =>
+            {
+                object reply = wrapper.RawLoad.DeleteDirectAnalysisDefinition();
+                return ReadDefinitionAcknowledgement(reply, nameof(DeleteDirectAnalysisDefinition));
+            });
+
         private static bool WriteDirectAnalysisParameter(object load, DirectAnalysisParameterType paramType,
             IEnumerable<int> memberIds, double param, string selectionParameter, string valueParameter)
         {

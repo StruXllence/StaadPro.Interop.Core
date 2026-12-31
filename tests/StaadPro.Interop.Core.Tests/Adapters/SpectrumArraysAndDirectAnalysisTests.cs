@@ -76,6 +76,35 @@ public sealed class SpectrumArraysAndDirectAnalysisTests
     }
 
     [Test]
+    public void DeletesOneParameterFamilyOrTheWholeDefinition() =>
+        SingleLoadAssignmentFixture.VerifyDirectAnalysisDeletion();
+
+    [Test]
+    public void RejectsUnknownDeletionParameterBeforeNativeDispatch()
+    {
+        var native = new SingleLoadAssignmentNative();
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() =>
+            wrapper.Load.DeleteDirectAnalysisDefinitionParameter((DirectAnalysisParameterType)1)).ParamName,
+            Is.EqualTo("paramType"));
+        Assert.That(native.Writes, Is.Zero);
+    }
+
+    [Test]
+    public void ChecksDeletionAcknowledgementsAndRequiresTheCurrentBinding()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = 7 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        var load = wrapper.Load;
+        Assert.Throws<InvalidOperationException>(() => load.DeleteDirectAnalysisDefinition());
+        native.Reply = 0;
+        Assert.That(load.DeleteDirectAnalysisDefinition(), Is.False);
+        wrapper.RefreshComObjects();
+        Assert.Throws<InvalidOperationException>(() => load.DeleteDirectAnalysisDefinition());
+        Assert.That(native.Writes, Is.EqualTo(2));
+    }
+
+    [Test]
     public void SpectrumGenerationUsesPairedArraysAndOmitsEmptyCurve()
     {
         var native = new SingleLoadAssignmentNative { Reply = (short)-1 };

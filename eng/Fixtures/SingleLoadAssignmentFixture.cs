@@ -197,6 +197,16 @@ public sealed class SingleLoadAssignmentNative : NodalLoadNative
         return Record(nameof(AddDirectAnalysisDefinitionParameter), ids, code, [value]);
     }
 
+    public object DeleteDirectAnalysisDefinitionParameter(object parameterType)
+    {
+        if (parameterType is not int code || code is not (0 or 2))
+            throw new ArgumentException("The definition parameter selector must be an Int32 FLEX or AXIAL code.");
+        return Record(nameof(DeleteDirectAnalysisDefinitionParameter), [], code, []);
+    }
+
+    public object DeleteDirectAnalysisDefinition() =>
+        Record(nameof(DeleteDirectAnalysisDefinition), [], null, []);
+
     public object AddSeismicDefMemberWeight(object seismicCode, object loadType, object weight,
         object startDistance, object endDistance, object memberArray)
     {
@@ -530,6 +540,28 @@ internal static class SingleLoadAssignmentFixture
             !native.Ids.SequenceEqual(new[] { 28 }) || !native.Values.SequenceEqual(new[] { 0.0 }) ||
             !load.AddDirectAnalysisAxialParameter(Array.Empty<int>()) || native.Writes != 3)
             throw new InvalidOperationException("The typed AXIAL request or empty convenience selection changed its contract.");
+    }
+
+    internal static void VerifyDirectAnalysisDeletion()
+    {
+        var native = new SingleLoadAssignmentNative { Reply = (short)-1 };
+        using var wrapper = new OpenStaadWrapper(new NodalLoadRoot(native));
+        IOSLoad load = wrapper.Load;
+        if (!load.DeleteDirectAnalysisDefinitionParameter(paramType: DirectAnalysisParameterType.Flex) ||
+            native.Direction != 0)
+            throw new InvalidOperationException("The FLEX deletion lost the parameter code or acknowledgement.");
+
+        var adapter = (OSLoadAdapter)load;
+        native.Reply = false;
+        if (adapter.DeleteDirectAnalysisDefinitionParameter(DirectAnalysisParameterType.Axial) ||
+            native.Direction != 2)
+            throw new InvalidOperationException("The AXIAL deletion lost the parameter code or native rejection.");
+
+        native.Reply = 1;
+        if (!adapter.DeleteDirectAnalysisDefinition() || native.Direction.HasValue ||
+            !native.Calls.SequenceEqual(new[] { "DeleteDirectAnalysisDefinitionParameter",
+                "DeleteDirectAnalysisDefinitionParameter", "DeleteDirectAnalysisDefinition" }))
+            throw new InvalidOperationException("The whole-definition deletion did not use the parameterless native route.");
     }
 
     internal static void VerifyBeamAndUniformSeismicMemberWeights()

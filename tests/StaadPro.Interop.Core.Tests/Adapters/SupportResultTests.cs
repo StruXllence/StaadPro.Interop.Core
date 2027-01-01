@@ -83,6 +83,35 @@ namespace StaadPro.Interop.Core.Tests.Adapters
         }
 
         [Test]
+        public void TryGetSupportReactionsDistinguishesNoResultFromZeroReaction()
+        {
+            var native = new Native { Status = 0, Write = false };
+            using var wrapper = Wrap(native);
+            Assert.That(wrapper.Output.TryGetSupportReactions(2, 1), Is.Null);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Output.GetSupportReactions(2, 1));
+
+            native.Status = true;
+            native.Write = true;
+            native.Reactions = new double[6];
+            var reaction = wrapper.Output.TryGetSupportReactions(2, 1);
+            Assert.That(reaction.Id, Is.EqualTo(1));
+            Assert.That(reaction.Forces.Fy, Is.Zero);
+            Assert.That(native.Calls, Has.Count.EqualTo(3));
+        }
+
+        [Test]
+        public void TryGetSupportReactionsRejectsMalformedResults()
+        {
+            var native = new Native { Write = false };
+            using var wrapper = Wrap(native);
+            Assert.Throws<InvalidOperationException>(() => wrapper.Output.TryGetSupportReactions(2, 1));
+            native.Status = "false";
+            Assert.Throws<InvalidOperationException>(() => wrapper.Output.TryGetSupportReactions(2, 1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wrapper.Output.TryGetSupportReactions(0, 1));
+            Assert.That(native.Calls, Has.Count.EqualTo(2));
+        }
+
+        [Test]
         public void CopiesTheSixDisplacementComponentsFromTheNativeLowerBound()
         {
             Array source = Array.CreateInstance(typeof(double), new[] { 6 }, new[] { 3 });

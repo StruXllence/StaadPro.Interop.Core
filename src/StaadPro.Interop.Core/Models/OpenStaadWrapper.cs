@@ -290,6 +290,17 @@ namespace StaadPro.Interop.Core.Models
         }
 
 
+        internal T UseCommandsBinding<T>(OSCommandsAdapter adapter, Func<OpenStaadWrapper, T> operation)
+        {
+            ThrowIfDisposed();
+            using (operationContext.Enter())
+            {
+                if (!ReferenceEquals(Commands, adapter))
+                    throw new InvalidOperationException("This Commands binding is not current; reacquire wrapper.Commands.");
+                return operation(this);
+            }
+        }
+
         internal T UseSupportBinding<T>(OSSupportAdapter adapter, Func<OpenStaadWrapper, T> operation)
         {
             ThrowIfDisposed();

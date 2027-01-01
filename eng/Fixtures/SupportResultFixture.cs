@@ -79,7 +79,16 @@ internal static class SupportResultFixture
             throw new Exception("Unwritten displacement was accepted.");
         }
         catch (InvalidOperationException) { }
+        var tryMethod = typeof(IOSOutput).GetMethod(nameof(IOSOutput.TryGetSupportReactions));
+        if (tryMethod.ReturnType != typeof(LoadCaseForces) ||
+            new NullabilityInfoContext().Create(tryMethod.ReturnParameter).ReadState != NullabilityState.Nullable ||
+            !tryMethod.GetParameters().Select(parameter => (parameter.Name, parameter.ParameterType))
+                .SequenceEqual(new[] { ("supportId", typeof(int)), ("loadCaseId", typeof(int)) }) ||
+            wrapper.Output.TryGetSupportReactions(2, 1)?.Forces.Mz != -6)
+            throw new Exception("The nullable support reaction contract changed.");
         root.Output.Status = false;
+        if (wrapper.Output.TryGetSupportReactions(2, 1) != null)
+            throw new Exception("An unavailable support reaction returned apparent data.");
         bool rejected = false; try { wrapper.Output.GetSupportForces(2, 1); } catch (InvalidOperationException) { rejected = true; }
         if (!rejected || !wrapper.Output.GetStaticCheckResultAsync(1).IsFaulted) throw new Exception("Failed retrieval returned apparent force data.");
         foreach (string name in new[] { "GetSupportReactions", "GetSupportForces", "GetSupportReactionsAsync", "GetSupportForcesAsync", "GetStaticCheckResultAsync" })

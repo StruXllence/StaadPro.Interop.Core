@@ -38,6 +38,10 @@ All five entry points use the wrapper's current Output adapter on its constructi
 
 The three async variants perform native work **synchronously before returning** an already completed or faulted task. They can block the caller. Await the task to observe validation, lifetime and native failures; no `Task.Run`, apartment switch, UI dispatcher, cancellation or parallel COM work is introduced. A sequence of calls is not an atomic snapshot; coordinate model/session edits explicitly.
 
+## Try to read support reactions
+
+Use `wrapper.Output.TryGetSupportReactions(supportId: 2, loadCaseId: 1)` to read an existing solved case. Check for `null` before accessing `Forces`. A successful zero vector is a valid reaction. Results keep the native global signs and units, and are copied into an independent record. Invalid arguments or bindings, malformed successful data and COM errors raise exceptions. The existing `GetSupportReactions` also raises when OpenSTAAD reports that it cannot retrieve the requested result.
+
 ## Check a solved sliding state
 
 Call `wrapper.Output.CheckSlidingState(slot, state, loadCaseId, displacementTolerance, forceTolerance)` to compare existing results with an assumed contact state. Supply the anchor's analytical reaction node explicitly when it differs from the slot's main node. Use consistent result, stiffness, clearance and tolerance units. The result reports admissibility and a suggested state for the next check. The call leaves the model and analysis unchanged.

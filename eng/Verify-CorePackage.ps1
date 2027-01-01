@@ -144,8 +144,8 @@ try {
     )
     $voidDomainContracts = @($displacementId, $springId, $typedSpringId) +
         @($populationSignatures | ForEach-Object { $loadPrefix + $_ })
-    $domainCounts = @{ Geometry = 144; Load = 116; Output = 90; Support = 4 }
-    foreach($domain in @('Geometry','Load','Output','Support')) {
+    $domainCounts = @{ Geometry = 144; Load = 116; Output = 91; Support = 4; Commands = 1 }
+    foreach($domain in @('Geometry','Load','Output','Support','Commands')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
         if ($contracts.Count -ne $domainCounts[$domain]) { throw "Unexpected $domain documentation count." }
@@ -525,6 +525,17 @@ try {
         if ($null -eq $area.SelectSingleNode($section)) { throw "Incomplete elastic stop area IntelliSense: $section." }
     }
 
+    $analysisAndReactionParameters = @{
+        'IOSCommands.PerformAnalysis(StaadPro.Interop.Core.Enums.PrintOption)' = 'printOption'
+        'IOSOutput.TryGetSupportReactions(System.Int32,System.Int32)' = 'supportId,loadCaseId'
+    }
+    foreach ($signature in $analysisAndReactionParameters.Keys) {
+        $member = $documentation.SelectSingleNode("//member[@name='M:StaadPro.Interop.Core.Adapters.Interfaces.$signature']")
+        if ($null -eq $member -or (@($member.SelectNodes('param') | ForEach-Object { $_.name }) -join ',') -cne $analysisAndReactionParameters[$signature]) {
+            throw "Incorrect parameter documentation for $signature."
+        }
+    }
+
     $examples = @($documentation.SelectNodes('//example/code'))
 }
 finally { $archive.Dispose() }
@@ -556,6 +567,17 @@ using StaadPro.Interop.Core.Enums.Root;
 using StaadPro.Interop.Core.Models.Root;
 using StaadPro.Interop.Core.Models.Support;
 using StaadPro.Interop.Core.Models;
+public sealed class PackageCommandRoot : NativeRoot
+{
+    public PackageCommandNative Command { get; } = new PackageCommandNative();
+}
+
+public sealed class PackageCommandNative
+{
+    public int PrintCode { get; private set; } = -1;
+    public void PerformAnalysis(int code) => PrintCode = code;
+}
+
 public class NativeRoot
 {
     public int Calls;
@@ -1138,6 +1160,13 @@ internal static class PackageSmoke
         MemberBatchFixture.Verify(docs);
         SteelRecordFixture.Verify(docs);
         SupportResultFixture.Verify(docs);
+        var commandRoot = new PackageCommandRoot();
+        using (var commandWrapper = new OpenStaadWrapper(commandRoot))
+        {
+            if (!ReferenceEquals(commandWrapper.Commands.PerformAnalysis(PrintOption.PrintStaticsCheck), commandWrapper.Commands) ||
+                commandRoot.Command.PrintCode != 2)
+                throw new Exception("The installed elastic-analysis command changed.");
+        }
         StaticBatchPlateFixture.Verify(docs);
         PlateSurfaceFixture.Verify(docs);
         PlateCompositeFixture.Verify(docs);
@@ -1325,7 +1354,7 @@ internal static class PackageSmoke
                 }
             }
             else if(contract==typeof(IOSLoad)) {if(!methods.Select(m=>m.Name).OrderBy(n=>n).SequenceEqual(new[]{"AddDisplacementToEnforcedSupport","SetLoadCaseActive","CreateNewLoadCase","CreateNewPrimaryLoad","CreateNewPrimaryLoad","CreateNewPrimaryLoadEx","CreateNewPrimaryLoadEx2","CreateNewReferenceLoad","CreateNewReferenceLoad","ClearPrimaryLoadCase","ClearPrimaryLoadCase","ClearPrimaryLoadCases","ClearPrimaryLoadCases","ClearPrimaryLoadCases","ClearPrimaryLoadCases","ClearReferenceLoadCase","ClearReferenceLoadCases","ClearReferenceLoadCases","CreateLoadList","CreateLoadEnvelopExt","CreateLoadEnvelopExt","CreateLoadCombinations","CreatePrimaryLoadCases","CreateReferenceLoadCases","AddWindDefinition","AddWindExposure","AddWindExposure","AddWindExposure","AddWindIntensity","AddWindIntensity","AddWindIntensity","DeleteWindDefinition","DeleteAllWindDefinitions","AddWindDefinitionASCE7Parameters","ComputeWallWindPressureProfile","ComputeWallWindPressureProfileASCE72016","AddSeismicDefinition","AddSeismicDefinition","ModifySeismicDefinitionParam","ModifySeismicDefinitionParams","ModifySeismicDefinitionParams","ModifySeismicDefinitionParams","ModifySeismicDefinitionParams","AddSeismicDefSelfWeight","AddSeismicDefJointWeight","AddSeismicDefJointWeight","AddSeismicDefJointWeight","AddSeismicDefMemberWeight","AddSeismicDefMemberWeight","AddSeismicDefMemberUniformWeight","AddSeismicDefMemberConcentratedWeight","AddSeismicDefWallArea","AddSeismicDefWallArea","AddResponseSpectrumLoadEx","AddResponseSpectrumLoadEx","AddDirectAnalysisDefinitionParameter","AddDirectAnalysisDefinitionParameter","AddDirectAnalysisFlexParameter","AddDirectAnalysisAxialParameter","AddDirectAnalysisDefinitionParameter","DeleteDirectAnalysisDefinitionParameter","DeleteDirectAnalysisDefinition","AddSelfweightInXYZTo","AddSelfweightInXYZTo","AddAxialThermalGradientTo","AddAxialThermalGradientTo","AddAxialThermalGradientTo","AddSupportSettlement","AddSupportSettlement","AddSupportSettlement","AddSupportSettlement","AddNodalLoad","AddNodalLoad","AddNodalLoadsFromGroupsByLoadCase","AddReferenceLoadsTo","AddRepeatLoadsTo","AddMemberLoad","AddMemberLoad","AddMemberLoadsFromGroupsByLoadCase","GetNodalLoads","GetMemberConcentratedLoads","GetMemberConcentratedMoments","GetMemberLinearVaryingLoads","GetMemberTrapezoidalLoads","GetMemberUniformlyDistributedLoads","GetMemberUniformMoments","PopulateMemberConcentratedLoads","PopulateMemberConcentratedMoments","PopulateMemberLinearVaryingLoads","PopulateMemberTrapezoidalLoads","PopulateMemberUniformlyDistributedLoads","PopulateMemberUniformMoments","PopulateMemberLoads","PopulateNodalLoads","GetMemberLoadsGroupedByLoadCase","GetNodalLoadsGroupedByLoadCase","GetRepeatLoadCases","GetLoadCaseTitle","GetAllPrimaryLoadCases","GetAllReferenceLoadCases","GetPrimaryLoadCaseFromId","GetReferenceLoadCaseFromId","GetPrimaryLoadCasesFromIds","GetReferenceLoadCasesFromIds","GetLoadCombinationCaseFromId","GetLoadCombinationCasesFromIds","GetAllLoadCombinationCases","GetAllLoadCasesOfType","GetLoadCase","GetLoadCases","GetLoadCasesFromIds","GetLoadCasesOfType","GetEnvelopeIds","GetLoadEnvelopeDetail","GetAllLoadEnvelopeDetails","GetLoadCombination"}.OrderBy(n=>n)))throw new Exception("Unexpected Load operations.");}
-            else if(contract==typeof(IOSOutput)) {if(!methods.Select(m=>m.Name).OrderBy(n=>n).SequenceEqual(new[]{"AreResultsAvailable","GetMemberEndForces","GetMemberEndForces","AreBucklingAnalysisResultsAvailable","GetNumberOfBucklingFactorsComputed","GetBucklingFactor","GetBucklingModeDisplacement","GetBucklingModeDisplacementAtNode","GetMemberSteelUtilizationRatio","GetMemberSteelUtilizationRatioAsync","GetMemberEndForcesAsync","GetMemberSteelUtilizationRatioAsync","GetMemberSteelUtilizationRatios","PopulateMemberSteelUtilizationRatios","GetMemberSteelUtilizationRatiosAsync","GetSteelDesignResultsForBeam","GetSteelDesignResultsForBeam","GetSteelDesignResultsForBeams","GetSteelDesignResultsForBeams","GetGoverningMember","GetSupportReactions","ReadDisplacements","ReadSlidingDisplacement","ReadSlidingReaction","CheckSlidingState","ReadReactions","GetSupportForces","GetSupportReactionsAsync","GetSupportForcesAsync","GetStaticCheckResultAsync","GetStaticCheckResults","GetStaticCheckResults","GetStaticCheckResultsAsync","GetPlateCenterForces","GetPlateCenterForcesAsync","GetPlateCenterMoments","GetPlateCenterMomentsAsync","GetPlateCenterVonMises","GetPlateCenterVonMisesAsync","GetPlatePrincipalStresses","GetPlatePrincipalStressesAsync","GetPlateCenterResults","GetPlateCenterResultsAsync","GetPlateCenterResults","GetPlateCenterResultsAsync","GetPlateCenterResults","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForcesInGlobalCoordinates","GetPlateCornerForcesInGlobalCoordinatesAsync","TransformPlateCornerForcesToMemberLocal","TransformPlateCornerForcesToMemberLocal","TransformPlateCornerForcesToMemberLocalAsync","TransformPlateCornerForcesToMemberLocalAsync","GetMemberLocalCoordinateSystem","GetPlateCornerForcesGlobal","GetPlateCornerForces","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForcesAsync","GetPlateCornerForcesInMemberLocalCoordinates","GetPlateCornerForcesInMemberLocalCoordinatesAsync","QueryPlateCutLineResultant","GetPlateCutLineResultant","GetPlateCutLineResultantAsync","GetPlateStressAtPoint","GetMemberEndForcesConsideringOffsets","GetMemberEndForcesConsideringOffsets","GetMemberEndForcesAtPhysicalJoint","GetMemberEndForcesAtPhysicalJoint"}.OrderBy(n=>n)))throw new Exception("Unexpected Output operations.");}
+            else if(contract==typeof(IOSOutput)) {if(!methods.Select(m=>m.Name).OrderBy(n=>n).SequenceEqual(new[]{"AreResultsAvailable","GetMemberEndForces","GetMemberEndForces","AreBucklingAnalysisResultsAvailable","GetNumberOfBucklingFactorsComputed","GetBucklingFactor","GetBucklingModeDisplacement","GetBucklingModeDisplacementAtNode","GetMemberSteelUtilizationRatio","GetMemberSteelUtilizationRatioAsync","GetMemberEndForcesAsync","GetMemberSteelUtilizationRatioAsync","GetMemberSteelUtilizationRatios","PopulateMemberSteelUtilizationRatios","GetMemberSteelUtilizationRatiosAsync","GetSteelDesignResultsForBeam","GetSteelDesignResultsForBeam","GetSteelDesignResultsForBeams","GetSteelDesignResultsForBeams","GetGoverningMember","GetSupportReactions","TryGetSupportReactions","ReadDisplacements","ReadSlidingDisplacement","ReadSlidingReaction","CheckSlidingState","ReadReactions","GetSupportForces","GetSupportReactionsAsync","GetSupportForcesAsync","GetStaticCheckResultAsync","GetStaticCheckResults","GetStaticCheckResults","GetStaticCheckResultsAsync","GetPlateCenterForces","GetPlateCenterForcesAsync","GetPlateCenterMoments","GetPlateCenterMomentsAsync","GetPlateCenterVonMises","GetPlateCenterVonMisesAsync","GetPlatePrincipalStresses","GetPlatePrincipalStressesAsync","GetPlateCenterResults","GetPlateCenterResultsAsync","GetPlateCenterResults","GetPlateCenterResultsAsync","GetPlateCenterResults","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForcesInGlobalCoordinates","GetPlateCornerForcesInGlobalCoordinatesAsync","TransformPlateCornerForcesToMemberLocal","TransformPlateCornerForcesToMemberLocal","TransformPlateCornerForcesToMemberLocalAsync","TransformPlateCornerForcesToMemberLocalAsync","GetMemberLocalCoordinateSystem","GetPlateCornerForcesGlobal","GetPlateCornerForces","GetPlateCornerForces","GetPlateCornerForcesAsync","GetPlateCornerForcesAsync","GetPlateCornerForcesInMemberLocalCoordinates","GetPlateCornerForcesInMemberLocalCoordinatesAsync","QueryPlateCutLineResultant","GetPlateCutLineResultant","GetPlateCutLineResultantAsync","GetPlateStressAtPoint","GetMemberEndForcesConsideringOffsets","GetMemberEndForcesConsideringOffsets","GetMemberEndForcesAtPhysicalJoint","GetMemberEndForcesAtPhysicalJoint"}.OrderBy(n=>n)))throw new Exception("Unexpected Output operations.");}
             else if (contract == typeof(IOSGeometry))
             {
                 string[] names = { "GetAllBeamsList", "GetAllNodesList", "GetAllPlatesList", "GetAllSolidsList",
@@ -1551,6 +1580,13 @@ internal static class PackageSmoke
                         !spring.GetParameters().Select(p => p.Name).SequenceEqual(new[] { "node", "axis", parameterName }))
                         throw new Exception("Unexpected one-way support spring signature.");
                 }
+            }
+            else if (contract == typeof(IOSCommands))
+            {
+                var method = methods.Single();
+                if (method.Name != "PerformAnalysis" || method.ReturnType != typeof(IOSCommands) ||
+                    method.GetParameters().Single().ParameterType != typeof(StaadPro.Interop.Core.Enums.PrintOption))
+                    throw new Exception("Unexpected Commands contract.");
             }
             else if (methods.Length != 0) throw new Exception("Unexpected domain operation: "+contract.Name);
         }

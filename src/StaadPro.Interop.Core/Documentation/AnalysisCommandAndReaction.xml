@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<doc>
+  <members>
+    <member name="PerformAnalysis">
+      <summary>Appends a first-order elastic PERFORM ANALYSIS command to the current analytical model.</summary>
+      <param name="printOption">A defined <see cref="StaadPro.Interop.Core.Enums.PrintOption"/> indicating which analysis data STAAD.Pro should print.</param>
+      <returns>The current Commands adapter for chaining. The native command returns no acknowledgement.</returns>
+      <remarks>
+        <para>Edits the model's analysis command list. Use <see cref="StaadPro.Interop.Core.Adapters.Interfaces.IOSRoot.Analyze()"/> when you intend to run the solver. Save pending edits explicitly when required.</para>
+        <para>Dispatches the numeric print code once on the wrapper's owning COM thread. Reacquire Commands after a wrapper refresh. Confirm command placement before adding another, since repeated calls can add further commands.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException"><paramref name="printOption"/> is undefined.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.InvalidOperationException">The owning thread, binding or operation lease is invalid.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native command failed.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The binding lacks the native analysis command.</exception>
+      <example><code>
+var commands = wrapper.Commands.PerformAnalysis(StaadPro.Interop.Core.Enums.PrintOption.PrintStaticsCheck);
+      </code></example>
+    </member>
+    <member name="TryGetSupportReactions">
+      <summary>Reads a support node's global reactions when STAAD.Pro can supply the requested case result.</summary>
+      <param name="supportId">Positive native support node number.</param>
+      <param name="loadCaseId">Positive load case number in the active model.</param>
+      <returns>An owned <see cref="StaadPro.Interop.Core.Entities.LoadCaseForces"/> snapshot with the native signs and units, or <see langword="null"/> if OpenSTAAD reports retrieval failure.</returns>
+      <remarks>
+        <para>Use the returned record to distinguish a valid zero reaction from unavailable data. On native success the query requires six written finite doubles in FX, FY, FZ, MX, MY, MZ order. Changes to the returned record affect only managed data.</para>
+        <para>Reads existing results once through the current Output binding on the wrapper's owning COM thread. Reacquire Output after wrapper refresh. Use <c>GetSupportReactions</c> if native retrieval failure should raise an exception.</para>
+      </remarks>
+      <exception cref="System.ArgumentOutOfRangeException">Either number is nonpositive.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper is disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding or thread is invalid, or the native status or successful output is malformed.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">The native query failed with a COM error.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The binding lacks the native reaction query.</exception>
+      <example><code>
+var reaction = wrapper.Output.TryGetSupportReactions(supportId: 2, loadCaseId: 1);
+if (reaction != null)
+    Console.WriteLine(reaction.Forces.Fy);
+      </code></example>
+    </member>
+  </members>
+</doc>

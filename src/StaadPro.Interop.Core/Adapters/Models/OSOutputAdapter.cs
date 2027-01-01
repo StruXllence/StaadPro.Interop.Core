@@ -485,6 +485,12 @@ namespace StaadPro.Interop.Core.Adapters.Models
         /// </code></example>
         public LoadCaseForces GetSupportReactions(int supportId, int loadCaseId) => Wrapper.UseOutputBinding(this, wrapper => SupportResultReader.ReadSupport(wrapper.RawOutput, supportId, loadCaseId, false));
 
+#nullable enable annotations
+        /// <include file="../../Documentation/AnalysisCommandAndReaction.xml" path="doc/members/member[@name='TryGetSupportReactions']/*" />
+        public LoadCaseForces? TryGetSupportReactions(int supportId, int loadCaseId) =>
+            Wrapper.UseOutputBinding(this, wrapper => SupportResultReader.ReadSupport(wrapper.RawOutput, supportId, loadCaseId, invert: false, allowMissing: true));
+#nullable restore annotations
+
         /// <summary>Reads the global displacement and rotation components of a node for an existing load case result.</summary>
         /// <param name="node">Positive analytical node number.</param>
         /// <param name="loadCase">Positive load case number.</param>

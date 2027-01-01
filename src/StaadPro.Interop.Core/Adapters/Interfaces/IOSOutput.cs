@@ -451,6 +451,11 @@ namespace StaadPro.Interop.Core.Adapters.Interfaces
         /// </code></example>
         LoadCaseForces GetSupportReactions(int supportId, int loadCaseId);
 
+#nullable enable annotations
+        /// <include file="../../Documentation/AnalysisCommandAndReaction.xml" path="doc/members/member[@name='TryGetSupportReactions']/*" />
+        LoadCaseForces? TryGetSupportReactions(int supportId, int loadCaseId);
+#nullable restore annotations
+
         /// <summary>Reads the global displacement and rotation components of a node for an existing load case result.</summary>
         /// <param name="node">Positive analytical node number.</param>
         /// <param name="loadCase">Positive load case number.</param>

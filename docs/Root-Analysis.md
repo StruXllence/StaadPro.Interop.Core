@@ -10,6 +10,10 @@ Preview `1.0.0-preview.20261109` adds five Root contracts with complete XML Inte
 | `GetAnalysisStatus` | `AnalysisStatusResult GetAnalysisStatus(string modelFilePath)` | One query for the normalized requested path |
 | `GetAnalysisStatus` | `AnalysisStatusResult GetAnalysisStatus()` | One native filename read, then one status query for that captured path |
 
+## Configure a first-order analysis
+
+Call `wrapper.Commands.PerformAnalysis(PrintOption.PrintStaticsCheck)` to add the elastic `PERFORM ANALYSIS` command and request a statics-check printout. The `PrintOption` enum maps to the native codes 0 through 6. This synchronous command edits the analytical model and returns the current Commands adapter. Inspect the resulting command list before saving. Call `wrapper.Root.Analyze()` separately to run the solver. [OpenSTAAD analysis command reference](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0115691)
+
 ## Requesting analysis
 
 `AnalyzeEx` preserves the named enums, parameter order and required parameters. `SilentMode.Disable/Enable` and `HiddenMode.Disable/Enable` use 0/1. `WaitAnalysisMode.Return = 0` requests return without waiting; `Wait = 1` requests native completion waiting. Undefined values throw `ArgumentOutOfRangeException` with the public parameter name before dispatch. The native arguments are Int32 codes rather than enum objects or Boolean values.

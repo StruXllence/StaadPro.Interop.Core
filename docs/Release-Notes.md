@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.0.0-preview.20270101 - 1 January 2027
+
+- Added `IOSCommands.PerformAnalysis(PrintOption)` to configure first-order elastic analysis and native print output.
+- Added `IOSOutput.TryGetSupportReactions(int, int)` to return detached global reactions or `null` when OpenSTAAD reports no result.
+
 ## 1.0.0-preview.20261231 - 31 December 2026
 
 Added `DeleteDirectAnalysisDefinitionParameter` for one FLEX or AXIAL parameter family and `DeleteDirectAnalysisDefinition` for the full definition. The methods return the native acknowledgement through the current Load binding. [Direct Analysis deletion examples](Load-Definitions.md#remove-direct-analysis-parameters-or-the-definition).

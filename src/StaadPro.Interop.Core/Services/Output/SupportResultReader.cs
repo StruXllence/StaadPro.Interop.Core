@@ -24,20 +24,26 @@ namespace StaadPro.Interop.Core.Services.Output
             return ReadReactionComponents(output, node, loadCase);
         }
 
-        internal static LoadCaseForces ReadSupport(object output, int supportId, int loadCaseId, bool invert)
+        internal static LoadCaseForces ReadSupport(object output, int supportId, int loadCaseId, bool invert, bool allowMissing = false)
         {
             if (supportId <= 0) throw new ArgumentOutOfRangeException(nameof(supportId));
             if (loadCaseId <= 0) throw new ArgumentOutOfRangeException(nameof(loadCaseId));
-            Forces forces = Forces.ParseFromArray(ReadReactionComponents(output, supportId, loadCaseId));
+            double[] components = ReadReactionComponents(output, supportId, loadCaseId, allowMissing);
+            if (components == null) return null;
+            Forces forces = Forces.ParseFromArray(components);
             if (invert) forces.Scale(-1);
             return new LoadCaseForces { Id = loadCaseId, Forces = forces };
         }
 
-        private static double[] ReadReactionComponents(object output, int node, int loadCase)
+        private static double[] ReadReactionComponents(object output, int node, int loadCase, bool allowMissing = false)
         {
             object buffer = NewBuffer();
             object status = ((dynamic)output).GetSupportReactions(node, loadCase, ref buffer);
-            RequireSuccess(status, "support reactions");
+            if (!NativeValues.ReadBoolean(status, "support reactions success"))
+            {
+                if (allowMissing) return null;
+                throw new InvalidOperationException("OpenSTAAD could not retrieve support reactions.");
+            }
             return ReadComponents(buffer, "support reactions");
         }
 

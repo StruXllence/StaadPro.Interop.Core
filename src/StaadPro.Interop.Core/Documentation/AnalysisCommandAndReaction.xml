@@ -18,6 +18,42 @@
 var commands = wrapper.Commands.PerformAnalysis(StaadPro.Interop.Core.Enums.PrintOption.PrintStaticsCheck);
       </code></example>
     </member>
+    <member name="PerformPDeltaAnalysisNoConverge">
+      <summary>Adds the fixed-iteration P-Delta command with the native small-delta option.</summary>
+      <param name="numberOfIterations">Positive iteration count for the command.</param>
+      <param name="printOption">A defined print option code in the range 0 to 6.</param>
+      <returns>The current Commands adapter for chaining. The native command returns void.</returns>
+      <remarks><para>Choose this overload to specify iterations and print output for the native small-delta form. Use <c>PerformPDeltaAnalysisEx</c> when you need to select the displacement effect or the geometric stiffness option.</para><para>Uses the current Commands binding on the wrapper owning COM thread. The native method adds an analysis command to the active analytical model. Inspect the command before saving and call the Root analysis API separately to run the solver. Reacquire Commands after a wrapper refresh.</para></remarks>
+      <exception cref="System.ArgumentOutOfRangeException">The iteration count is nonpositive or the print option is undefined.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper has been disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding, owning thread or operation lease is invalid.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD reports a native failure.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Commands entry point is unavailable.</exception>
+      <example><code>
+var commands = wrapper.Commands.PerformPDeltaAnalysisNoConverge(
+    numberOfIterations: 20, printOption: StaadPro.Interop.Core.Enums.PrintOption.PrintStaticsCheck);
+      </code></example>
+    </member>
+    <member name="PerformPDeltaAnalysisEx">
+      <summary>Adds a P-Delta command with explicit displacement-effect and geometric-stiffness settings.</summary>
+      <param name="numberOfIterations">Positive iteration count for the command.</param>
+      <param name="printOption">A defined print option code in the range 0 to 6.</param>
+      <param name="displacementEffect">The native displacement effect selector. LargeDelta is 0 and SmallDelta is 1.</param>
+      <param name="includeGeometricStiffness">Whether the command adds geometric stiffness to the stiffness matrix. Dispatched as Int16 1 or 0.</param>
+      <returns>The current Commands adapter for chaining. The native command returns void.</returns>
+      <remarks><para>Dispatches the iterations, print code, displacement code and geometric stiffness flag in that order. Select the settings required by the intended STAAD model and analysis procedure.</para><para>Uses the current Commands binding on the wrapper owning COM thread. The native method adds an analysis command to the active analytical model. Inspect the command before saving and call the Root analysis API separately to run the solver. Reacquire Commands after a wrapper refresh.</para></remarks>
+      <exception cref="System.ArgumentOutOfRangeException">The iteration count is nonpositive or an enum value is undefined.</exception>
+      <exception cref="System.ObjectDisposedException">The owning wrapper has been disposed.</exception>
+      <exception cref="System.InvalidOperationException">The binding, owning thread or operation lease is invalid.</exception>
+      <exception cref="System.Runtime.InteropServices.COMException">OpenSTAAD reports a native failure.</exception>
+      <exception cref="Microsoft.CSharp.RuntimeBinder.RuntimeBinderException">The native Commands entry point is unavailable.</exception>
+      <example><code>
+var commands = wrapper.Commands.PerformPDeltaAnalysisEx(
+    numberOfIterations: 20, printOption: StaadPro.Interop.Core.Enums.PrintOption.NoPrint,
+    displacementEffect: StaadPro.Interop.Core.Enums.AnalysisCommands.PDeltaDisplacementEffect.SmallDelta,
+    includeGeometricStiffness: true);
+      </code></example>
+    </member>
     <member name="TryGetSupportReactions">
       <summary>Reads a support node's global reactions when STAAD.Pro can supply the requested case result.</summary>
       <param name="supportId">Positive native support node number.</param>

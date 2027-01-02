@@ -14,6 +14,10 @@ Preview `1.0.0-preview.20261109` adds five Root contracts with complete XML Inte
 
 Call `wrapper.Commands.PerformAnalysis(PrintOption.PrintStaticsCheck)` to add the elastic `PERFORM ANALYSIS` command and request a statics-check printout. The `PrintOption` enum maps to the native codes 0 through 6. This synchronous command edits the analytical model and returns the current Commands adapter. Inspect the resulting command list before saving. Call `wrapper.Root.Analyze()` separately to run the solver. [OpenSTAAD analysis command reference](https://bentleysystems.service-now.com/community?id=kb_article_view&sysparm_article=KB0115691)
 
+## Configure a P-Delta analysis
+
+Use `wrapper.Commands.PerformPDeltaAnalysisNoConverge(20, PrintOption.PrintStaticsCheck)` to add the fixed-iteration small-delta command. Use `PerformPDeltaAnalysisEx` to select large- or small-delta behavior and whether to include geometric stiffness. Both methods edit the active model's command list and return the Commands adapter. Their native calls return void. Inspect the inserted command, then run analysis separately. [STAAD.Pro P-Delta options](https://docs.bentley.com/LiveContent/web/STAAD.Pro%20Help-v21/en/STD_PDELTA_ANALYSIS.html)
+
 ## Requesting analysis
 
 `AnalyzeEx` preserves the named enums, parameter order and required parameters. `SilentMode.Disable/Enable` and `HiddenMode.Disable/Enable` use 0/1. `WaitAnalysisMode.Return = 0` requests return without waiting; `Wait = 1` requests native completion waiting. Undefined values throw `ArgumentOutOfRangeException` with the public parameter name before dispatch. The native arguments are Int32 codes rather than enum objects or Boolean values.

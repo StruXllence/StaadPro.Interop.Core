@@ -61,6 +61,10 @@ internal static class Program
 
 `GetRunning()` attaches to a running session. Use `Acquire(path)` when you need to select a specific model and inspect the acquisition outcome and diagnostics. Create, use and dispose the wrapper on the same STA thread. [Session and model acquisition](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Wrapper-Foundation.md).
 
+## Version 1.0.0-preview.20270102
+
+Use `PerformPDeltaAnalysisNoConverge` to add the fixed-iteration small-delta command, or `PerformPDeltaAnalysisEx` to choose the displacement effect and geometric stiffness. [P-Delta analysis commands](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Root-Analysis.md#configure-a-p-delta-analysis).
+
 ## Version 1.0.0-preview.20270101
 
 Use `wrapper.Commands.PerformAnalysis` to add a first-order elastic analysis command with a print option. Use `TryGetSupportReactions` to read global reactions and handle an unavailable result. [Analysis commands](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Root-Analysis.md#configure-a-first-order-analysis) · [Support reactions](https://github.com/StruXllence/StaadPro.Interop.Core/blob/staadpro-interop-core/docs/Support-Reactions-and-Static-Checks.md#try-to-read-support-reactions)

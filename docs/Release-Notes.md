@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.0.0-preview.20270102 - 2 January 2027
+
+Added `PerformPDeltaAnalysisNoConverge` and `PerformPDeltaAnalysisEx` to the Commands adapter. Configure a positive iteration count and print option with either method. The extended command also takes the displacement effect and geometric stiffness selection. [P-Delta analysis commands](Root-Analysis.md#configure-a-p-delta-analysis).
+
 ## 1.0.0-preview.20270101 - 1 January 2027
 
 - Added `IOSCommands.PerformAnalysis(PrintOption)` to configure first-order elastic analysis and native print output.

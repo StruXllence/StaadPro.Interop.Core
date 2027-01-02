@@ -144,7 +144,7 @@ try {
     )
     $voidDomainContracts = @($displacementId, $springId, $typedSpringId) +
         @($populationSignatures | ForEach-Object { $loadPrefix + $_ })
-    $domainCounts = @{ Geometry = 144; Load = 116; Output = 91; Support = 4; Commands = 1 }
+    $domainCounts = @{ Geometry = 144; Load = 116; Output = 91; Support = 4; Commands = 3 }
     foreach($domain in @('Geometry','Load','Output','Support','Commands')) {
         $prefix='M:StaadPro.Interop.Core.Adapters.Interfaces.IOS'+$domain+'.'
         $contracts=@($documentation.SelectNodes('//member') | Where-Object {$_.name.StartsWith($prefix)})
@@ -527,6 +527,8 @@ try {
 
     $analysisAndReactionParameters = @{
         'IOSCommands.PerformAnalysis(StaadPro.Interop.Core.Enums.PrintOption)' = 'printOption'
+        'IOSCommands.PerformPDeltaAnalysisNoConverge(System.Int32,StaadPro.Interop.Core.Enums.PrintOption)' = 'numberOfIterations,printOption'
+        'IOSCommands.PerformPDeltaAnalysisEx(System.Int32,StaadPro.Interop.Core.Enums.PrintOption,StaadPro.Interop.Core.Enums.AnalysisCommands.PDeltaDisplacementEffect,System.Boolean)' = 'numberOfIterations,printOption,displacementEffect,includeGeometricStiffness'
         'IOSOutput.TryGetSupportReactions(System.Int32,System.Int32)' = 'supportId,loadCaseId'
     }
     foreach ($signature in $analysisAndReactionParameters.Keys) {
@@ -576,6 +578,11 @@ public sealed class PackageCommandNative
 {
     public int PrintCode { get; private set; } = -1;
     public void PerformAnalysis(int code) => PrintCode = code;
+    public object[] PDeltaArguments { get; private set; } = Array.Empty<object>();
+    public void PerformPDeltaAnalysisNoConverge(object iterations, object print) =>
+        PDeltaArguments = new[] { iterations, print };
+    public void PerformPDeltaAnalysisEx(object iterations, object print, object effect, object stiffness) =>
+        PDeltaArguments = new[] { iterations, print, effect, stiffness };
 }
 
 public class NativeRoot
@@ -1166,6 +1173,14 @@ internal static class PackageSmoke
             if (!ReferenceEquals(commandWrapper.Commands.PerformAnalysis(PrintOption.PrintStaticsCheck), commandWrapper.Commands) ||
                 commandRoot.Command.PrintCode != 2)
                 throw new Exception("The installed elastic-analysis command changed.");
+            var commands = commandWrapper.Commands;
+            if (!ReferenceEquals(commands.PerformPDeltaAnalysisNoConverge(20, PrintOption.PrintStaticsCheck), commands) ||
+                !commandRoot.Command.PDeltaArguments.SequenceEqual(new object[] { 20, 2 }))
+                throw new Exception("The installed fixed-iteration P-Delta command changed.");
+            if (!ReferenceEquals(commands.PerformPDeltaAnalysisEx(
+                21, PrintOption.NoPrint, StaadPro.Interop.Core.Enums.AnalysisCommands.PDeltaDisplacementEffect.LargeDelta, true), commands) ||
+                !commandRoot.Command.PDeltaArguments.SequenceEqual(new object[] { 21, 0, 0, (short)1 }))
+                throw new Exception("The installed extended P-Delta command changed.");
         }
         StaticBatchPlateFixture.Verify(docs);
         PlateSurfaceFixture.Verify(docs);
@@ -1583,9 +1598,18 @@ internal static class PackageSmoke
             }
             else if (contract == typeof(IOSCommands))
             {
-                var method = methods.Single();
-                if (method.Name != "PerformAnalysis" || method.ReturnType != typeof(IOSCommands) ||
-                    method.GetParameters().Single().ParameterType != typeof(StaadPro.Interop.Core.Enums.PrintOption))
+                var expectedCommands = new Dictionary<string, Type[]>
+                {
+                    [nameof(IOSCommands.PerformAnalysis)] = new[] { typeof(PrintOption) },
+                    [nameof(IOSCommands.PerformPDeltaAnalysisNoConverge)] = new[] { typeof(int), typeof(PrintOption) },
+                    [nameof(IOSCommands.PerformPDeltaAnalysisEx)] = new[]
+                    {
+                        typeof(int), typeof(PrintOption), typeof(StaadPro.Interop.Core.Enums.AnalysisCommands.PDeltaDisplacementEffect), typeof(bool)
+                    }
+                };
+                if (methods.Length != expectedCommands.Count || methods.Any(method =>
+                    !expectedCommands.TryGetValue(method.Name, out var types) || method.ReturnType != typeof(IOSCommands) ||
+                    !method.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual(types)))
                     throw new Exception("Unexpected Commands contract.");
             }
             else if (methods.Length != 0) throw new Exception("Unexpected domain operation: "+contract.Name);
